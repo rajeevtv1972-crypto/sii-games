@@ -19,7 +19,7 @@ window.SoloGames=(()=>{
   const id="playtogether.best."+key;
   let value=0;
   try{value=Math.max(0,Number(localStorage.getItem(id))||0)}catch{}
-  return {get value(){return value},record(score){if(score<=value)return;value=score;try{localStorage.setItem(id,String(value))}catch{}}};
+  return {get value(){return value},record(score){try{value=Math.max(value,Number(localStorage.getItem(id))||0)}catch{}if(score<=value)return;value=score;try{localStorage.setItem(id,String(value))}catch{}}};
  }
  function stack(ctx){
   const record=best("skyline-stack"),colors=[AQUA,"#71a9ff","#aa81ff",PINK,"#ffb577",ACID];

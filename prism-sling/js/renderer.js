@@ -1,0 +1,1160 @@
+/* global document, window */
+(function (root) {
+  'use strict';
+
+  const CONFIG = root.PrismSling.CONFIG;
+  const C = CONFIG.COLORS;
+
+  function makeGlowSprite(hex, innerAlpha, midAlpha, size) {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const r = size / 2;
+    const grad = ctx.createRadialGradient(r, r, 0, r, r, r);
+    // Parse hex
+    const n = parseInt(hex.slice(1), 16);
+    const rv = (n >> 16) & 255;
+    const gv = (n >> 8) & 255;
+    const bv = n & 255;
+    grad.addColorStop(0, `rgba(255,255,255,${innerAlpha})`);
+    grad.addColorStop(0.22, `rgba(${rv},${gv},${bv},${midAlpha})`);
+    grad.addColorStop(0.55, `rgba(${rv},${gv},${bv},${midAlpha * 0.3})`);
+    grad.addColorStop(1, `rgba(${rv},${gv},${bv},0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  function createParticles() {
+    return {
+      sparks: [],
+      rings: [],
+      texts: [],
+      ambient: Array.from({ length: 44 }, () => ({
+        x: Math.random() * CONFIG.WIDTH,
+        y: Math.random() * CONFIG.HEIGHT,
+        r: 1 + Math.random() * 2.2,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -8 - Math.random() * 14,
+        alpha: 0.14 + Math.random() * 0.28,
+        hue: Math.random() < 0.6 ? C.prismPrimary : (Math.random() < 0.5 ? C.gravity : C.mote),
+      })),
+    };
+  }
+
+  class Renderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.scale = 1;
+      this.offsetX = 0;
+      this.offsetY = 0;
+      this.dpr = 1;
+      this.viewW = CONFIG.WIDTH;
+      this.viewH = CONFIG.HEIGHT;
+      this.shakeMag = 0;
+      this.flashAlpha = 0;
+      this.flashColor = '#ffffff';
+      this.fx = createParticles();
+
+      // Cached offscreen glow sprites (fast on 4GB Chromebooks!)
+      this.glows = {
+        cyan: makeGlowSprite('#2df5ff', 0.9, 0.55, 128),
+        white: makeGlowSprite('#ffffff', 0.95, 0.6, 128),
+        green: makeGlowSprite('#3df5b5', 0.85, 0.52, 128),
+        amber: makeGlowSprite('#ffb347', 0.85, 0.52, 128),
+        purple: makeGlowSprite('#9d5cff', 0.85, 0.55, 192),
+        magenta: makeGlowSprite('#ff4fd8', 0.85, 0.55, 192),
+        teal: makeGlowSprite('#2ef2c9', 0.85, 0.55, 144),
+        coral: makeGlowSprite('#ff7866', 0.85, 0.55, 144),
+        red: makeGlowSprite('#ff3b5c', 0.85, 0.52, 128),
+        orange: makeGlowSprite('#ff8a2b', 0.92, 0.62, 160),
+        gold: makeGlowSprite('#ffe066', 0.9, 0.58, 128),
+        split: makeGlowSprite('#56ff7f', 0.9, 0.55, 128),
+      };
+
+      this.resize();
+    }
+
+    resize() {
+      const rect = this.canvas.getBoundingClientRect();
+      const w = Math.max(320, Math.floor(rect.width || window.innerWidth));
+      const h = Math.max(200, Math.floor(rect.height || window.innerHeight));
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = Math.floor(w * this.dpr);
+      this.canvas.height = Math.floor(h * this.dpr);
+      this.viewW = w;
+      this.viewH = h;
+
+      const sx = w / CONFIG.WIDTH;
+      const sy = h / CONFIG.HEIGHT;
+      this.scale = Math.min(sx, sy);
+      this.offsetX = (w - CONFIG.WIDTH * this.scale) * 0.5;
+      this.offsetY = (h - CONFIG.HEIGHT * this.scale) * 0.5;
+    }
+
+    screenToWorld(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      return {
+        x: (sx - this.offsetX) / this.scale,
+        y: (sy - this.offsetY) / this.scale,
+      };
+    }
+
+    addShake(amount) {
+      this.shakeMag = Math.min(20, Math.max(this.shakeMag, amount));
+    }
+
+    addFlash(color, alpha) {
+      this.flashColor = color;
+      this.flashAlpha = Math.max(this.flashAlpha, alpha);
+    }
+
+    clearLevelFX() {
+      this.fx.sparks = [];
+      this.fx.rings = [];
+      this.fx.texts = [];
+      this.shakeMag = 0;
+      this.flashAlpha = 0;
+    }
+
+    spawnBurst(x, y, color, count, speedMin, speedMax, sizeMin, sizeMax, lifeMin, lifeMax, shape) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = speedMin + Math.random() * (speedMax - speedMin);
+        this.fx.sparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: sizeMin + Math.random() * (sizeMax - sizeMin),
+          color,
+          life: lifeMin + Math.random() * (lifeMax - lifeMin),
+          maxLife: lifeMax,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 14,
+          shape: shape || 'shard',
+        });
+      }
+    }
+
+    spawnDirectionalSparks(x, y, nx, ny, color, count) {
+      const base = Math.atan2(ny, nx);
+      for (let i = 0; i < count; i++) {
+        const ang = base + (Math.random() - 0.5) * 1.4;
+        const spd = 90 + Math.random() * 240;
+        this.fx.sparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 2.5 + Math.random() * 3.5,
+          color,
+          life: 0.22 + Math.random() * 0.22,
+          maxLife: 0.44,
+          rot: ang,
+          vrot: 0,
+          shape: 'streak',
+        });
+      }
+    }
+
+    spawnRing(x, y, r0, r1, color, width, life) {
+      this.fx.rings.push({ x, y, r0, r1, color, width, life, maxLife: life });
+    }
+
+    spawnText(x, y, text, color, scale) {
+      let adjY = y;
+      // Gently stagger nearby active popups so rapid prism+mote hits never overlap
+      for (let i = 0; i < this.fx.texts.length; i++) {
+        const t = this.fx.texts[i];
+        if (Math.abs(t.x - x) < 110 && Math.abs(t.y - adjY) < 28) {
+          adjY = t.y - 30;
+        }
+      }
+      this.fx.texts.push({ x, y: adjY, text, color, scale: scale || 1, life: 0.95, maxLife: 0.95 });
+    }
+
+    handleEvent(ev) {
+      switch (ev.type) {
+        case 'wall':
+          if (ev.speed > 260) {
+            this.spawnDirectionalSparks(ev.x, ev.y, ev.nx, ev.ny, '#8fb4ff', 6);
+            this.spawnRing(ev.x, ev.y, 4, 26, 'rgba(143,180,255,0.65)', 2, 0.24);
+            this.addShake(Math.min(4.5, ev.speed / 280));
+          }
+          break;
+        case 'bumper':
+          this.spawnBurst(ev.bx, ev.by, C.bumper, 12, 90, 290, 3, 6, 0.22, 0.45, 'spark');
+          this.spawnRing(ev.bx, ev.by, 24, 68, C.bumper, 3.5, 0.34);
+          this.addShake(5.5);
+          break;
+        case 'prism':
+          this.spawnBurst(ev.x, ev.y, C.prismPrimary, 20, 120, 420, 5, 11, 0.35, 0.72, 'shard');
+          this.spawnBurst(ev.x, ev.y, C.prismCore, 8, 80, 260, 3, 6, 0.2, 0.42, 'spark');
+          this.spawnRing(ev.x, ev.y, 12, 86, C.prismPrimary, 4.5, 0.42);
+          this.addShake(ev.combo >= 3 ? 9 : 6.5);
+          this.addFlash(C.prismPrimary, 0.08);
+          this.spawnText(
+            ev.x,
+            ev.y - 24,
+            ev.combo >= 2 ? `x${ev.combo} COMBO!` : (ev.bounces >= 2 ? 'BANK!' : `+${CONFIG.SCORE_PRISM}`),
+            ev.combo >= 2 ? C.mote : C.prismCore,
+            ev.combo >= 2 ? 1.18 : 0.95
+          );
+          break;
+        case 'prismCrack':
+          this.spawnBurst(ev.x, ev.y, C.prismAlt, 10, 90, 230, 3, 7, 0.22, 0.45, 'shard');
+          this.spawnRing(ev.x, ev.y, 16, 46, C.prismAlt, 3, 0.28);
+          this.addShake(4.5);
+          break;
+        case 'mote':
+          this.spawnBurst(ev.x, ev.y, C.mote, 12, 70, 220, 3, 6, 0.26, 0.52, 'spark');
+          this.spawnRing(ev.x, ev.y, 8, 42, C.mote, 2.5, 0.3);
+          this.spawnText(ev.x, ev.y - 18, `+${CONFIG.SCORE_STAR_MOTE}`, C.mote, 0.88);
+          break;
+        case 'glassBreak':
+          this.spawnBurst(ev.x, ev.y, C.glass, 18, 90, 320, 5, 11, 0.32, 0.65, 'shard');
+          this.spawnRing(ev.x, ev.y, 12, 62, C.glass, 3, 0.32);
+          this.addShake(5);
+          break;
+        case 'glassCrack':
+          this.spawnBurst(ev.x, ev.y, C.glassStrong, 8, 60, 190, 3, 6, 0.2, 0.38, 'shard');
+          this.addShake(3.5);
+          break;
+        case 'portal':
+          this.spawnRing(ev.fromX, ev.fromY, 8, 58, C.portalA, 4, 0.38);
+          this.spawnRing(ev.toX, ev.toY, 54, 10, C.portalB, 4, 0.38);
+          this.spawnBurst(ev.toX, ev.toY, C.portalB, 14, 90, 260, 3, 6, 0.24, 0.45, 'spark');
+          this.addShake(4);
+          break;
+        case 'split':
+          this.spawnBurst(ev.x, ev.y, C.splitter, 18, 120, 310, 4, 8, 0.3, 0.55, 'shard');
+          this.spawnRing(ev.x, ev.y, 10, 74, C.splitter, 4, 0.36);
+          this.addShake(6.5);
+          this.spawnText(ev.x, ev.y - 24, 'SPLIT!', C.splitter, 1.05);
+          break;
+        case 'bomb':
+          this.spawnBurst(ev.x, ev.y, C.bomb, 36, 150, 520, 5, 13, 0.36, 0.78, 'shard');
+          this.spawnBurst(ev.x, ev.y, '#ffe89a', 18, 80, 340, 3, 7, 0.24, 0.48, 'spark');
+          this.spawnRing(ev.x, ev.y, 16, ev.blastR, C.bomb, 6, 0.45);
+          this.spawnRing(ev.x, ev.y, 10, ev.blastR * 0.72, '#fff0b3', 3, 0.32);
+          this.addShake(15);
+          this.addFlash('#ffb85c', 0.22);
+          this.spawnText(ev.x, ev.y - 30, 'BOOM!', C.mote, 1.3);
+          break;
+        case 'hazard':
+          this.spawnBurst(ev.x, ev.y, C.hazard, 18, 100, 340, 4, 8, 0.25, 0.52, 'shard');
+          this.spawnRing(ev.x, ev.y, 8, 54, C.hazard, 4, 0.35);
+          this.addShake(9);
+          this.addFlash(C.hazard, 0.14);
+          break;
+      }
+    }
+
+    updateFX(dt) {
+      // Ambient dust
+      for (let i = 0; i < this.fx.ambient.length; i++) {
+        const a = this.fx.ambient[i];
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        if (a.y < -12) { a.y = CONFIG.HEIGHT + 12; a.x = Math.random() * CONFIG.WIDTH; }
+        if (a.x < -12) a.x = CONFIG.WIDTH + 12;
+        if (a.x > CONFIG.WIDTH + 12) a.x = -12;
+      }
+
+      // Sparks / shards
+      for (let i = this.fx.sparks.length - 1; i >= 0; i--) {
+        const s = this.fx.sparks[i];
+        s.life -= dt;
+        if (s.life <= 0) { this.fx.sparks.splice(i, 1); continue; }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vx *= Math.exp(-3.0 * dt);
+        s.vy *= Math.exp(-3.0 * dt);
+        s.rot += s.vrot * dt;
+      }
+
+      // Rings
+      for (let i = this.fx.rings.length - 1; i >= 0; i--) {
+        const r = this.fx.rings[i];
+        r.life -= dt;
+        if (r.life <= 0) { this.fx.rings.splice(i, 1); }
+      }
+
+      // Floating text
+      for (let i = this.fx.texts.length - 1; i >= 0; i--) {
+        const t = this.fx.texts[i];
+        t.life -= dt;
+        t.y -= 44 * dt;
+        if (t.life <= 0) { this.fx.texts.splice(i, 1); }
+      }
+
+      if (this.shakeMag > 0) this.shakeMag = Math.max(0, this.shakeMag - dt * 38);
+      if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 1.4);
+    }
+
+    drawGlow(ctx, sprite, x, y, size, alpha) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(sprite, x - size * 0.5, y - size * 0.5, size, size);
+      ctx.restore();
+    }
+
+    render(state, ui) {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      // Full-viewport ambient deep gradient so letterbox areas feel seamless!
+      const bg = ctx.createRadialGradient(
+        this.viewW * 0.5, this.viewH * 0.45, 20,
+        this.viewW * 0.5, this.viewH * 0.5, Math.max(this.viewW, this.viewH) * 0.72
+      );
+      bg.addColorStop(0, C.bgGlow);
+      bg.addColorStop(0.55, C.bgMid);
+      bg.addColorStop(1, C.bgDeep);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+      // Apply world transform + camera shake
+      const shakeX = this.shakeMag > 0.1 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
+      const shakeY = this.shakeMag > 0.1 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
+      ctx.translate(this.offsetX + shakeX * this.scale, this.offsetY + shakeY * this.scale);
+      ctx.scale(this.scale, this.scale);
+
+      this.drawBackgroundGrid(ctx, state.time);
+      this.drawArenaFrame(ctx, state.time);
+
+      // Field rings (wells & bomb preview ranges)
+      this.drawWells(ctx, state.wells, state.time);
+      this.drawPortalLinks(ctx, state.portals, state.time);
+      this.drawGateRails(ctx, state.gates);
+
+      // Golden unlocked hint trajectory (drawn behind active aim)
+      if (ui.hintPoints && ui.hintPoints.length > 1 && state.orbs.length === 0) {
+        this.drawTrajectory(ctx, ui.hintPoints, true, state.time);
+      }
+
+      // Live aim preview trajectory
+      if (ui.aim && ui.aim.active && ui.aim.points && ui.aim.points.length > 1) {
+        this.drawTrajectory(ctx, ui.aim.points, false, state.time);
+      }
+
+      // Solid & hazard walls, glass, gates
+      this.drawWalls(ctx, state.walls, state.time);
+      this.drawWalls(
+        ctx,
+        state.gates.map((g) => ({ x: g.cx, y: g.cy, w: g.w, h: g.h, angle: g.angle, kind: g.kind })),
+        state.time
+      );
+      this.drawGlass(ctx, state.glass);
+
+      // Interactive entities
+      this.drawBumpers(ctx, state.bumpers, state.time);
+      this.drawPortals(ctx, state.portals, state.time);
+      this.drawSplitters(ctx, state.splitters, state.time);
+      this.drawBombs(ctx, state.bombs, state.time);
+      this.drawMotes(ctx, state.motes, state.time);
+      this.drawPrisms(ctx, state.prisms, state.time);
+
+      // Launcher & slingshot band
+      this.drawLauncher(ctx, state, ui);
+
+      // Active orbs & comet trails
+      this.drawOrbs(ctx, state.orbs);
+
+      // Particles, shockwaves, floating popups
+      this.drawFX(ctx);
+
+      // Level 1 visual drag onboarding cue
+      if (ui.showOnboarding && !ui.aim.active && state.orbs.length === 0 && !ui.overlayOpen) {
+        this.drawOnboardingHand(ctx, state.launcher, state.time);
+      }
+
+      // Screen flash overlay
+      if (this.flashAlpha > 0.005) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = this.flashAlpha;
+        ctx.fillStyle = this.flashColor;
+        ctx.fillRect(CONFIG.ARENA_PAD, CONFIG.ARENA_PAD, CONFIG.WIDTH - CONFIG.ARENA_PAD * 2, CONFIG.HEIGHT - CONFIG.ARENA_PAD * 2);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    drawBackgroundGrid(ctx, t) {
+      const pad = CONFIG.ARENA_PAD;
+      const w = CONFIG.WIDTH - pad * 2;
+      const h = CONFIG.HEIGHT - pad * 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad, pad, w, h);
+      ctx.clip();
+
+      // Subtle arena interior darkening
+      ctx.fillStyle = 'rgba(7, 10, 22, 0.42)';
+      ctx.fillRect(pad, pad, w, h);
+
+      // Crisp blueprint grid
+      const step = 48;
+      const ox = (t * 6) % step;
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = pad - step + ox; x <= pad + w + step; x += step) {
+        ctx.moveTo(x, pad);
+        ctx.lineTo(x, pad + h);
+      }
+      for (let y = pad; y <= pad + h; y += step) {
+        ctx.moveTo(pad, y);
+        ctx.lineTo(pad + w, y);
+      }
+      ctx.stroke();
+
+      // Ambient drifting particles
+      for (let i = 0; i < this.fx.ambient.length; i++) {
+        const a = this.fx.ambient[i];
+        ctx.globalAlpha = a.alpha;
+        ctx.fillStyle = a.hue;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    drawArenaFrame(ctx, t) {
+      const p = CONFIG.ARENA_PAD;
+      const w = CONFIG.WIDTH - p * 2;
+      const h = CONFIG.HEIGHT - p * 2;
+
+      ctx.save();
+      // Subtle outer glow border
+      ctx.strokeStyle = 'rgba(82, 115, 184, 0.28)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(p, p, w, h);
+
+      // Crisp inner rim
+      ctx.strokeStyle = '#5c83d6';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(p, p, w, h);
+
+      // Glowing corner brackets
+      const pulse = 0.72 + Math.sin(t * 2.2) * 0.22;
+      ctx.strokeStyle = `rgba(45, 245, 255, ${pulse})`;
+      ctx.lineWidth = 3.5;
+      const b = 24;
+      const corners = [
+        [p, p, 1, 1],
+        [p + w, p, -1, 1],
+        [p, p + h, 1, -1],
+        [p + w, p + h, -1, -1],
+      ];
+      ctx.beginPath();
+      for (const [cx, cy, dx, dy] of corners) {
+        ctx.moveTo(cx + dx * b, cy);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx, cy + dy * b);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawWalls(ctx, walls, t) {
+      for (let i = 0; i < walls.length; i++) {
+        const w = walls[i];
+        ctx.save();
+        ctx.translate(w.x, w.y);
+        ctx.rotate(w.angle || 0);
+        const hw = w.w * 0.5;
+        const hh = w.h * 0.5;
+
+        if (w.kind === 'hazard') {
+          const pulse = 0.65 + Math.sin(t * 9 + i) * 0.25;
+          ctx.fillStyle = `rgba(255, 59, 92, ${0.24 + pulse * 0.14})`;
+          ctx.fillRect(-hw - 5, -hh - 5, w.w + 10, w.h + 10);
+
+          ctx.fillStyle = '#3d0c1c';
+          ctx.fillRect(-hw, -hh, w.w, w.h);
+
+          // Warning diagonal stripes
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(-hw, -hh, w.w, w.h);
+          ctx.clip();
+          ctx.strokeStyle = `rgba(255, 70, 100, ${0.5 + pulse * 0.4})`;
+          ctx.lineWidth = 5;
+          const span = Math.max(w.w, w.h) + 60;
+          const shift = (t * 26) % 24;
+          for (let d = -span; d < span; d += 24) {
+            ctx.beginPath();
+            ctx.moveTo(d + shift, -span);
+            ctx.lineTo(d + shift - 40, span);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.strokeStyle = C.hazard;
+          ctx.lineWidth = 2.6;
+          ctx.strokeRect(-hw, -hh, w.w, w.h);
+        } else {
+          // Soft outer rim glow
+          ctx.strokeStyle = 'rgba(100, 148, 255, 0.22)';
+          ctx.lineWidth = 7;
+          ctx.strokeRect(-hw, -hh, w.w, w.h);
+
+          // Solid dark metallic neon slab
+          const grad = ctx.createLinearGradient(-hw, -hh, hw, hh);
+          grad.addColorStop(0, '#222f58');
+          grad.addColorStop(1, '#121a33');
+          ctx.fillStyle = grad;
+          ctx.fillRect(-hw, -hh, w.w, w.h);
+
+          ctx.strokeStyle = C.wallHighlight;
+          ctx.lineWidth = 2.2;
+          ctx.strokeRect(-hw, -hh, w.w, w.h);
+
+          // Inner specular bevel
+          ctx.strokeStyle = 'rgba(143, 180, 255, 0.24)';
+          ctx.lineWidth = 1;
+          if (w.w > 10 && w.h > 10) {
+            ctx.strokeRect(-hw + 4, -hh + 4, w.w - 8, w.h - 8);
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    drawGateRails(ctx, gates) {
+      for (let i = 0; i < gates.length; i++) {
+        const g = gates[i];
+        if (!g.dx && !g.dy) continue;
+        ctx.save();
+        ctx.setLineDash([7, 9]);
+        ctx.strokeStyle = g.kind === 'hazard' ? 'rgba(255, 59, 92, 0.35)' : 'rgba(125, 162, 255, 0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(g.x - g.dx, g.y - g.dy);
+        ctx.lineTo(g.x + g.dx, g.y + g.dy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = g.kind === 'hazard' ? 'rgba(255,59,92,0.55)' : 'rgba(125,162,255,0.55)';
+        ctx.beginPath();
+        ctx.arc(g.x - g.dx, g.y - g.dy, 4, 0, Math.PI * 2);
+        ctx.arc(g.x + g.dx, g.y + g.dy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    drawGlass(ctx, glassList) {
+      for (let i = 0; i < glassList.length; i++) {
+        const g = glassList[i];
+        if (!g.alive) continue;
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.rotate(g.angle || 0);
+        const hw = g.w * 0.5;
+        const hh = g.h * 0.5;
+        const strong = g.hp >= 2;
+        const base = strong ? C.glassStrong : C.glass;
+
+        ctx.fillStyle = g.hitFlash > 0.2 ? 'rgba(255,255,255,0.55)' : (strong ? 'rgba(255, 126, 71, 0.28)' : 'rgba(255, 179, 71, 0.22)');
+        ctx.fillRect(-hw, -hh, g.w, g.h);
+
+        ctx.strokeStyle = base;
+        ctx.lineWidth = strong ? 3.2 : 2.2;
+        ctx.strokeRect(-hw, -hh, g.w, g.h);
+
+        // Specular diagonal glint
+        ctx.strokeStyle = 'rgba(255, 240, 200, 0.48)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 4, -hh + 12);
+        ctx.lineTo(hw - 4, -hh + 4);
+        ctx.stroke();
+
+        // Cracks if damaged
+        if (g.maxHp >= 2 && g.hp === 1) {
+          ctx.strokeStyle = 'rgba(255, 242, 210, 0.85)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-hw * 0.5, -hh * 0.35);
+          ctx.lineTo(0, 0);
+          ctx.lineTo(hw * 0.6, hh * 0.3);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-hw * 0.3, hh * 0.55);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    drawBumpers(ctx, bumpers, t) {
+      for (let i = 0; i < bumpers.length; i++) {
+        const b = bumpers[i];
+        const r = b.r * (1 + b.kick * 0.24 + Math.sin(t * 4 + i) * 0.03);
+        this.drawGlow(ctx, this.glows.green, b.x, b.y, r * 3.2, 0.36 + b.kick * 0.3);
+        ctx.save();
+        ctx.fillStyle = '#0d2b25';
+        ctx.strokeStyle = b.kick > 0.2 ? '#e9fff6' : C.bumper;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(61, 245, 181, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = C.bumper;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    drawWells(ctx, wells, t) {
+      for (let i = 0; i < wells.length; i++) {
+        const wl = wells[i];
+        const isRep = wl.kind === 'repulsor';
+        const col = isRep ? C.repulsor : C.gravity;
+        const glow = isRep ? this.glows.magenta : this.glows.purple;
+
+        // Subtle field boundary
+        ctx.save();
+        ctx.strokeStyle = isRep ? 'rgba(255, 79, 216, 0.20)' : 'rgba(157, 92, 255, 0.22)';
+        ctx.setLineDash([8, 10]);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(wl.x, wl.y, wl.range, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Animated pulsing concentric wave rings
+        for (let k = 0; k < 3; k++) {
+          const p = ((t * 0.72 + k / 3) % 1);
+          const frac = isRep ? p : (1 - p);
+          const rad = wl.r + frac * (wl.range - wl.r) * 0.72;
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = (1 - Math.abs(p - 0.5) * 2) * 0.34;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(wl.x, wl.y, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        this.drawGlow(ctx, glow, wl.x, wl.y, wl.r * 5.2, 0.55);
+
+        ctx.save();
+        ctx.translate(wl.x, wl.y);
+        ctx.rotate(t * (isRep ? -1.8 : 2.1));
+
+        ctx.fillStyle = isRep ? '#3b0c34' : C.gravityCore;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, wl.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Spiral arcs
+        ctx.strokeStyle = isRep ? '#ffd1f5' : '#decaff';
+        ctx.lineWidth = 2.2;
+        for (let a = 0; a < 3; a++) {
+          const ang = (a * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, wl.r * 0.58, ang, ang + 0.9);
+          ctx.stroke();
+        }
+        ctx.fillStyle = isRep ? '#fff0fc' : '#0b0317';
+        ctx.beginPath();
+        ctx.arc(0, 0, wl.r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    drawPortalLinks(ctx, portals, t) {
+      for (let i = 0; i < portals.length; i++) {
+        const pt = portals[i];
+        ctx.save();
+        ctx.setLineDash([6, 12]);
+        ctx.lineDashOffset = -t * 28;
+        ctx.strokeStyle = 'rgba(130, 240, 220, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pt.x1, pt.y1);
+        ctx.lineTo(pt.x2, pt.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
+
+    drawPortals(ctx, portals, t) {
+      for (let i = 0; i < portals.length; i++) {
+        const pt = portals[i];
+        this._drawSinglePortal(ctx, pt.x1, pt.y1, pt.r, C.portalA, this.glows.teal, pt.exitAngle1, pt.flash1, t);
+        this._drawSinglePortal(ctx, pt.x2, pt.y2, pt.r, C.portalB, this.glows.coral, pt.exitAngle2, pt.flash2, -t * 1.1);
+      }
+    }
+
+    _drawSinglePortal(ctx, x, y, r, color, glow, exitAngle, flash, t) {
+      const rr = r * (1 + flash * 0.28);
+      this.drawGlow(ctx, glow, x, y, rr * 3.8, 0.45 + flash * 0.35);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(9, 14, 30, 0.85)';
+      ctx.beginPath();
+      ctx.arc(0, 0, rr, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(t * 2.4);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([16, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, rr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.rotate(-t * 4.2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([9, 11]);
+      ctx.beginPath();
+      ctx.arc(0, 0, rr * 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Exit chevron indicator if portal redirects orb direction
+      if (exitAngle !== null) {
+        const dist = rr + 14;
+        const ax = x + Math.cos(exitAngle) * dist;
+        const ay = y + Math.sin(exitAngle) * dist;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(exitAngle);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-6, -7);
+        ctx.lineTo(5, 0);
+        ctx.lineTo(-6, 7);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    drawSplitters(ctx, splitters, t) {
+      for (let i = 0; i < splitters.length; i++) {
+        const sp = splitters[i];
+        if (sp.used) continue;
+        const r = sp.r * (1 + Math.sin(t * 4.5 + i) * 0.06);
+        this.drawGlow(ctx, this.glows.split, sp.x, sp.y, r * 3.6, 0.45);
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        ctx.fillStyle = '#0d2e1b';
+        ctx.strokeStyle = C.splitter;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r, 0);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Fork symbol inside
+        ctx.strokeStyle = '#d4ffe0';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.4, 0);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(r * 0.42, -r * 0.36);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(r * 0.42, r * 0.36);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    drawBombs(ctx, bombs, t) {
+      for (let i = 0; i < bombs.length; i++) {
+        const bm = bombs[i];
+        if (!bm.alive) continue;
+        const pulse = Math.sin(t * 6.5 + i) * 0.5 + 0.5;
+
+        // Subtle blast radius guide ring
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 138, 43, ${0.14 + pulse * 0.1})`;
+        ctx.setLineDash([6, 10]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(bm.x, bm.y, bm.blastR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        const r = bm.r * (1 + pulse * 0.08);
+        this.drawGlow(ctx, this.glows.orange, bm.x, bm.y, r * 4.2, 0.55 + pulse * 0.25);
+
+        ctx.save();
+        ctx.translate(bm.x, bm.y);
+        ctx.fillStyle = '#3b1505';
+        ctx.strokeStyle = C.bomb;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Spiked inner core star
+        ctx.rotate(t * 1.4);
+        ctx.fillStyle = '#ffe59c';
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          const rad = k % 2 === 0 ? r * 0.62 : r * 0.28;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    drawMotes(ctx, motes, t) {
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        if (!m.alive) continue;
+        const bob = Math.sin(t * 3.4 + m.phase) * 3;
+        this.drawGlow(ctx, this.glows.gold, m.x, m.y + bob, m.r * 4.2, 0.45);
+        ctx.save();
+        ctx.translate(m.x, m.y + bob);
+        ctx.rotate(t * 1.8 + m.phase);
+        ctx.fillStyle = C.mote;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          const rad = k % 2 === 0 ? m.r * 1.08 : m.r * 0.4;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    drawPrisms(ctx, prisms, t) {
+      for (let i = 0; i < prisms.length; i++) {
+        const p = prisms[i];
+        if (!p.alive) continue;
+        const strong = p.hp >= 2;
+        const pulse = 1 + Math.sin(t * 3.6 + p.pulsePhase) * 0.055;
+        const r = p.r * pulse;
+        const glow = strong ? this.glows.purple : this.glows.cyan;
+        const col = p.hitFlash > 0.2 ? '#ffffff' : (strong ? '#9ba8ff' : C.prismPrimary);
+
+        this.drawGlow(ctx, glow, p.x, p.y, r * 4.2, 0.56);
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(t * 0.75 + p.pulsePhase * 0.3);
+
+        // Armored outer ring for 2-HP prism
+        if (strong) {
+          ctx.strokeStyle = 'rgba(170, 185, 255, 0.85)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const sides = p.shape === 'diamond' ? 4 : 6;
+        ctx.beginPath();
+        for (let k = 0; k < sides; k++) {
+          const ang = (k * Math.PI * 2) / sides - Math.PI * 0.5;
+          const px = Math.cos(ang) * r;
+          const py = Math.sin(ang) * r;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(-r, -r, r, r);
+        grad.addColorStop(0, '#eaffff');
+        grad.addColorStop(0.45, col);
+        grad.addColorStop(1, strong ? '#3b4dff' : '#008eb0');
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Inner crystal facet diamond
+        ctx.fillStyle = 'rgba(255,255,255,0.58)';
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.48);
+        ctx.lineTo(r * 0.36, 0);
+        ctx.lineTo(0, r * 0.48);
+        ctx.lineTo(-r * 0.36, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    drawTrajectory(ctx, points, isHint, t) {
+      ctx.save();
+      for (let i = 1; i < points.length; i++) {
+        const pt = points[i];
+        if (pt.jumped) continue;
+        const frac = i / points.length;
+        if (isHint) {
+          const pulse = 0.42 + Math.sin(t * 6 - i * 0.35) * 0.25;
+          ctx.globalAlpha = pulse * (1 - frac * 0.5);
+          ctx.fillStyle = C.hintGold;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const alpha = (1 - frac * 0.85) * 0.92;
+          const rad = Math.max(2.1, 5.2 * (1 - frac * 0.58));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = frac < 0.35 ? '#ffffff' : C.prismPrimary;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    drawLauncher(ctx, state, ui) {
+      const lx = state.launcher.x;
+      const ly = state.launcher.y;
+      const aim = ui.aim;
+      const ready = state.orbs.length === 0 && state.shotsLeft > 0;
+
+      // Subtle anchor rings
+      ctx.save();
+      ctx.strokeStyle = 'rgba(89, 232, 255, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 34, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(89, 232, 255, 0.48)';
+      ctx.setLineDash([6, 8]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw elastic neon bands while pulling
+      if (aim && aim.active) {
+        const px = aim.pullX;
+        const py = aim.pullY;
+        const power = aim.powerRatio;
+        const bandCol = power > 0.82 ? '#ff5fd2' : (power > 0.52 ? '#ffe066' : C.slingBand);
+
+        // Two lateral slingshot anchor posts perpendicular to aim
+        const ang = Math.atan2(ly - py, lx - px);
+        const perpX = Math.cos(ang + Math.PI * 0.5) * 18;
+        const perpY = Math.sin(ang + Math.PI * 0.5) * 18;
+
+        ctx.strokeStyle = bandCol;
+        ctx.lineWidth = 3.5 + power * 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lx + perpX, ly + perpY);
+        ctx.lineTo(px, py);
+        ctx.lineTo(lx - perpX, ly - perpY);
+        ctx.stroke();
+
+        // Power gauge ring
+        ctx.strokeStyle = bandCol;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 42, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * power);
+        ctx.stroke();
+
+        // Pulled orb sitting in the sling
+        this.drawGlow(ctx, this.glows.cyan, px, py, 56 + power * 24, 0.72);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, CONFIG.ORB_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ready) {
+        // Ready idle orb hovering gently on pad
+        const bob = Math.sin(state.time * 4) * 2.5;
+        this.drawGlow(ctx, this.glows.cyan, lx, ly + bob, 54, 0.65);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(lx, ly + bob, CONFIG.ORB_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawOrbs(ctx, orbs) {
+      for (let i = 0; i < orbs.length; i++) {
+        const o = orbs[i];
+        if (!o.alive) continue;
+
+        // Luminous tapering comet trail
+        if (o.trail && o.trail.length > 1) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (let k = 1; k < o.trail.length; k++) {
+            const p0 = o.trail[k - 1];
+            const p1 = o.trail[k];
+            const frac = k / o.trail.length;
+            ctx.strokeStyle = o.isSplitChild ? C.splitter : C.orbTrail;
+            ctx.globalAlpha = frac * 0.62;
+            ctx.lineWidth = Math.max(1.5, o.r * 1.65 * frac);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Glow + crisp white-hot core
+        this.drawGlow(ctx, o.isSplitChild ? this.glows.split : this.glows.cyan, o.x, o.y, 64, 0.78);
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    drawFX(ctx) {
+      // Shockwave rings
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < this.fx.rings.length; i++) {
+        const r = this.fx.rings[i];
+        const p = 1 - r.life / r.maxLife;
+        const rad = r.r0 + (r.r1 - r.r0) * (1 - (1 - p) * (1 - p));
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = Math.max(1, r.width * (1 - p * 0.7));
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Sparks & shards
+      for (let i = 0; i < this.fx.sparks.length; i++) {
+        const s = this.fx.sparks[i];
+        const alpha = Math.max(0, s.life / s.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        if (s.shape === 'shard') {
+          ctx.beginPath();
+          ctx.moveTo(0, -s.size);
+          ctx.lineTo(s.size * 0.65, 0);
+          ctx.lineTo(0, s.size * 0.85);
+          ctx.lineTo(-s.size * 0.5, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else if (s.shape === 'streak') {
+          ctx.fillRect(-s.size * 1.4, -1.5, s.size * 2.8, 3);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, s.size * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Floating score/combo texts
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < this.fx.texts.length; i++) {
+        const t = this.fx.texts[i];
+        const p = 1 - t.life / t.maxLife;
+        const alpha = p < 0.2 ? p / 0.2 : (1 - (p - 0.2) / 0.8);
+        const pop = p < 0.14 ? 0.75 + (p / 0.14) * 0.35 : 1.0;
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.font = `800 ${Math.round(22 * t.scale * pop)}px "Segoe UI", system-ui, sans-serif`;
+        ctx.strokeStyle = 'rgba(5, 8, 20, 0.88)';
+        ctx.lineWidth = 5;
+        ctx.strokeText(t.text, t.x, t.y);
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, t.x, t.y);
+      }
+      ctx.restore();
+    }
+
+    drawOnboardingHand(ctx, launcher, t) {
+      const cycle = (t % 2.1) / 2.1;
+      const pull = cycle < 0.65 ? Math.sin((cycle / 0.65) * Math.PI * 0.5) * 98 : 98;
+      const alpha = cycle < 0.75 ? Math.min(1, cycle * 4) : (1 - cycle) / 0.25;
+      const hx = launcher.x - pull * 0.96;
+      const hy = launcher.y + pull * 0.18;
+
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.82;
+      ctx.strokeStyle = '#ffffff';
+      ctx.setLineDash([5, 6]);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(launcher.x, launcher.y);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(45, 245, 255, 0.28)';
+      ctx.strokeStyle = '#2df5ff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  root.PrismSling = root.PrismSling || {};
+  root.PrismSling.Renderer = Renderer;
+})(typeof globalThis !== 'undefined' ? globalThis : window);

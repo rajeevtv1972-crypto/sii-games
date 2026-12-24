@@ -1,71 +1,214 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#100d25">
-<meta name="description" content="Play free original solo and two-player games. Race, duel, team up or chase a high score with keyboard or touch.">
-<link rel="canonical" href="https://2player-games.pages.dev/">
-<link rel="icon" href="/assets/gamepad.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/arcade.css?v=5">
-<script src="/catalog.js?v=4" defer></script>
-<script src="/extra-games.js?v=4" defer></script>
-<script src="/photon-trails.js?v=4" defer></script>
-<script src="/comet-couriers.js?v=4" defer></script>
-<script src="/gem-match.js?v=4" defer></script>
-<script src="/solo-games.js?v=5" defer></script>
-<script src="/pulse-runner.js?v=4" defer></script>
-<script src="/arcade.js?v=5" defer></script>
-<title>PlayTogether | Free Solo &amp; Two-Player Arcade Games</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="PRISM SLING — A sleek neon physics slingshot puzzle game with 24 handcrafted levels." />
+  <title>PRISM SLING</title>
+  <link rel="stylesheet" href="./prism-sling/styles.css" />
+  <meta name="theme-color" content="#090c1a" />
+  <link rel="canonical" href="https://2player-games.pages.dev/" />
 </head>
 <body>
-<div id="site-shell">
-  <a class="skip" href="#catalog">Skip to games</a>
-  <header class="site-header" id="top">
-    <div class="bar">
-      <a class="brand" href="#top" aria-label="PlayTogether home"><img src="/assets/gamepad.svg" alt="" width="42" height="42"><span>Play<span>Together</span><small>THE LOCAL ARCADE</small></span></a>
-      <form class="search" role="search" id="search-form"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 6 6"></path></svg><input id="search" type="search" placeholder="Find a game…" aria-label="Search games"><button type="button" id="search-clear" hidden aria-label="Clear search">×</button></form>
-      <a class="nav-link" href="#guide">How to play</a><span class="local-label"><i></i> 1–2 PLAYERS / 1 DEVICE</span>
-    </div>
-  </header>
-  <main class="wrap">
-    <section class="hero" aria-labelledby="headline">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> THE PLAYTOGETHER ARCADE</p>
-        <h1 id="headline">Grab a friend.<br><em>Pick a game.</em></h1>
-        <p>Go head-to-head, team up, or chase a solo high score. One screen, no downloads.</p>
-        <div class="hero-actions"><a class="primary" href="#catalog">Browse games</a><button class="ghost" id="random-game" type="button">Surprise me <span aria-hidden="true">✦</span></button></div>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Prism Sling game arena"></canvas>
+
+    <!-- In-Game Minimal HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <button id="btn-home" class="icon-btn" title="Levels" aria-label="Open level select">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </button>
+        <div class="hud-pill level-pill">
+          <span class="pill-label" id="hud-level-num">LVL 1</span>
+          <span class="pill-divider">•</span>
+          <span class="pill-name" id="hud-level-name">First Light</span>
+        </div>
       </div>
-      <button class="hero-feature" id="hero-game" type="button" aria-label="Play Photon Trails">
-        <img src="/assets/photon.svg?v=4" alt="" width="640" height="400" fetchpriority="high">
-        <span class="feature-kicker"><span></span> NEW · ARCADE DUEL</span>
-        <span class="feature-caption"><span><strong>Photon Trails</strong><small>Cut off your rival’s light cycle</small></span><span class="play-orb" aria-hidden="true"></span></span>
+
+      <div class="hud-center">
+        <div class="hud-pill stat-pill" title="Shots remaining">
+          <span class="dot-orb"></span>
+          <span id="hud-shots">2</span>
+        </div>
+        <div class="hud-pill stat-pill" title="Prisms remaining">
+          <span class="dot-prism"></span>
+          <span id="hud-prisms">3</span>
+        </div>
+        <div class="hud-pill stat-pill score-pill" title="Score">
+          <span id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-hint" class="hud-action-btn" title="Show winning aim arc" aria-label="Show hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.2 1 2v.3h6v-.3c0-.8.3-1.5 1-2A7 7 0 0 0 12 2z"/>
+          </svg>
+          <span id="btn-hint-label">Hint</span>
+        </button>
+        <button id="btn-restart" class="icon-btn" title="Restart (R)" aria-label="Restart level">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button id="btn-mute" class="icon-btn" title="Mute / Unmute (M)" aria-label="Toggle audio">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M19 5a10 10 0 0 1 0 14"/>
+          </svg>
+          <svg class="icon-sound-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button id="btn-pause" class="icon-btn" title="Pause (Esc)" aria-label="Pause game">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="9" y1="5" x2="9" y2="19"/>
+            <line x1="15" y1="5" x2="15" y2="19"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom minimal tip pill / recall button -->
+    <div id="bottom-bar" class="bottom-bar hidden">
+      <div id="tip-pill" class="tip-pill">Drag back &amp; release</div>
+      <button id="btn-recall" class="recall-btn hidden" aria-label="Recall orb">Next Shot (Space)</button>
+    </div>
+
+    <!-- Title Overlay (Direct-to-Gameplay over live animated canvas) -->
+    <section id="overlay-title" class="overlay title-overlay">
+      <div class="title-stack">
+        <div class="title-eyebrow">24 HANDCRAFTED PUZZLES</div>
+        <h1 class="game-title">PRISM <span>SLING</span></h1>
+        <div class="title-actions">
+          <button id="btn-play" class="primary-btn btn-lg">PLAY</button>
+          <button id="btn-title-levels" class="secondary-btn">LEVELS</button>
+        </div>
+        <div class="title-meta">
+          <span id="title-stars">★ 0 / 72</span>
+          <span class="pill-divider">•</span>
+          <span>Mouse or Touch</span>
+        </div>
+      </div>
+      <button id="btn-title-mute" class="icon-btn floating-mute" title="Toggle audio" aria-label="Toggle audio">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M19 5a10 10 0 0 1 0 14"/>
+        </svg>
+        <svg class="icon-sound-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
       </button>
     </section>
-    <section id="catalog" aria-labelledby="catalog-title" tabindex="-1">
-      <div class="section-heading"><div><p class="eyebrow">PICK YOUR NEXT ROUND</p><h2 id="catalog-title">All games</h2></div><span id="count" aria-live="polite"></span></div>
-      <div class="filter-bar" id="filters" aria-label="Filter games"></div>
-      <div class="game-grid" id="game-grid"></div>
-      <div id="empty" hidden><strong>No games found</strong><p>Try a different name or category.</p><button id="show-all" class="ghost" type="button">Show all games</button></div>
+
+    <!-- Level Select Overlay -->
+    <section id="overlay-levels" class="overlay hidden">
+      <div class="modal-card levels-card">
+        <div class="modal-header">
+          <h2>Select Level</h2>
+          <div class="levels-stars-badge" id="levels-total-stars">★ 0 / 72</div>
+          <button id="btn-levels-close" class="icon-btn" aria-label="Close level select">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
     </section>
-    <section class="guide" id="guide" aria-labelledby="guide-title">
-      <div><p class="eyebrow">LOCAL MULTIPLAYER &amp; SOLO</p><h2 id="guide-title">One screen. Your rules.</h2></div>
-      <div class="guide-grid"><article><b>01 / CHOOSE</b><p>Pick a duel, co-op mission, classic board game, or solo challenge. It opens right on this page.</p></article><article><b>02 / SHARE</b><p>Play with keys or on-screen controls. In two-player games, each player has their own side.</p></article><article><b>03 / REMATCH</b><p>Controls are shown above the game. Restart for a rematch, or close the player to pick another game.</p></article></div>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="modal-card compact-card">
+        <h2>Paused</h2>
+        <p class="modal-sub" id="pause-level-label">Level 1 — First Light</p>
+        <div class="modal-actions-col">
+          <button id="btn-resume" class="primary-btn">Resume</button>
+          <button id="btn-pause-restart" class="secondary-btn">Restart Level</button>
+          <button id="btn-pause-levels" class="secondary-btn">All Levels</button>
+        </div>
+      </div>
     </section>
-  </main>
-  <footer class="footer"><span>PlayTogether <small>Original browser arcade</small></span><a href="#top">Back to top ↑</a></footer>
-</div>
-<dialog class="game-modal" id="game-modal" aria-labelledby="game-name" aria-describedby="game-instructions">
- <div class="game-window">
-  <div class="game-top"><div><p class="eyebrow" id="game-subtitle">LOCAL ARCADE</p><h2 id="game-name">Game</h2></div>
-   <div class="game-actions"><button type="button" id="restart-game" aria-label="Restart game" title="Restart game">↻<span> Restart</span></button><button type="button" id="close-game" aria-label="Close game" title="Close game" autofocus>×</button></div></div>
-  <p class="instructions" id="game-instructions"></p>
-  <div class="game-stage" id="game-stage"><canvas id="game-canvas" tabindex="-1" width="900" height="506" aria-label="Game board"></canvas><div id="gem-board" hidden></div></div>
-  <p class="party-status" id="party-status" role="status" hidden></p>
-  <div class="touch-controls" id="touch-controls" hidden></div>
-  <noscript>Enable JavaScript to play.</noscript>
- </div>
-</dialog>
-<noscript><p class="wrap">Enable JavaScript to browse and play the arcade.</p></noscript>
+
+    <!-- Level Clear Overlay -->
+    <section id="overlay-win" class="overlay hidden">
+      <div class="modal-card compact-card win-card">
+        <div class="modal-kicker" id="win-kicker">LEVEL CLEAR</div>
+        <h2 id="win-title">First Light</h2>
+        <div class="stars-row" id="win-stars">
+          <span class="star">★</span>
+          <span class="star">★</span>
+          <span class="star">★</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-value" id="win-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST</span>
+            <span class="stat-value" id="win-best">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">SHOTS LEFT</span>
+            <span class="stat-value" id="win-shots-left">1</span>
+          </div>
+        </div>
+        <div class="modal-actions-row">
+          <button id="btn-win-retry" class="secondary-btn">Replay</button>
+          <button id="btn-win-next" class="primary-btn">Next Level</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Out of Shots / Fail Overlay -->
+    <section id="overlay-fail" class="overlay hidden">
+      <div class="modal-card compact-card fail-card">
+        <div class="modal-kicker fail-kicker">OUT OF SHOTS</div>
+        <h2 id="fail-title">So Close!</h2>
+        <p class="modal-sub" id="fail-sub">1 prism remaining</p>
+        <div class="modal-actions-col">
+          <button id="btn-bonus-shot" class="gold-btn">
+            <span>+1 Bonus Shot</span>
+            <span class="badge-ad">AD</span>
+          </button>
+          <button id="btn-fail-retry" class="primary-btn">Try Again</button>
+          <button id="btn-fail-levels" class="secondary-btn">All Levels</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ad Loading / Active Blocking Screen -->
+    <section id="overlay-ad" class="overlay ad-overlay hidden" aria-live="assertive">
+      <div class="ad-box">
+        <div class="spinner"></div>
+        <p>Loading…</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="./prism-sling/js/config.js"></script>
+  <script>window.PrismSling.CONFIG.enableCrazyGamesSDK = false;</script>
+  <script src="./prism-sling/js/crazygames.js"></script>
+  <script src="./prism-sling/js/audio.js"></script>
+  <script src="./prism-sling/js/physics.js"></script>
+  <script src="./prism-sling/js/levels.js"></script>
+  <script src="./prism-sling/js/hints.js"></script>
+  <script src="./prism-sling/js/renderer.js"></script>
+  <script src="./prism-sling/js/main.js"></script>
 </body>
 </html>

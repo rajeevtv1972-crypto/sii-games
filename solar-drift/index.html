@@ -468,8 +468,19 @@
     background: rgba(92, 224, 200, 0.12);
   }
 </style>
+<style>
+#overOverlay,#gameOverScreen,#overlay-fail {overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#overOverlay {justify-content:safe center;gap:16px}
+#overOverlay>* {flex-shrink:0}
+#gameOverScreen>.card,#overlay-fail>.modal-card {margin-block:auto}
+#sii-continue {background:#173749;color:#b9fbff;border:1px solid #64dbe0;border-radius:16px;padding:12px 17px;font:700 15px/1.35 system-ui;cursor:pointer;min-height:46px;touch-action:manipulation}
+#sii-continue:hover,#sii-continue:focus-visible {background:#225569}
+</style>
 </head>
 <body>
+<script src="../continue.js"></script>
+<script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3756147512527882"></script>
+
 <canvas id="game"></canvas>
 
 <!-- In-game HUD -->
@@ -571,7 +582,8 @@
       <div class="stat-lbl">Max Combo</div>
     </div>
   </div>
-  <button id="restartBtn" class="primary-btn">Play Again</button>
+  <button id="sii-continue" type="button" style="display:none">Watch ad to continue · +1 shield</button>
+        <button id="restartBtn" class="primary-btn">Play Again</button>
   <div class="hints">
     <span class="hint-item"><span class="key">Space</span> / <span class="key">R</span> Instant Retry</span>
   </div>
@@ -658,6 +670,7 @@
     }
 
     return {
+      get context() { return ctx; },
       isMuted: () => muted,
       toggleMute() {
         muted = !muted;
@@ -850,6 +863,7 @@
   });
 
   window.addEventListener('keydown', (e) => {
+    if (overOverlay.inert || e.target.id === 'sii-continue') return;
     const code = e.code;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
       e.preventDefault();
@@ -997,7 +1011,10 @@
       : '<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>';
   }
 
+  let continued = false;
   function startGame() {
+    window.SiiContinue?.reset();
+    continued = false;
     state = 'playing';
     score = 0;
     wave = 1;
@@ -1065,6 +1082,19 @@
     hud.classList.add('hidden');
     overOverlay.classList.remove('hidden');
     AudioFX.gameOver();
+    if (!continued) window.SiiContinue?.offer('solar-drift-shield',
+      document.getElementById('sii-continue'), overOverlay,
+      () => state === 'gameover' && !continued, () => {
+        continued = true;
+        player.shields = 1;
+        player.invuln = 3;
+        keys.clear();
+        dashQueued = false;
+        state = 'playing';
+        overOverlay.classList.add('hidden');
+        hud.classList.remove('hidden');
+        updateHUD();
+      }, AudioFX.context);
   }
 
   // --- Effects Helpers ---

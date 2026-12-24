@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e5eaf1">
-<meta name="description" content="Play Prism Sling, Solar Drift and Star Dodger. Three free browser games, no downloads required.">
+<meta name="description" content="Play Prism Sling, Solar Drift, Star Dodger and Silent Blade. Four free browser games, no downloads required.">
 <link rel="canonical" href="https://sii-games.pages.dev/">
 <title>SII Games — Play free browser games</title>
 <style>
@@ -48,7 +48,7 @@ main { padding:66px 0 58px; }
 .hero h1 { margin:0 0 12px; font-size:clamp(38px,5.25vw,65px); font-weight:800; letter-spacing:-.065em; line-height:1.08; }
 .hero p { margin:0; color:var(--muted); font-size:16px; line-height:1.55; }
 .count { padding:11px 17px; border-radius:30px; box-shadow:var(--inset); color:var(--muted); font-size:13px; font-weight:700; white-space:nowrap; }
-.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:27px; }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:27px; }
 .game-card {
   min-width:0; display:flex; flex-direction:column; padding:13px;
   border-radius:27px; background:var(--surface); box-shadow:var(--lift);
@@ -133,13 +133,18 @@ noscript a { text-decoration:underline; color:var(--accent); }
   .player-bar { gap:8px; }
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important; } }
+.blade{background:radial-gradient(circle at 67% 36%,#fff2ce 0 15%,#ef956d 15.4%,transparent 33%),linear-gradient(#292437,#9b4353 64%,#251c30)}
+.blade:before,.blade:after{content:"";position:absolute;inset:0;background:#462438;clip-path:polygon(0 30%,25% 57%,43% 38%,74% 63%,100% 31%,100% 100%,0 100%)}
+.blade:after{background:#151624;clip-path:polygon(0 62%,29% 73%,58% 62%,58% 48%,53% 48%,65% 38%,65% 31%,66% 38%,78% 48%,73% 48%,73% 61%,100% 48%,100% 100%,0 100%)}
+.blade .cover-label{z-index:1;color:#ffe6c9}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}.cover-label{font-size:22px;padding:30px 12px 14px}}
 </style>
 </head>
 <body>
 <div id="home" class="shell">
 <header class="site-header"><a class="brand" href="#home" aria-label="SII Games home"><span class="brand-mark" aria-hidden="true">S</span><span>SII<strong> Games</strong></span></a><span class="subnav">Free browser games</span></header>
 <main>
-<div class="hero"><div><h1>Pick your next game.</h1><p>Play instantly, right in your browser.</p></div><span class="count">3 games</span></div>
+<div class="hero"><div><h1>Pick your next game.</h1><p>Play instantly, right in your browser.</p></div><span class="count">4 games</span></div>
 <div class="grid">
 <a class="game-card" href="#prism-sling" id="card-prism-sling" aria-label="Play Prism Sling">
 <div class="cover prism" aria-hidden="true"><span class="orbit"></span><span class="trail"></span><span class="orb"></span><span class="gem g1"></span><span class="gem g2"></span><span class="gem g3"></span><span class="cover-label">PRISM SLING</span></div>
@@ -153,8 +158,12 @@ noscript a { text-decoration:underline; color:var(--accent); }
 <div class="cover dodger" aria-hidden="true"><span class="dodger-rock dr1"></span><span class="dodger-rock dr2"></span><span class="dodger-rock dr3"></span><span class="dodger-shot"></span><span class="dodger-star"></span><span class="dodger-ship"></span><span class="cover-label">STAR DODGER</span></div>
 <div class="card-body"><div><p class="category">Arcade · Space shooter</p><h2>Star Dodger</h2><p>Dodge or blast asteroids, chain combos and collect power-ups.</p></div><span class="play">Play</span></div>
 </a>
+<a class="game-card" href="#silent-blade" id="card-silent-blade" aria-label="Play Silent Blade">
+<div class="cover blade" aria-hidden="true"><span class="cover-label">SILENT BLADE</span></div>
+<div class="card-body"><div><p class="category">Stealth · 6 stages</p><h2>Silent Blade</h2><p>Sneak past guards, steal the key and escape the fortress.</p></div><span class="play">Play</span></div>
+</a>
 </div>
-<noscript><p>Direct game links: <a href="./prism-sling/play.html">Prism Sling</a> · <a href="./solar-drift/">Solar Drift</a> · <a href="./Star%20Dodger/">Star Dodger</a></p></noscript>
+<noscript><p>Direct game links: <a href="./prism-sling/play.html">Prism Sling</a> · <a href="./solar-drift/">Solar Drift</a> · <a href="./Star%20Dodger/">Star Dodger</a> · <a href="./Silent%20Blade/">Silent Blade</a></p></noscript>
 </main>
 <footer class="footer">SII Games</footer>
 </div>
@@ -164,7 +173,7 @@ noscript a { text-decoration:underline; color:var(--accent); }
 </section>
 <script>
 (() => {
-const games = {'prism-sling':{title:'Prism Sling',url:'./prism-sling/play.html'},'solar-drift':{title:'Solar Drift',url:'./solar-drift/'},'star-dodger':{title:'Star Dodger',url:'./Star%20Dodger/'}};
+const games = {'prism-sling':{title:'Prism Sling',url:'./prism-sling/play.html'},'solar-drift':{title:'Solar Drift',url:'./solar-drift/'},'star-dodger':{title:'Star Dodger',url:'./Star%20Dodger/'},'silent-blade':{title:'Silent Blade',url:'./Silent%20Blade/'}};
 const home=document.getElementById('home'),player=document.getElementById('player'),frame=document.getElementById('game-frame'),name=document.getElementById('game-name'),fullscreen=document.getElementById('fullscreen');
 let active='';
 function route(){

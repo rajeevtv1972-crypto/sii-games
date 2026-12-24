@@ -1,14 +1,19 @@
-# Prism Sling
+# SII Games
 
-Prism Sling is the sole game on the website homepage: a neon physics puzzle with 24 levels, mouse and touch aiming, and progress saved locally.
+A free browser arcade with two uploaded games: Prism Sling (24 physics puzzle levels) and Solar Drift (reflex arcade). The homepage launches each inside a same-window player with a return-to-games control. Each game retains its own local progress or best score.
 
-## Run locally
+- Homepage: `index.html`
+- Prism Sling standalone (SDK disabled): `prism-sling/play.html`
+- Original Prism Sling CrazyGames package entry: `prism-sling/index.html`
+- Solar Drift: `solar-drift/index.html`
+
+## Local development
 
 ```sh
 python -m http.server 8000
 ```
 
-Open http://localhost:8000. The root `index.html` uses the uploaded game assets under `prism-sling/` directly. The standalone homepage disables the CrazyGames SDK, so hints are free and ad-only bonus shots are hidden. The original CrazyGames entry point remains at `prism-sling/index.html`.
+Open http://localhost:8000.
 
 ## Deploy (Cloudflare Pages)
 
@@ -17,7 +22,7 @@ Open http://localhost:8000. The root `index.html` uses the uploaded game assets 
 - Build command: leave blank
 - Build output directory: `.` (repository root)
 
-## Verify levels
+## Verify Prism Sling levels
 
 ```sh
 node prism-sling/tests/verify-levels.js

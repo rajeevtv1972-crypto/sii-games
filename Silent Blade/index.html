@@ -1,0 +1,4472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Silent Blade</title>
+  <style>
+    :root {
+      --bg-void: #151c28;
+      --surface: #1b2433;
+      --surface-alt: #1f293a;
+      --neu-hi: rgba(52, 68, 98, 0.58);
+      --neu-lo: rgba(7, 10, 17, 0.88);
+      --neu-raise: 6px 6px 14px var(--neu-lo), -5px -5px 12px var(--neu-hi);
+      --neu-raise-sm: 4px 4px 9px var(--neu-lo), -3px -3px 8px var(--neu-hi);
+      --neu-raise-lg: 12px 12px 28px rgba(5, 8, 14, 0.92), -10px -10px 24px rgba(50, 66, 94, 0.44);
+      --neu-inset: inset 4px 4px 9px rgba(7, 10, 17, 0.86), inset -3px -3px 8px rgba(54, 70, 100, 0.45);
+      --neu-inset-sm: inset 3px 3px 6px rgba(7, 10, 17, 0.82), inset -2px -2px 5px rgba(54, 70, 100, 0.42);
+      --text-main: #e7eefb;
+      --text-dim: #97aacb;
+      --accent-moon: #7fd4ff;
+      --accent-teal: #52f0d4;
+      --accent-gold: #f5c86b;
+      --accent-danger: #ff6278;
+      --accent-stealth: #4de0b8;
+      --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      touch-action: none;
+    }
+
+    #game-root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 22% 16%, #232f44 0%, #171f2e 55%, #121824 100%);
+    }
+
+    canvas#game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* ---------- HUD (Neumorphic Soft UI) ---------- */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    #hud.hidden {
+      display: none;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: linear-gradient(145deg, #202a3c, #171f2c);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      line-height: 1.2;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: var(--neu-raise-sm);
+      white-space: nowrap;
+    }
+
+    .hud-pill strong {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hud-label {
+      color: var(--text-dim);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .obj-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      box-shadow: 0 0 10px var(--accent-gold);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .obj-dot.exit {
+      background: var(--accent-stealth);
+      box-shadow: 0 0 10px var(--accent-stealth);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(145deg, #212c3f, #171f2d);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--neu-raise-sm);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, color 0.15s ease;
+      font-size: 15px;
+    }
+
+    .icon-btn:hover {
+      color: var(--accent-teal);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+      box-shadow: var(--neu-inset-sm);
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 10px;
+      padding-bottom: 4px;
+    }
+
+    #cover-badge {
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: none;
+      background: linear-gradient(145deg, #1f293b, #161e2b);
+      box-shadow: var(--neu-raise-sm);
+      transition: color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    #cover-badge.hidden-cover {
+      color: var(--accent-teal);
+      box-shadow: var(--neu-inset-sm), 0 0 14px rgba(82, 240, 212, 0.22);
+    }
+
+    #cover-badge.shadow-cover {
+      color: #a9beff;
+      box-shadow: var(--neu-inset-sm), 0 0 12px rgba(140, 168, 255, 0.2);
+    }
+
+    #cover-badge.sneaking {
+      color: var(--accent-moon);
+      box-shadow: var(--neu-inset-sm), 0 0 12px rgba(127, 212, 255, 0.2);
+    }
+
+    #cover-badge.spotted {
+      color: var(--accent-danger);
+      box-shadow: var(--neu-raise-sm), 0 0 16px rgba(255, 98, 120, 0.38);
+    }
+
+    #action-hint {
+      position: absolute;
+      left: 50%;
+      bottom: max(56px, calc(env(safe-area-inset-bottom) + 54px));
+      transform: translateX(-50%);
+      background: linear-gradient(145deg, #242e42, #192130);
+      border: none;
+      color: var(--accent-gold);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      box-shadow: var(--neu-raise-sm), 0 0 18px rgba(245, 200, 107, 0.22);
+      white-space: nowrap;
+    }
+
+    #action-hint.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    #toast-banner {
+      position: absolute;
+      left: 50%;
+      top: max(70px, calc(env(safe-area-inset-top) + 66px));
+      transform: translateX(-50%) translateY(-10px);
+      background: linear-gradient(145deg, #222d40, #18202e);
+      border: none;
+      color: #c9fff4;
+      padding: 9px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 15;
+      white-space: nowrap;
+      box-shadow: var(--neu-raise-sm), 0 0 16px rgba(82, 240, 212, 0.18);
+    }
+
+    #toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #toast-banner.warn {
+      color: #ffe8ba;
+      box-shadow: var(--neu-raise-sm), 0 0 16px rgba(255, 190, 85, 0.22);
+    }
+
+    #toast-banner.danger {
+      color: #ffd5dc;
+      box-shadow: var(--neu-raise-sm), 0 0 18px rgba(255, 98, 120, 0.28);
+    }
+
+    /* ---------- Mobile Touch Controls (Neumorphic) ---------- */
+    #touch-controls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      display: none;
+    }
+
+    #touch-controls.active {
+      display: block;
+    }
+
+    #joystick-zone {
+      position: absolute;
+      left: max(18px, env(safe-area-inset-left));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      width: 136px;
+      height: 136px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joystick-base {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(24, 32, 46, 0.82);
+      border: none;
+      box-shadow: var(--neu-inset), 0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    #joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 56px;
+      height: 56px;
+      margin-left: -28px;
+      margin-top: -28px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #2b3c54, #1b2536);
+      border: none;
+      box-shadow: var(--neu-raise-sm), inset 0 1px 2px rgba(120, 245, 225, 0.3);
+      transition: transform 0.05s linear;
+    }
+
+    .touch-actions {
+      position: absolute;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(24px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(2, 66px);
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .touch-btn {
+      pointer-events: auto;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(145deg, #232f42, #171f2e);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: var(--neu-raise-sm);
+      touch-action: none;
+      transition: box-shadow 0.12s ease, transform 0.1s ease, color 0.12s ease;
+    }
+
+    .touch-btn .t-ico {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .touch-btn.active {
+      color: var(--accent-teal);
+      box-shadow: var(--neu-inset-sm), 0 0 12px rgba(82, 240, 212, 0.22);
+      transform: scale(0.95);
+    }
+
+    .touch-btn.strike-ready {
+      color: #ffe8ad;
+      box-shadow: var(--neu-raise-sm), 0 0 18px rgba(245, 200, 107, 0.45);
+    }
+
+    .touch-btn#btn-strike {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+      width: 72px;
+      height: 72px;
+    }
+
+    /* ---------- Overlays (Neumorphic Soft Cards) ---------- */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(22, 30, 44, 0.62) 0%, rgba(14, 19, 29, 0.84) 100%);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      z-index: 30;
+      opacity: 1;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: linear-gradient(145deg, #212c3f, #18202f);
+      border: 1px solid rgba(255, 255, 255, 0.035);
+      border-radius: 28px;
+      padding: 30px 28px 26px;
+      box-shadow: var(--neu-raise-lg);
+      text-align: center;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+    }
+
+    .emblem {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #222e42, #171f2e);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--neu-raise), inset 0 1px 1px rgba(130, 245, 225, 0.2);
+    }
+
+    h1.title {
+      font-size: clamp(30px, 6vw, 42px);
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #f3fbff 0%, #8deadd 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+
+    h2.screen-title {
+      font-size: clamp(22px, 4.5vw, 28px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--text-dim);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .legend-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: none;
+      box-shadow: var(--neu-inset-sm);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .level-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .level-pill {
+      background: linear-gradient(145deg, #212c3e, #18202e);
+      border: none;
+      border-radius: 14px;
+      padding: 10px 6px;
+      color: var(--text-dim);
+      cursor: pointer;
+      box-shadow: var(--neu-raise-sm);
+      transition: all 0.16s ease;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .level-pill span {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    .level-pill:hover {
+      color: var(--text-main);
+    }
+
+    .level-pill.selected {
+      background: #17202e;
+      color: var(--accent-teal);
+      box-shadow: var(--neu-inset-sm), 0 0 0 1px rgba(82, 240, 212, 0.35);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: linear-gradient(145deg, #222e42, #18202e);
+      color: var(--text-main);
+      padding: 12px 24px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: var(--neu-raise-sm);
+      transition: transform 0.12s ease, box-shadow 0.16s ease, color 0.16s ease;
+      min-width: 128px;
+    }
+
+    .btn:hover {
+      color: var(--accent-teal);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+      box-shadow: var(--neu-inset-sm);
+    }
+
+    .btn.primary {
+      background: linear-gradient(145deg, #28858e, #185461);
+      color: #f2fffc;
+      box-shadow: 5px 5px 14px rgba(6, 12, 20, 0.85), -4px -4px 11px rgba(58, 122, 136, 0.42);
+    }
+
+    .btn.primary:hover {
+      color: #ffffff;
+      background: linear-gradient(145deg, #2f99a3, #1c6270);
+    }
+
+    .btn.primary:active {
+      box-shadow: inset 4px 4px 9px rgba(10, 32, 38, 0.85), inset -3px -3px 7px rgba(68, 175, 185, 0.35);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      text-align: left;
+      margin: 20px 0 4px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: none;
+      box-shadow: var(--neu-inset);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .ctrl-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kbd {
+      display: inline-block;
+      min-width: 24px;
+      text-align: center;
+      padding: 3px 7px;
+      border-radius: 7px;
+      background: linear-gradient(145deg, #232f43, #18202f);
+      border: none;
+      box-shadow: 2px 2px 5px rgba(7, 10, 17, 0.82), -2px -2px 4px rgba(54, 70, 98, 0.42);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    /* Rating Badge */
+    .rank-wrap {
+      margin: 12px auto 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rank-badge {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      border: none;
+      color: var(--accent-gold);
+      background: linear-gradient(145deg, #252e40, #19202e);
+      box-shadow: var(--neu-raise), inset 0 0 0 3px rgba(245, 200, 107, 0.65), 0 0 24px rgba(245, 200, 107, 0.2);
+    }
+
+    .rank-badge.rank-A {
+      color: var(--accent-moon);
+      box-shadow: var(--neu-raise), inset 0 0 0 3px rgba(127, 212, 255, 0.65), 0 0 24px rgba(127, 212, 255, 0.2);
+    }
+
+    .rank-badge.rank-B {
+      color: var(--accent-stealth);
+      box-shadow: var(--neu-raise), inset 0 0 0 3px rgba(77, 224, 184, 0.65), 0 0 20px rgba(77, 224, 184, 0.18);
+    }
+
+    .rank-badge.rank-C {
+      color: #c8d6ee;
+      box-shadow: var(--neu-raise), inset 0 0 0 3px rgba(155, 176, 212, 0.55);
+    }
+
+    .rank-label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 11px;
+      margin: 14px 0 18px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: none;
+      box-shadow: var(--neu-inset-sm);
+      border-radius: 14px;
+      padding: 11px 8px;
+    }
+
+    .stat-box .s-val {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-box .s-lbl {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 560px) {
+      .hud-pill {
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+      .hud-label {
+        display: none;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .card {
+        padding: 22px 18px 20px;
+      }
+      #joystick-zone {
+        width: 120px;
+        height: 120px;
+      }
+      .touch-btn {
+        width: 58px;
+        height: 58px;
+      }
+      .touch-btn#btn-strike {
+        width: 64px;
+        height: 64px;
+      }
+      .touch-actions {
+        grid-template-columns: repeat(2, 58px);
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Silent Blade game canvas"></canvas>
+
+    <!-- In-game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-cluster">
+          <div class="hud-pill">
+            <span class="hud-label">Stage</span>
+            <strong id="hud-level">1/6</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="obj-dot" id="hud-obj-dot"></span>
+            <strong id="hud-obj">Eliminate Target</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Time</span>
+            <strong id="hud-time">00:00</strong>
+          </div>
+        </div>
+
+        <div class="hud-cluster">
+          <div class="hud-pill" title="Fortress Key (required to unlock exit)">
+            <span style="color:#f5c86b;">⚷</span>
+            <span class="hud-label">Key</span>
+            <strong id="hud-key">0/1</strong>
+          </div>
+          <div class="hud-pill" title="Bonus Loot treasures">
+            <span style="color:#7fd4ff;">◆</span>
+            <span class="hud-label">Loot</span>
+            <strong id="hud-loot">0/3</strong>
+          </div>
+          <div class="hud-pill" title="Distraction stones (E)">
+            <span style="color:#a8c8f0;">●</span>
+            <span class="hud-label">Stones</span>
+            <strong id="hud-stones">4</strong>
+          </div>
+          <div class="hud-pill" title="Times spotted by guards">
+            <span style="color:#ff8495;">◉</span>
+            <span class="hud-label">Spotted</span>
+            <strong id="hud-spotted">0</strong>
+          </div>
+          <button class="icon-btn" id="btn-mute" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          <button class="icon-btn" id="btn-pause" title="Pause (P / Esc)" aria-label="Pause">⏸</button>
+        </div>
+      </div>
+
+      <div id="action-hint">SPACE — Silent Strike</div>
+
+      <div class="hud-bottom">
+        <div id="cover-badge">EXPOSED</div>
+      </div>
+    </div>
+
+    <div id="toast-banner"></div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls">
+      <div id="joystick-zone">
+        <div id="joystick-base"></div>
+        <div id="joystick-knob"></div>
+      </div>
+      <div class="touch-actions">
+        <button class="touch-btn" id="btn-sneak" type="button" aria-label="Sneak toggle">
+          <span class="t-ico">◐</span>
+          <span>Sneak</span>
+        </button>
+        <button class="touch-btn" id="btn-strike" type="button" aria-label="Silent strike">
+          <span class="t-ico">⚔</span>
+          <span>Strike</span>
+        </button>
+        <button class="touch-btn" id="btn-stone" type="button" aria-label="Throw distraction stone">
+          <span class="t-ico">●</span>
+          <span>Stone</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="screen-start" class="overlay">
+      <div class="card">
+        <div class="emblem" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+            <path d="M22.5 5.5C15.5 7 10 12.5 8.5 19.5L6.5 25.5L12.5 23.5C19.5 22 25 16.5 26.5 9.5L27.5 4.5L22.5 5.5Z" stroke="#9ad8ff" stroke-width="2" stroke-linejoin="round" fill="rgba(127,212,255,0.18)"/>
+            <path d="M8.5 23.5L19.5 12.5" stroke="#e8f5ff" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M5 17L11 23" stroke="#f5c86b" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1 class="title">Silent Blade</h1>
+        <p class="subtitle">Eliminate the target, steal the fortress key, gather hidden loot, and slip out through the exit gate.</p>
+
+        <div class="legend-row" aria-label="Character colors">
+          <span class="legend-chip"><span class="legend-dot" style="background:#4ef2d2;box-shadow:0 0 8px #4ef2d2;"></span>You (Cyan)</span>
+          <span class="legend-chip"><span class="legend-dot" style="background:#e05263;box-shadow:0 0 8px #e05263;"></span>Guard (Red)</span>
+          <span class="legend-chip"><span class="legend-dot" style="background:#f7cd6d;box-shadow:0 0 8px #f7cd6d;"></span>Target (Gold)</span>
+        </div>
+
+        <div class="level-pills" id="level-select">
+          <button class="level-pill selected" data-level="0" type="button">
+            I. Courtyard
+            <span>3 Guards</span>
+          </button>
+          <button class="level-pill" data-level="1" type="button">
+            II. Keep
+            <span>5 Guards</span>
+          </button>
+          <button class="level-pill" data-level="2" type="button">
+            III. Citadel
+            <span>7 Guards</span>
+          </button>
+          <button class="level-pill" data-level="3" type="button">
+            IV. Gardens
+            <span>6 Guards</span>
+          </button>
+          <button class="level-pill" data-level="4" type="button">
+            V. Cloister
+            <span>7 Guards</span>
+          </button>
+          <button class="level-pill" data-level="5" type="button">
+            VI. Iron Vault
+            <span>8 Guards</span>
+          </button>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="btn-start" type="button">Begin Mission</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="ctrl-item"><span class="kbd">WASD</span> / <span class="kbd">Arrows</span> Move</div>
+          <div class="ctrl-item"><span class="kbd">Shift</span> Sneak silently</div>
+          <div class="ctrl-item"><span class="kbd">Space</span> Strike from behind</div>
+          <div class="ctrl-item"><span class="kbd">E</span> Throw distraction stone</div>
+          <div class="ctrl-item"><span class="kbd">P</span> / <span class="kbd">Esc</span> Pause</div>
+          <div class="ctrl-item"><span class="kbd">M</span> Sound on / off</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="screen-pause" class="overlay hidden">
+      <div class="card">
+        <h2 class="screen-title">Paused</h2>
+        <p class="subtitle" id="pause-subtitle">Stage 1 — Outer Courtyard</p>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-resume" type="button">Resume</button>
+          <button class="btn" id="btn-pause-restart" type="button">Restart</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-pause-sound" type="button">Sound: On</button>
+          <button class="btn" id="btn-pause-menu" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div id="screen-complete" class="overlay hidden">
+      <div class="card">
+        <h2 class="screen-title" id="complete-title">Contract Fulfilled</h2>
+        <p class="subtitle" id="complete-subtitle">Stage 1 Cleared</p>
+
+        <div class="rank-wrap">
+          <div class="rank-badge" id="complete-rank">S</div>
+          <div class="rank-label" id="complete-rank-label">Ghost Master</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="s-val" id="stat-time">00:00</div>
+            <div class="s-lbl" id="stat-par">Par 00:45</div>
+          </div>
+          <div class="stat-box">
+            <div class="s-val" id="stat-spotted">0</div>
+            <div class="s-lbl">Times Spotted</div>
+          </div>
+          <div class="stat-box">
+            <div class="s-val" id="stat-loot">0/3</div>
+            <div class="s-lbl" id="stat-gold">0 Gold</div>
+          </div>
+          <div class="stat-box">
+            <div class="s-val" id="stat-neutralized">0</div>
+            <div class="s-lbl">Neutralized</div>
+          </div>
+          <div class="stat-box">
+            <div class="s-val" id="stat-stones">0</div>
+            <div class="s-lbl">Stones Used</div>
+          </div>
+          <div class="stat-box">
+            <div class="s-val" id="stat-key" style="color:#f5c86b;">✓</div>
+            <div class="s-lbl">Fortress Key</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="btn-next-level" type="button">Next Stage</button>
+          <button class="btn" id="btn-complete-replay" type="button">Replay</button>
+          <button class="btn" id="btn-complete-menu" type="button">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="screen-gameover" class="overlay hidden">
+      <div class="card">
+        <h2 class="screen-title" style="color: #ff8292;">Detected</h2>
+        <p class="subtitle" id="gameover-reason">A guard caught you in the shadows.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="s-val" id="go-time">00:00</div>
+            <div class="s-lbl">Time Elapsed</div>
+          </div>
+          <div class="stat-box">
+            <div class="s-val" id="go-spotted">1</div>
+            <div class="s-lbl">Times Spotted</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="btn-retry" type="button">Try Again</button>
+          <button class="btn" id="btn-go-menu" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ======================================================================
+       * 1. CONFIGURATION & CONSTANTS
+       * ====================================================================== */
+      const TILE = 48;
+      const HALF_TILE = TILE * 0.5;
+
+      const TILE_TYPE = {
+        FLOOR: 0,
+        WALL: 1,
+        SHADOW: 2,
+        BUSH: 3,
+        EXIT: 4,
+        CARPET: 5,
+        LANTERN: 6 // Decorative wall brazier/pillar (blocks movement & sight)
+      };
+
+      const STATE = {
+        MENU: "menu",
+        PLAYING: "playing",
+        PAUSED: "paused",
+        LEVEL_COMPLETE: "level_complete",
+        GAME_OVER: "game_over"
+      };
+
+      const ALERT = {
+        CALM: "calm",
+        SUSPICIOUS: "suspicious",
+        CHASING: "chasing"
+      };
+
+      const PLAYER_CFG = {
+        radius: 13,
+        runSpeed: 208,
+        sneakSpeed: 72,
+        noiseInterval: 0.30,
+        runNoiseRadius: TILE * 2.65,
+        bushNoiseRadius: TILE * 0.9,
+        strikeRange: TILE * 1.62,
+        strikeBehindDot: 0.34, // Generous rear arc behind facing
+        stoneThrowDist: TILE * 4.5,
+        stoneNoiseRadius: TILE * 5.2,
+        stoneFlightTime: 0.42,
+        stoneCooldown: 0.42
+      };
+
+      const GUARD_CFG = {
+        radius: 14,
+        patrolSpeed: 72,
+        suspiciousSpeed: 96,
+        chaseSpeed: 146,
+        defaultVisionRange: TILE * 3.35,
+        defaultVisionFov: (56 * Math.PI) / 180,
+        shadowVisionFactor: 0.42,
+        bushDetectDist: TILE * 0.95,
+        bumpDetectDist: TILE * 0.72,
+        catchDist: TILE * 0.60,
+        suspicionRiseBase: 46, // Generous reaction window when spotted
+        suspicionDecay: 34,    // Recovers quickly once hidden
+        investigateTime: 2.8,
+        chaseMemoryTime: 3.0,
+        raySteps: 36
+      };
+
+      const COLOR = {
+        bgVoid: "#151c28",
+        floorA: "#1b2434",
+        floorB: "#1e2839",
+        carpetA: "#311e33",
+        carpetB: "#3a223b",
+        wallTop: "#273348",
+        wallTopRim: "rgba(92, 118, 160, 0.42)",
+        wallFace: "#171f2e",
+        shadowPool: "#111724",
+        bushDeep: "#133a38",
+        bushMid: "#1e5650",
+        bushHi: "#328073",
+        moonTint: "rgba(130, 178, 255, 0.05)",
+        playerCloak: "#13555e",
+        playerHood: "#1f787d",
+        playerTrim: "#63f5dc",
+        guardArmor: "#662630",
+        guardHelm: "#c99878",
+        guardPlume: "#f04d60",
+        targetCloak: "#752263",
+        targetGold: "#f7cd6d",
+        coneCalm: "rgba(255, 196, 145, 0.14)",
+        coneCalmEdge: "rgba(255, 180, 130, 0.34)",
+        coneSusp: "rgba(255, 190, 74, 0.24)",
+        coneSuspEdge: "rgba(255, 206, 108, 0.55)",
+        coneChase: "rgba(255, 76, 96, 0.30)",
+        coneChaseEdge: "rgba(255, 108, 126, 0.68)"
+      };
+
+      /* ======================================================================
+       * 2. PROCEDURAL WEB AUDIO ENGINE
+       * ====================================================================== */
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.noiseBuffer = null;
+        }
+
+        unlock() {
+          if (this.ctx) {
+            if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          try {
+            this.ctx = new AudioCtx();
+            // Create short reusable white noise buffer for swoosh/rustle/steps
+            const len = Math.floor(this.ctx.sampleRate * 0.4);
+            this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+          } catch {
+            this.ctx = null;
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        canPlay() {
+          return !this.muted && this.ctx && this.ctx.state === "running";
+        }
+
+        playTone(freq, endFreq, dur, type = "sine", vol = 0.08, delay = 0) {
+          if (!this.canPlay()) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null && endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        playNoise(filterFreq, q, dur, vol = 0.06, filterType = "bandpass") {
+          if (!this.canPlay() || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = filterType;
+          filter.frequency.setValueAtTime(filterFreq, now);
+          filter.Q.setValueAtTime(q, now);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + dur + 0.02);
+        }
+
+        footstep() {
+          this.playNoise(260 + Math.random() * 120, 1.4, 0.06, 0.04, "lowpass");
+        }
+
+        bushRustle() {
+          this.playNoise(1500 + Math.random() * 400, 1.8, 0.12, 0.032, "bandpass");
+        }
+
+        stoneThrow() {
+          this.playNoise(900, 2.2, 0.09, 0.035, "bandpass");
+          this.playTone(420, 620, 0.08, "sine", 0.03);
+        }
+
+        stoneHit() {
+          this.playTone(980, 520, 0.075, "triangle", 0.08);
+          this.playTone(620, 340, 0.09, "sine", 0.055, 0.035);
+          this.playNoise(1900, 3.0, 0.05, 0.04, "bandpass");
+        }
+
+        stonePickup() {
+          this.playTone(660, 880, 0.08, "sine", 0.05);
+          this.playTone(880, 1180, 0.1, "sine", 0.045, 0.05);
+        }
+
+        lootPickup() {
+          this.playTone(784, 988, 0.08, "triangle", 0.06);
+          this.playTone(1046, 1318, 0.12, "sine", 0.055, 0.05);
+          this.playTone(1568, 1568, 0.14, "sine", 0.04, 0.1);
+        }
+
+        keyPickup() {
+          this.playTone(523, 659, 0.11, "triangle", 0.08);
+          this.playTone(659, 784, 0.12, "triangle", 0.08, 0.08);
+          this.playTone(1046, 1046, 0.28, "sine", 0.075, 0.16);
+        }
+
+        strike(isTarget) {
+          // Clean stealth swoosh + soft thump (no gore)
+          this.playNoise(1600, 1.2, 0.18, 0.09, "bandpass");
+          this.playTone(190, 62, 0.16, "triangle", 0.11);
+          if (isTarget) {
+            this.playTone(392, 587, 0.28, "sine", 0.08, 0.08);
+            this.playTone(587, 784, 0.34, "sine", 0.065, 0.18);
+          }
+        }
+
+        suspicious() {
+          this.playTone(330, 440, 0.16, "triangle", 0.065);
+        }
+
+        alert() {
+          this.playTone(520, 660, 0.11, "sawtooth", 0.06);
+          this.playTone(740, 700, 0.24, "triangle", 0.085, 0.05);
+        }
+
+        levelComplete() {
+          const notes = [392, 494, 587, 784];
+          notes.forEach((n, i) => {
+            this.playTone(n, n, 0.28, "triangle", 0.075, i * 0.09);
+          });
+        }
+
+        gameOver() {
+          this.playTone(220, 155, 0.26, "sawtooth", 0.06);
+          this.playTone(146, 98, 0.42, "triangle", 0.08, 0.16);
+        }
+
+        uiClick() {
+          this.playTone(540, 420, 0.055, "sine", 0.035);
+        }
+      }
+
+      /* ======================================================================
+       * 3. LEVEL DATA (6 HANDCRAFTED FORTRESS MAPS)
+       *    Legend:
+       *    # = Wall        . = Floor       S = Shadow      B = Bush
+       *    C = Carpet      L = Lantern     P = Player      E = Exit
+       *    R = Stone pickup
+       * ====================================================================== */
+      const LEVELS = [
+        {
+          id: 1,
+          name: "Outer Courtyard",
+          subtitle: "Slip past the courtyard watch and neutralize the captain.",
+          stones: 5,
+          parTime: 48,
+          map: [
+            "########################",
+            "#P..S.#..........#....E#",
+            "#.B...#..BB..S...#..S..#",
+            "#.B...S..........S.....#",
+            "#..S.....####..S.#..B..#",
+            "#..###...#..#....#..B..#",
+            "#....#...#..#..###..S..#",
+            "#.B..#S..L..#.S..#.....#",
+            "#.B..#...####....#..BB.#",
+            "#....S...........#.....#",
+            "#.SS...###..###..S..R..#",
+            "#..B...#......#..####..#",
+            "#..B...#.C..C.#..#.....#",
+            "#..S...#..CC.....#..S..#",
+            "#...R..S......#..#.....#",
+            "########################"
+          ],
+          guards: [
+            // North courtyard patroller
+            {
+              waypoints: [[7, 3], [15, 3], [15, 1], [7, 1]],
+              visionRange: TILE * 3.1,
+              fovDeg: 54,
+              pause: 1.15
+            },
+            // Lower central walkway guard
+            {
+              waypoints: [[4, 9], [16, 9], [16, 7], [14, 7], [14, 9]],
+              visionRange: TILE * 3.2,
+              fovDeg: 55,
+              pause: 1.05
+            },
+            // East exit gallery guard
+            {
+              waypoints: [[22, 3], [22, 10], [19, 10], [19, 3]],
+              visionRange: TILE * 3.05,
+              fovDeg: 52,
+              pause: 1.2
+            }
+          ],
+          target: {
+            waypoints: [[10, 13], [11, 13]],
+            visionRange: TILE * 2.85,
+            fovDeg: 50,
+            pause: 2.3,
+            startFacing: -Math.PI / 2
+          }
+        },
+        {
+          id: 2,
+          name: "Lantern Keep",
+          subtitle: "Shadowed corridors and overlapping patrols shield the steward.",
+          stones: 6,
+          parTime: 65,
+          map: [
+            "##########################",
+            "#P..S...#........#..S...E#",
+            "#.BB....#..S..S..#..BB...#",
+            "#....L..S........S.......#",
+            "###..#..#..####..#..#..###",
+            "#....#..#..#..#..#..#....#",
+            "#.S..#..#..L..#..#..#..S.#",
+            "#.B..S..S..#..#..S..S..B.#",
+            "#.B.....#..####..#.....B.#",
+            "#...R...#........#...R...#",
+            "#..###..#..S..S..#..###..#",
+            "#..#....S..####..S....#..#",
+            "#..#..B.#..#..#..#.B..#..#",
+            "#..S..B.#..C..C..#.B..S..#",
+            "#..#....#..CCCC..#....#..#",
+            "#..###..S..C..C..S..###..#",
+            "#....S.....#..#.....S....#",
+            "##########################"
+          ],
+          guards: [
+            // North hall sweeper
+            {
+              waypoints: [[9, 3], [16, 3], [16, 1], [9, 1]],
+              visionRange: TILE * 3.25,
+              fovDeg: 55,
+              pause: 1.0
+            },
+            // West wing sentinel
+            {
+              waypoints: [[7, 7], [7, 14], [4, 14], [4, 11], [7, 11]],
+              visionRange: TILE * 3.15,
+              fovDeg: 54,
+              pause: 0.95
+            },
+            // East wing sentinel
+            {
+              waypoints: [[18, 7], [18, 14], [21, 14], [21, 11], [18, 11]],
+              visionRange: TILE * 3.15,
+              fovDeg: 54,
+              pause: 0.95
+            },
+            // Inner atrium guard
+            {
+              waypoints: [[9, 9], [16, 9]],
+              visionRange: TILE * 3.3,
+              fovDeg: 56,
+              pause: 1.1
+            },
+            // Exit guard
+            {
+              waypoints: [[19, 3], [24, 3], [24, 1], [19, 1]],
+              visionRange: TILE * 3.15,
+              fovDeg: 54,
+              pause: 1.1
+            }
+          ],
+          target: {
+            waypoints: [[11, 14], [14, 14]],
+            visionRange: TILE * 2.95,
+            fovDeg: 52,
+            pause: 1.9,
+            startFacing: Math.PI / 2
+          }
+        },
+        {
+          id: 3,
+          name: "Grand Citadel",
+          subtitle: "The archon awaits inside the moonlit sanctum. Leave no trace.",
+          stones: 6,
+          parTime: 82,
+          map: [
+            "############################",
+            "#P..S..#..........#..S....E#",
+            "#.BB...#..S.BB.S..#..BB....#",
+            "#...S..S..........S..S.....#",
+            "###..####..####..####..###.#",
+            "#...S..#...#..#...#..S..#..#",
+            "#.B....#...L..L...#.....B..#",
+            "#.B..#.#S..####..S#.#..B...#",
+            "#..S.#.#..........#.#..S...#",
+            "#..R.#.S..##..##..S.#..R...#",
+            "#....#....#CCCC#....#......#",
+            "###..#.##.#C..C#.##.#..###.#",
+            "#..S...#..SCCCCS..#...S....#",
+            "#.BB...#..#CCCC#..#...BB...#",
+            "#...#..S..##..##..S..#.....#",
+            "#...#..#..........#..#..S..#",
+            "#.B.#..L..S.BB.S..L..#..B..#",
+            "#.B.S..#..........#..S..B..#",
+            "#...R..#...S..S...#..R.....#",
+            "############################"
+          ],
+          guards: [
+            // North rampart guard
+            {
+              waypoints: [[8, 3], [17, 3], [17, 1], [8, 1]],
+              visionRange: TILE * 3.35,
+              fovDeg: 56,
+              pause: 0.9
+            },
+            // West outer gallery
+            {
+              waypoints: [[3, 5], [3, 12], [6, 12], [6, 5]],
+              visionRange: TILE * 3.25,
+              fovDeg: 54,
+              pause: 0.95
+            },
+            // East outer gallery
+            {
+              waypoints: [[21, 5], [21, 12], [22, 12], [22, 5]],
+              visionRange: TILE * 3.25,
+              fovDeg: 54,
+              pause: 0.95
+            },
+            // Sanctum north ring
+            {
+              waypoints: [[8, 8], [17, 8]],
+              visionRange: TILE * 3.35,
+              fovDeg: 56,
+              pause: 0.9
+            },
+            // Sanctum south ring
+            {
+              waypoints: [[17, 15], [8, 15]],
+              visionRange: TILE * 3.35,
+              fovDeg: 56,
+              pause: 0.9
+            },
+            // South garden prowler
+            {
+              waypoints: [[8, 17], [17, 17], [17, 18], [8, 18]],
+              visionRange: TILE * 3.25,
+              fovDeg: 55,
+              pause: 1.0
+            },
+            // Exit citadel warden
+            {
+              waypoints: [[20, 3], [26, 3], [26, 1], [23, 1]],
+              visionRange: TILE * 3.3,
+              fovDeg: 55,
+              pause: 0.95
+            }
+          ],
+          target: {
+            waypoints: [[11, 10], [14, 10], [14, 13], [11, 13]],
+            visionRange: TILE * 3.05,
+            fovDeg: 52,
+            pause: 1.6,
+            startFacing: Math.PI
+          }
+        },
+        {
+          id: 4,
+          name: "Moonlit Gardens",
+          subtitle: "Weave through sculpted hedges to reach the pavilion noble.",
+          stones: 7,
+          parTime: 86,
+          map: [
+            "############################",
+            "#P..S.BB..........BB.S....E#",
+            "#..B...B..S....S..B...B....#",
+            "#..B......#....#......B.S..#",
+            "#..S..##..#....#..##..S....#",
+            "#.....#...S.BB.S...#.......#",
+            "#..BB.#...#....#...#.BB.R..#",
+            "#..B..S...#CCCC#...S..B....#",
+            "#..S..#...#C..C#...#..S....#",
+            "#.....#...SCCCCS...#.......#",
+            "#..R..#...#C..C#...#..B....#",
+            "#..B..S...#CCCC#...S..B..S.#",
+            "#..B..#...#....#...#..BB...#",
+            "#..S..##..S.BB.S..##..S....#",
+            "#......#..#....#..#........#",
+            "#.BB...L..#....#..L...BB...#",
+            "#..S......S....S......S..R.#",
+            "#..BB..#..........#..BB....#",
+            "#......S...BBBB...S........#",
+            "############################"
+          ],
+          guards: [
+            // North hedge terrace
+            {
+              waypoints: [[9, 2], [17, 2], [17, 1], [9, 1]],
+              visionRange: TILE * 3.4,
+              fovDeg: 56,
+              pause: 0.9
+            },
+            // West hedge lane
+            {
+              waypoints: [[4, 5], [4, 12], [5, 12], [5, 5]],
+              visionRange: TILE * 3.35,
+              fovDeg: 55,
+              pause: 0.95
+            },
+            // East hedge lane
+            {
+              waypoints: [[20, 5], [20, 12], [21, 12], [21, 5]],
+              visionRange: TILE * 3.35,
+              fovDeg: 55,
+              pause: 0.95
+            },
+            // Upper pavilion patrol
+            {
+              waypoints: [[7, 5], [18, 5]],
+              visionRange: TILE * 3.4,
+              fovDeg: 56,
+              pause: 0.85
+            },
+            // Lower garden patrol
+            {
+              waypoints: [[9, 16], [17, 16], [17, 17], [9, 17]],
+              visionRange: TILE * 3.45,
+              fovDeg: 56,
+              pause: 0.95
+            },
+            // East gate keeper
+            {
+              waypoints: [[22, 1], [22, 4], [26, 4], [26, 1]],
+              visionRange: TILE * 3.35,
+              fovDeg: 56,
+              pause: 1.0
+            }
+          ],
+          target: {
+            waypoints: [[11, 7], [14, 7], [14, 11], [11, 11]],
+            visionRange: TILE * 3.1,
+            fovDeg: 54,
+            pause: 1.5,
+            startFacing: Math.PI / 2
+          }
+        },
+        {
+          id: 5,
+          name: "Belltower Cloister",
+          subtitle: "Twin shadowed aisles guard the belltower vicar.",
+          stones: 7,
+          parTime: 94,
+          map: [
+            "##############################",
+            "#P..S..#..............#..S..E#",
+            "#.BB...#..S..BBBB..S..#..BB..#",
+            "#...S..S..............S..S...#",
+            "###..####..##....##..####..###",
+            "#...S..#...#......#...#..S...#",
+            "#.B....#...S..LL..S...#....B.#",
+            "#.B.R..#...#......#...#..R.B.#",
+            "#..S...S...#..##..#...S...S..#",
+            "#..#...#..............#...#..#",
+            "#..#...#..S..####..S..#...#..#",
+            "#..S...#..#..CCCC..#..#...S..#",
+            "#..#...S..#..C..C..#..S...#..#",
+            "#..#...#..S..CCCC..S..#...#..#",
+            "#..B...#..#..CCCC..#..#...B..#",
+            "#..B...#..##..##..##..#...B..#",
+            "#..S...S..............S...S..#",
+            "#...R..#..L..BBBB..L..#..R...#",
+            "#......S..............S......#",
+            "##############################"
+          ],
+          guards: [
+            // North cloister guard
+            {
+              waypoints: [[8, 3], [21, 3], [21, 1], [8, 1]],
+              visionRange: TILE * 3.55,
+              fovDeg: 58,
+              pause: 0.85
+            },
+            // West nave watcher
+            {
+              waypoints: [[4, 5], [6, 5], [6, 15], [4, 15]],
+              visionRange: TILE * 3.45,
+              fovDeg: 56,
+              pause: 0.9
+            },
+            // East nave watcher
+            {
+              waypoints: [[23, 5], [25, 5], [25, 15], [23, 15]],
+              visionRange: TILE * 3.45,
+              fovDeg: 56,
+              pause: 0.9
+            },
+            // Upper nave cross-patrol
+            {
+              waypoints: [[8, 9], [21, 9]],
+              visionRange: TILE * 3.6,
+              fovDeg: 58,
+              pause: 0.8
+            },
+            // Lower nave cross-patrol
+            {
+              waypoints: [[21, 16], [8, 16]],
+              visionRange: TILE * 3.6,
+              fovDeg: 58,
+              pause: 0.8
+            },
+            // South crypt prowler
+            {
+              waypoints: [[8, 18], [21, 18]],
+              visionRange: TILE * 3.5,
+              fovDeg: 56,
+              pause: 0.95
+            },
+            // Exit belfry warden
+            {
+              waypoints: [[24, 1], [28, 1], [28, 3], [24, 3]],
+              visionRange: TILE * 3.5,
+              fovDeg: 56,
+              pause: 0.95
+            }
+          ],
+          target: {
+            waypoints: [[13, 11], [16, 11], [16, 14], [13, 14]],
+            visionRange: TILE * 3.15,
+            fovDeg: 54,
+            pause: 1.5,
+            startFacing: Math.PI
+          }
+        },
+        {
+          id: 6,
+          name: "Iron Vault",
+          subtitle: "Breach the concentric vault and claim the High Lord.",
+          stones: 8,
+          parTime: 108,
+          map: [
+            "##############################",
+            "#P..S..#..............#..S..E#",
+            "#.BB...#..S...BB...S..#..BB..#",
+            "#...S..S..............S..S...#",
+            "###..####.###....###.####..###",
+            "#...S..#...#......#...#..S...#",
+            "#.B....#...S..##..S...#....B.#",
+            "#.B..#.#...#......#...#.#..B.#",
+            "#..S.#.S...#......#...S.#..S.#",
+            "#..R.#.#...S.CCCC.S...#.#..R.#",
+            "#....#.#...#.C..C.#...#.#....#",
+            "###..#.#...#.CCCC.#...#.#..###",
+            "#..S...S...#.C..C.#...S...S..#",
+            "#.BB...#...#.CCCC.#...#...BB.#",
+            "#...#..#...S..##..S...#..#...#",
+            "#...#..#...#......#...#..#...#",
+            "#...S..S...#..LL..#...S..S...#",
+            "#.B.#..#...#......#...#..#.B.#",
+            "#.B.R..#...S.BBBB.S...#..R.B.#",
+            "#..S...#..............#...S..#",
+            "#......S...#..SS..#...S......#",
+            "##############################"
+          ],
+          guards: [
+            // North bailey patrol
+            {
+              waypoints: [[8, 3], [21, 3], [21, 1], [8, 1]],
+              visionRange: TILE * 3.7,
+              fovDeg: 58,
+              pause: 0.8
+            },
+            // West inner corridor
+            {
+              waypoints: [[8, 6], [8, 15], [10, 15], [10, 6]],
+              visionRange: TILE * 3.6,
+              fovDeg: 58,
+              pause: 0.85
+            },
+            // East inner corridor
+            {
+              waypoints: [[19, 6], [19, 15], [21, 15], [21, 6]],
+              visionRange: TILE * 3.6,
+              fovDeg: 58,
+              pause: 0.85
+            },
+            // Vault north watcher
+            {
+              waypoints: [[12, 8], [17, 8]],
+              visionRange: TILE * 3.55,
+              fovDeg: 58,
+              pause: 0.85
+            },
+            // West barracks guard
+            {
+              waypoints: [[3, 5], [3, 12], [4, 12], [4, 5]],
+              visionRange: TILE * 3.5,
+              fovDeg: 56,
+              pause: 0.9
+            },
+            // East barracks guard
+            {
+              waypoints: [[25, 5], [25, 12], [26, 12], [26, 5]],
+              visionRange: TILE * 3.5,
+              fovDeg: 56,
+              pause: 0.9
+            },
+            // South vault sweep
+            {
+              waypoints: [[8, 19], [21, 19]],
+              visionRange: TILE * 3.7,
+              fovDeg: 58,
+              pause: 0.85
+            },
+            // Exit gate warden
+            {
+              waypoints: [[24, 1], [28, 1], [28, 3], [24, 3]],
+              visionRange: TILE * 3.6,
+              fovDeg: 58,
+              pause: 0.9
+            }
+          ],
+          target: {
+            waypoints: [[13, 9], [16, 9], [16, 13], [13, 13]],
+            visionRange: TILE * 3.25,
+            fovDeg: 55,
+            pause: 1.4,
+            startFacing: Math.PI / 2
+          }
+        }
+      ];
+
+      /* ======================================================================
+       * 4. UTILITY & GEOMETRY HELPERS
+       * ====================================================================== */
+      const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+      const normalizeAngle = (a) => {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+      };
+      const lerpAngle = (a, b, t) => a + normalizeAngle(b - a) * clamp(t, 0, 1);
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      }
+
+      // Deterministic pseudo-random hash for tile surface detail
+      function tileHash(x, y, seed = 13) {
+        let h = Math.imul(x + 37, 374761393) + Math.imul(y + 91, 668265263) + Math.imul(seed, 1442695041);
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+      }
+
+      /* ======================================================================
+       * 5. DOM REFERENCES
+       * ====================================================================== */
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const hudEl = document.getElementById("hud");
+      const hudLevel = document.getElementById("hud-level");
+      const hudObjDot = document.getElementById("hud-obj-dot");
+      const hudObj = document.getElementById("hud-obj");
+      const hudTime = document.getElementById("hud-time");
+      const hudKey = document.getElementById("hud-key");
+      const hudLoot = document.getElementById("hud-loot");
+      const hudStones = document.getElementById("hud-stones");
+      const hudSpotted = document.getElementById("hud-spotted");
+      const coverBadge = document.getElementById("cover-badge");
+      const actionHint = document.getElementById("action-hint");
+      const toastBanner = document.getElementById("toast-banner");
+
+      const btnMute = document.getElementById("btn-mute");
+      const btnPause = document.getElementById("btn-pause");
+
+      const screenStart = document.getElementById("screen-start");
+      const screenPause = document.getElementById("screen-pause");
+      const screenComplete = document.getElementById("screen-complete");
+      const screenGameOver = document.getElementById("screen-gameover");
+
+      const touchControlsEl = document.getElementById("touch-controls");
+      const joystickZone = document.getElementById("joystick-zone");
+      const joystickKnob = document.getElementById("joystick-knob");
+      const btnSneak = document.getElementById("btn-sneak");
+      const btnStrike = document.getElementById("btn-strike");
+      const btnStone = document.getElementById("btn-stone");
+
+      /* ======================================================================
+       * 6. GAME ENGINE STATE
+       * ====================================================================== */
+      const sound = new SoundFX();
+
+      let gameState = STATE.MENU;
+      let selectedLevelIndex = 0;
+      let currentLevelIndex = 0;
+      let levelDef = LEVELS[0];
+
+      // Map grid
+      let grid = [];
+      let mapCols = 0;
+      let mapRows = 0;
+      let worldW = 0;
+      let worldH = 0;
+      let exitTile = { tx: 1, ty: 1 };
+      let exitPos = { x: 0, y: 0 };
+      let spawnPos = { x: 0, y: 0 };
+      let lanternPositions = [];
+      let stonePickups = [];
+      let keyItem = null;
+      let lootItems = [];
+
+      // Offscreen cached static world canvas (floor, shadows, walls)
+      const staticCanvas = document.createElement("canvas");
+      const staticCtx = staticCanvas.getContext("2d");
+
+      // Viewport & camera
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let dpr = 1;
+      let cam = { x: 0, y: 0, zoom: 1, shake: 0 };
+
+      // Timing & mission telemetry
+      let globalTime = 0;
+      let elapsedTime = 0;
+      let timesSpotted = 0;
+      let guardsNeutralized = 0;
+      let stonesUsed = 0;
+      let lootCollected = 0;
+      let lootTotal = 0;
+      let lootValue = 0;
+      let hasKey = false;
+      let targetEliminated = false;
+      let hitstopTimer = 0;
+      let toastTimer = 0;
+      let strikeCandidate = null;
+      let isTouchDevice = false;
+
+      // Entities
+      let player = null;
+      let guards = [];
+      let target = null;
+      let flyingStones = [];
+      let noiseRings = [];
+      let particles = [];
+      let floaters = [];
+      let dustMotes = [];
+
+      // Input state
+      const keys = Object.create(null);
+      const touchInput = {
+        active: false,
+        pointerId: null,
+        originX: 0,
+        originY: 0,
+        dx: 0,
+        dy: 0,
+        sneakToggle: false
+      };
+
+      /* ======================================================================
+       * 7. MAP & COLLISION HELPERS
+       * ====================================================================== */
+      function getTile(tx, ty) {
+        if (tx < 0 || ty < 0 || tx >= mapCols || ty >= mapRows) return TILE_TYPE.WALL;
+        return grid[ty][tx];
+      }
+
+      function isSolidTile(t) {
+        return t === TILE_TYPE.WALL || t === TILE_TYPE.LANTERN;
+      }
+
+      function isSolidAt(tx, ty) {
+        return isSolidTile(getTile(tx, ty));
+      }
+
+      function tileCenter(tx, ty) {
+        return { x: tx * TILE + HALF_TILE, y: ty * TILE + HALF_TILE };
+      }
+
+      function worldToTile(x, y) {
+        return { tx: Math.floor(x / TILE), ty: Math.floor(y / TILE) };
+      }
+
+      // Circle vs tile-grid sliding collision resolution
+      function moveWithCollisions(entity, dx, dy) {
+        const r = entity.radius;
+        entity.x += dx;
+        resolveAxisCollision(entity, r, true);
+        entity.y += dy;
+        resolveAxisCollision(entity, r, false);
+        entity.x = clamp(entity.x, r, worldW - r);
+        entity.y = clamp(entity.y, r, worldH - r);
+      }
+
+      function resolveAxisCollision(entity, r, isX) {
+        const minTx = Math.floor((entity.x - r) / TILE);
+        const maxTx = Math.floor((entity.x + r) / TILE);
+        const minTy = Math.floor((entity.y - r) / TILE);
+        const maxTy = Math.floor((entity.y + r) / TILE);
+
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          for (let tx = minTx; tx <= maxTx; tx++) {
+            if (!isSolidAt(tx, ty)) continue;
+            const left = tx * TILE;
+            const right = left + TILE;
+            const top = ty * TILE;
+            const bottom = top + TILE;
+
+            const closestX = clamp(entity.x, left, right);
+            const closestY = clamp(entity.y, top, bottom);
+            const diffX = entity.x - closestX;
+            const diffY = entity.y - closestY;
+            const dSq = diffX * diffX + diffY * diffY;
+
+            if (dSq < r * r) {
+              const d = Math.sqrt(dSq);
+              if (d > 0.0001) {
+                const overlap = r - d;
+                entity.x += (diffX / d) * overlap;
+                entity.y += (diffY / d) * overlap;
+              } else {
+                // Inside tile center fallback: push out on active axis
+                if (isX) {
+                  entity.x = entity.x < left + HALF_TILE ? left - r : right + r;
+                } else {
+                  entity.y = entity.y < top + HALF_TILE ? top - r : bottom + r;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Fast DDA grid raycast returning distance to first solid wall hit
+      function castRay(ox, oy, angle, maxDist) {
+        const dirX = Math.cos(angle);
+        const dirY = Math.sin(angle);
+        let mapX = Math.floor(ox / TILE);
+        let mapY = Math.floor(oy / TILE);
+
+        const deltaDistX = Math.abs(dirX) < 1e-6 ? 1e9 : Math.abs(TILE / dirX);
+        const deltaDistY = Math.abs(dirY) < 1e-6 ? 1e9 : Math.abs(TILE / dirY);
+
+        let stepX, stepY, sideDistX, sideDistY;
+        if (dirX < 0) {
+          stepX = -1;
+          sideDistX = ((ox - mapX * TILE) / TILE) * deltaDistX;
+        } else {
+          stepX = 1;
+          sideDistX = (((mapX + 1) * TILE - ox) / TILE) * deltaDistX;
+        }
+        if (dirY < 0) {
+          stepY = -1;
+          sideDistY = ((oy - mapY * TILE) / TILE) * deltaDistY;
+        } else {
+          stepY = 1;
+          sideDistY = (((mapY + 1) * TILE - oy) / TILE) * deltaDistY;
+        }
+
+        let traveled = 0;
+        let safety = 0;
+        while (traveled < maxDist && safety++ < 80) {
+          if (sideDistX < sideDistY) {
+            traveled = sideDistX;
+            sideDistX += deltaDistX;
+            mapX += stepX;
+          } else {
+            traveled = sideDistY;
+            sideDistY += deltaDistY;
+            mapY += stepY;
+          }
+          if (traveled >= maxDist) return maxDist;
+          if (isSolidAt(mapX, mapY)) return traveled;
+        }
+        return maxDist;
+      }
+
+      function hasLineOfSight(x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const d = Math.hypot(dx, dy);
+        if (d < 1) return true;
+        const hit = castRay(x1, y1, Math.atan2(dy, dx), d);
+        return hit >= d - 2;
+      }
+
+      // A* pathfinding on the tile grid (prevents corner cutting)
+      function findPath(sx, sy, gx, gy) {
+        const start = worldToTile(sx, sy);
+        const goal = worldToTile(gx, gy);
+        const stx = clamp(start.tx, 0, mapCols - 1);
+        const sty = clamp(start.ty, 0, mapRows - 1);
+        let gtx = clamp(goal.tx, 0, mapCols - 1);
+        let gty = clamp(goal.ty, 0, mapRows - 1);
+
+        // If goal tile is solid, pick nearest walkable neighbor
+        if (isSolidAt(gtx, gty)) {
+          let best = null;
+          let bestD = 999;
+          for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+              if (!isSolidAt(gtx + ox, gty + oy)) {
+                const dd = Math.hypot(ox, oy);
+                if (dd < bestD) {
+                  bestD = dd;
+                  best = { tx: gtx + ox, ty: gty + oy };
+                }
+              }
+            }
+          }
+          if (!best) return [];
+          gtx = best.tx;
+          gty = best.ty;
+        }
+
+        if (stx === gtx && sty === gty) return [tileCenter(gtx, gty)];
+
+        const key = (tx, ty) => ty * mapCols + tx;
+        const open = [{ tx: stx, ty: sty, f: Math.hypot(gtx - stx, gty - sty) }];
+        const gScore = new Float32Array(mapCols * mapRows);
+        gScore.fill(1e9);
+        gScore[key(stx, sty)] = 0;
+
+        const cameFrom = new Int32Array(mapCols * mapRows);
+        cameFrom.fill(-1);
+        const closed = new Uint8Array(mapCols * mapRows);
+
+        const dirs = [
+          [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+          [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414]
+        ];
+
+        let iter = 0;
+        while (open.length > 0 && iter++ < 420) {
+          let bestIdx = 0;
+          for (let i = 1; i < open.length; i++) {
+            if (open[i].f < open[bestIdx].f) bestIdx = i;
+          }
+          const cur = open.splice(bestIdx, 1)[0];
+          const ck = key(cur.tx, cur.ty);
+          if (closed[ck]) continue;
+          closed[ck] = 1;
+
+          if (cur.tx === gtx && cur.ty === gty) {
+            const path = [];
+            let trace = ck;
+            while (trace !== -1 && trace !== key(stx, sty)) {
+              const py = Math.floor(trace / mapCols);
+              const px = trace - py * mapCols;
+              path.push(tileCenter(px, py));
+              trace = cameFrom[trace];
+            }
+            path.reverse();
+            return path;
+          }
+
+          for (const [ox, oy, cost] of dirs) {
+            const nx = cur.tx + ox;
+            const ny = cur.ty + oy;
+            if (isSolidAt(nx, ny)) continue;
+            // Disallow diagonal corner cutting
+            if (ox !== 0 && oy !== 0) {
+              if (isSolidAt(cur.tx + ox, cur.ty) || isSolidAt(cur.tx, cur.ty + oy)) continue;
+            }
+            const nk = key(nx, ny);
+            if (closed[nk]) continue;
+            const tentative = gScore[ck] + cost;
+            if (tentative < gScore[nk]) {
+              cameFrom[nk] = ck;
+              gScore[nk] = tentative;
+              const h = Math.hypot(gtx - nx, gty - ny);
+              open.push({ tx: nx, ty: ny, f: tentative + h });
+            }
+          }
+        }
+        return [];
+      }
+
+      /* ======================================================================
+       * 8. LEVEL LOADING & STATIC LAYER BAKING
+       * ====================================================================== */
+      function buildDustMotes() {
+        dustMotes = [];
+        const count = Math.min(44, Math.floor((worldW * worldH) / 19000));
+        for (let i = 0; i < count; i++) {
+          dustMotes.push({
+            x: Math.random() * worldW,
+            y: Math.random() * worldH,
+            r: 0.9 + Math.random() * 1.9,
+            vx: 4 + Math.random() * 9,
+            vy: -3 + Math.random() * 7,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.16 + Math.random() * 0.28
+          });
+        }
+      }
+
+      function createEnemy(def, isTarget) {
+        const wps = def.waypoints.map(([tx, ty]) => tileCenter(tx, ty));
+        const start = wps[0];
+        let facing = def.startFacing !== undefined ? def.startFacing : 0;
+        if (def.startFacing === undefined && wps.length > 1) {
+          facing = Math.atan2(wps[1].y - start.y, wps[1].x - start.x);
+        }
+        return {
+          isTarget,
+          x: start.x,
+          y: start.y,
+          radius: isTarget ? 13 : GUARD_CFG.radius,
+          facing,
+          targetFacing: facing,
+          waypoints: wps,
+          wpIndex: wps.length > 1 ? 1 : 0,
+          wpPause: def.pause || 0.9,
+          pauseTimer: 0,
+          visionRange: def.visionRange || GUARD_CFG.defaultVisionRange,
+          fov: ((def.fovDeg || 66) * Math.PI) / 180,
+          alert: ALERT.CALM,
+          suspicion: 0,          // 0..100
+          investigatePos: null,
+          investigateTimer: 0,
+          chaseTimer: 0,
+          lookOriginFacing: facing,
+          path: [],
+          pathTimer: 0,
+          neutralized: false,
+          neutralAnim: 0,
+          stridePhase: Math.random() * Math.PI * 2,
+          conePoints: []         // Cached raycast vision polygon
+        };
+      }
+
+      function loadLevel(index) {
+        currentLevelIndex = clamp(index, 0, LEVELS.length - 1);
+        levelDef = LEVELS[currentLevelIndex];
+
+        const rows = levelDef.map;
+        mapRows = rows.length;
+        mapCols = rows[0].length;
+        worldW = mapCols * TILE;
+        worldH = mapRows * TILE;
+
+        grid = [];
+        lanternPositions = [];
+        stonePickups = [];
+
+        for (let ty = 0; ty < mapRows; ty++) {
+          const row = [];
+          const line = rows[ty];
+          for (let tx = 0; tx < mapCols; tx++) {
+            const ch = line[tx] || "#";
+            let type = TILE_TYPE.FLOOR;
+            if (ch === "#") type = TILE_TYPE.WALL;
+            else if (ch === "S") type = TILE_TYPE.SHADOW;
+            else if (ch === "B") type = TILE_TYPE.BUSH;
+            else if (ch === "C") type = TILE_TYPE.CARPET;
+            else if (ch === "L") {
+              type = TILE_TYPE.LANTERN;
+              lanternPositions.push(tileCenter(tx, ty));
+            } else if (ch === "E") {
+              type = TILE_TYPE.EXIT;
+              exitTile = { tx, ty };
+              exitPos = tileCenter(tx, ty);
+            } else if (ch === "P") {
+              type = TILE_TYPE.FLOOR;
+              spawnPos = tileCenter(tx, ty);
+            } else if (ch === "R") {
+              type = TILE_TYPE.FLOOR;
+              const p = tileCenter(tx, ty);
+              stonePickups.push({ x: p.x, y: p.y, collected: false, phase: Math.random() * Math.PI * 2 });
+            }
+            row.push(type);
+          }
+          grid.push(row);
+        }
+
+        // Player initialization with 3-node flowing scarf trail
+        player = {
+          x: spawnPos.x,
+          y: spawnPos.y,
+          radius: PLAYER_CFG.radius,
+          facing: 0,
+          sneaking: false,
+          moving: false,
+          inBush: false,
+          inShadow: false,
+          noiseTimer: 0,
+          stridePhase: 0,
+          stones: levelDef.stones,
+          stoneCooldown: 0,
+          dashFrom: null,
+          dashTimer: 0,
+          rustleCooldown: 0,
+          scarf: [
+            { x: spawnPos.x, y: spawnPos.y },
+            { x: spawnPos.x - 7, y: spawnPos.y },
+            { x: spawnPos.x - 14, y: spawnPos.y }
+          ]
+        };
+
+        guards = levelDef.guards.map((g) => createEnemy(g, false));
+        target = createEnemy(levelDef.target, true);
+
+        flyingStones = [];
+        noiseRings = [];
+        particles = [];
+        floaters = [];
+
+        elapsedTime = 0;
+        timesSpotted = 0;
+        guardsNeutralized = 0;
+        stonesUsed = 0;
+        lootCollected = 0;
+        lootValue = 0;
+        hasKey = false;
+        targetEliminated = false;
+        hitstopTimer = 0;
+        strikeCandidate = null;
+        touchInput.sneakToggle = false;
+        btnSneak.classList.remove("active");
+
+        spawnRandomKeyAndLoot();
+        bakeStaticMap();
+        buildDustMotes();
+        updateAllVisionCones();
+
+        // Snap camera to player immediately
+        cam.x = player.x;
+        cam.y = player.y;
+        cam.shake = 0;
+
+        updateHUD();
+        updateObjIndicator();
+      }
+
+      // Collect guaranteed-reachable open tiles via BFS and place 1 random key + bonus loot
+      function spawnRandomKeyAndLoot() {
+        keyItem = null;
+        lootItems = [];
+
+        const start = worldToTile(spawnPos.x, spawnPos.y);
+        const visited = new Set([`${start.tx},${start.ty}`]);
+        const queue = [{ tx: start.tx, ty: start.ty, d: 0 }];
+        const candidates = [];
+
+        const occupied = new Set();
+        occupied.add(`${start.tx},${start.ty}`);
+        occupied.add(`${exitTile.tx},${exitTile.ty}`);
+        for (const sp of stonePickups) {
+          const st = worldToTile(sp.x, sp.y);
+          occupied.add(`${st.tx},${st.ty}`);
+        }
+
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          const t = getTile(cur.tx, cur.ty);
+          const k = `${cur.tx},${cur.ty}`;
+          if (
+            cur.d >= 4 &&
+            !occupied.has(k) &&
+            (t === TILE_TYPE.FLOOR || t === TILE_TYPE.SHADOW || t === TILE_TYPE.CARPET)
+          ) {
+            candidates.push({ tx: cur.tx, ty: cur.ty, d: cur.d });
+          }
+
+          for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = cur.tx + ox;
+            const ny = cur.ty + oy;
+            const nk = `${nx},${ny}`;
+            if (!visited.has(nk) && !isSolidAt(nx, ny)) {
+              visited.add(nk);
+              queue.push({ tx: nx, ty: ny, d: cur.d + 1 });
+            }
+          }
+        }
+
+        // Fisher-Yates shuffle helper
+        const shuffle = (arr) => {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+        };
+
+        // 1. Place Fortress Key on a well-separated reachable tile (prefer mid-to-far rooms)
+        const farCandidates = candidates.filter((c) => c.d >= 7 && dist(c.tx, c.ty, exitTile.tx, exitTile.ty) >= 3.2);
+        const keyPool = farCandidates.length > 0 ? farCandidates : candidates;
+        shuffle(keyPool);
+
+        const placedTiles = [];
+        if (keyPool.length > 0) {
+          const kt = keyPool[0];
+          const kp = tileCenter(kt.tx, kt.ty);
+          keyItem = { x: kp.x, y: kp.y, collected: false, phase: Math.random() * Math.PI * 2 };
+          placedTiles.push(kt);
+        }
+
+        // 2. Place 3–5 random Loot treasures spaced nicely across the fortress
+        const desiredLoot = currentLevelIndex <= 1 ? 3 : currentLevelIndex <= 3 ? 4 : 5;
+        const lootStyles = [
+          { kind: "gem", color: "#68d8ff", rim: "#d9f6ff", value: 100, label: "+100" },
+          { kind: "coin", color: "#f7cd6d", rim: "#fff3c4", value: 150, label: "+150" },
+          { kind: "relic", color: "#c98dff", rim: "#f2e0ff", value: 200, label: "+200" }
+        ];
+
+        shuffle(candidates);
+        for (const c of candidates) {
+          if (lootItems.length >= desiredLoot) break;
+          if (dist(c.tx, c.ty, exitTile.tx, exitTile.ty) < 2.2) continue;
+          const tooClose = placedTiles.some((p) => dist(c.tx, c.ty, p.tx, p.ty) < 2.8);
+          if (tooClose) continue;
+          const pos = tileCenter(c.tx, c.ty);
+          const style = lootStyles[Math.floor(Math.random() * lootStyles.length)];
+          lootItems.push({
+            x: pos.x,
+            y: pos.y,
+            collected: false,
+            phase: Math.random() * Math.PI * 2,
+            ...style
+          });
+          placedTiles.push(c);
+        }
+
+        lootTotal = lootItems.length;
+      }
+
+      // Helper to trace a rounded rectangle path (used for neumorphic canvas tiles)
+      function roundRectPath(c, x, y, w, h, r) {
+        const rr = Math.min(r, w * 0.5, h * 0.5);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.arcTo(x + w, y, x + w, y + h, rr);
+        c.arcTo(x + w, y + h, x, y + h, rr);
+        c.arcTo(x, y + h, x, y, rr);
+        c.arcTo(x, y, x + w, y, rr);
+        c.closePath();
+      }
+
+      // Bake neumorphic soft-UI floors, recessed shadow wells, carpets, and raised walls once per level
+      function bakeStaticMap() {
+        staticCanvas.width = worldW;
+        staticCanvas.height = worldH;
+        const s = staticCtx;
+
+        s.fillStyle = COLOR.bgVoid;
+        s.fillRect(0, 0, worldW, worldH);
+
+        // Pass 1: Soft matte tiles, recessed shadow wells, and woven carpets
+        for (let ty = 0; ty < mapRows; ty++) {
+          for (let tx = 0; tx < mapCols; tx++) {
+            const t = grid[ty][tx];
+            const px = tx * TILE;
+            const py = ty * TILE;
+            const h = tileHash(tx, ty, currentLevelIndex + 1);
+
+            // Base matte slate plane
+            s.fillStyle = COLOR.bgVoid;
+            s.fillRect(px, py, TILE, TILE);
+
+            if (t === TILE_TYPE.CARPET) {
+              // Recessed royal carpet pad
+              roundRectPath(s, px + 2, py + 2, TILE - 4, TILE - 4, 9);
+              const cg = s.createLinearGradient(px, py, px + TILE, py + TILE);
+              cg.addColorStop(0, COLOR.carpetA);
+              cg.addColorStop(1, COLOR.carpetB);
+              s.fillStyle = cg;
+              s.fill();
+              s.strokeStyle = "rgba(245, 200, 107, 0.2)";
+              s.lineWidth = 1.2;
+              s.stroke();
+              // Soft diamond stitch
+              s.strokeStyle = "rgba(245, 200, 107, 0.14)";
+              s.beginPath();
+              s.moveTo(px + HALF_TILE, py + 11);
+              s.lineTo(px + TILE - 11, py + HALF_TILE);
+              s.lineTo(px + HALF_TILE, py + TILE - 11);
+              s.lineTo(px + 11, py + HALF_TILE);
+              s.closePath();
+              s.stroke();
+            } else if (t === TILE_TYPE.SHADOW) {
+              // Debossed / inset shadow hiding well (clearly recessed!)
+              roundRectPath(s, px + 2, py + 2, TILE - 4, TILE - 4, 10);
+              const sg = s.createLinearGradient(px, py, px + TILE, py + TILE);
+              sg.addColorStop(0, "#0c111b");
+              sg.addColorStop(1, "#161e2e");
+              s.fillStyle = sg;
+              s.fill();
+
+              // Inner recessed shadow (dark top-left, soft highlight bottom-right)
+              s.save();
+              roundRectPath(s, px + 2, py + 2, TILE - 4, TILE - 4, 10);
+              s.clip();
+              s.strokeStyle = "rgba(4, 6, 12, 0.85)";
+              s.lineWidth = 4;
+              s.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
+              s.strokeStyle = "rgba(76, 98, 138, 0.22)";
+              s.lineWidth = 2;
+              s.beginPath();
+              s.moveTo(px + 6, py + TILE - 3);
+              s.lineTo(px + TILE - 3, py + TILE - 3);
+              s.lineTo(px + TILE - 3, py + 6);
+              s.stroke();
+              // Subtle diagonal shadow hatch
+              s.strokeStyle = "rgba(110, 145, 225, 0.10)";
+              s.lineWidth = 1.6;
+              for (let d = -TILE; d < TILE * 2; d += 12) {
+                s.beginPath();
+                s.moveTo(px + d, py);
+                s.lineTo(px + d + TILE, py + TILE);
+                s.stroke();
+              }
+              s.restore();
+            } else {
+              // Tactile softly-beveled matte stone tile
+              roundRectPath(s, px + 2, py + 2, TILE - 4, TILE - 4, 8);
+              const fg = s.createLinearGradient(px, py, px + TILE, py + TILE);
+              if ((tx + ty) % 2 === 0) {
+                fg.addColorStop(0, "#1f293b");
+                fg.addColorStop(1, "#18202f");
+              } else {
+                fg.addColorStop(0, "#212c3f");
+                fg.addColorStop(1, "#1a2333");
+              }
+              s.fillStyle = fg;
+              s.fill();
+
+              // Soft top-left highlight & bottom-right shadow rim
+              s.strokeStyle = "rgba(72, 94, 132, 0.16)";
+              s.lineWidth = 1.1;
+              s.beginPath();
+              s.moveTo(px + 8, py + 2.5);
+              s.lineTo(px + TILE - 8, py + 2.5);
+              s.moveTo(px + 2.5, py + 8);
+              s.lineTo(px + 2.5, py + TILE - 8);
+              s.stroke();
+
+              s.strokeStyle = "rgba(6, 9, 16, 0.45)";
+              s.beginPath();
+              s.moveTo(px + 8, py + TILE - 2.5);
+              s.lineTo(px + TILE - 8, py + TILE - 2.5);
+              s.moveTo(px + TILE - 2.5, py + 8);
+              s.lineTo(px + TILE - 2.5, py + TILE - 8);
+              s.stroke();
+
+              if (h > 0.72) {
+                s.fillStyle = "rgba(130, 175, 240, 0.035)";
+                roundRectPath(s, px + 10, py + 12, 16, 6, 3);
+                s.fill();
+              }
+            }
+
+            // Soft ambient wall shadow underneath north walls
+            if (!isSolidTile(t) && ty > 0 && isSolidAt(tx, ty - 1)) {
+              const grad = s.createLinearGradient(0, py, 0, py + 16);
+              grad.addColorStop(0, "rgba(6, 9, 16, 0.62)");
+              grad.addColorStop(1, "rgba(6, 9, 16, 0)");
+              s.fillStyle = grad;
+              s.fillRect(px, py, TILE, 16);
+            }
+          }
+        }
+
+        // Pass 2: Soft extruded neumorphic wall blocks & carved lantern pedestals
+        for (let ty = 0; ty < mapRows; ty++) {
+          for (let tx = 0; tx < mapCols; tx++) {
+            const t = grid[ty][tx];
+            if (!isSolidTile(t)) continue;
+
+            const px = tx * TILE;
+            const py = ty * TILE;
+            const southOpen = ty + 1 < mapRows && !isSolidAt(tx, ty + 1);
+            const northOpen = ty - 1 >= 0 && !isSolidAt(tx, ty - 1);
+            const westOpen = tx - 1 >= 0 && !isSolidAt(tx - 1, ty);
+            const eastOpen = tx + 1 < mapCols && !isSolidAt(tx + 1, ty);
+
+            if (t === TILE_TYPE.LANTERN) {
+              // Soft extruded circular stone brazier pedestal
+              s.save();
+              s.shadowColor = "rgba(5, 8, 14, 0.85)";
+              s.shadowBlur = 10;
+              s.shadowOffsetX = 4;
+              s.shadowOffsetY = 5;
+              s.fillStyle = "#243045";
+              s.beginPath();
+              s.arc(px + HALF_TILE, py + HALF_TILE, 17, 0, Math.PI * 2);
+              s.fill();
+              s.restore();
+
+              s.strokeStyle = "rgba(104, 132, 178, 0.35)";
+              s.lineWidth = 1.5;
+              s.beginPath();
+              s.arc(px + HALF_TILE, py + HALF_TILE, 16.2, -2.5, 0.6);
+              s.stroke();
+
+              // Recessed dark oil bowl
+              s.beginPath();
+              s.arc(px + HALF_TILE, py + HALF_TILE, 10.5, 0, Math.PI * 2);
+              s.fillStyle = "#111622";
+              s.fill();
+              s.strokeStyle = "#9b7b48";
+              s.lineWidth = 2;
+              s.stroke();
+              continue;
+            }
+
+            // Soft bottom-right drop shadow cast by extruded wall block
+            if (southOpen || eastOpen) {
+              s.fillStyle = "rgba(5, 8, 15, 0.45)";
+              roundRectPath(s, px + 4, py + 5, TILE - 1, TILE - 1, 9);
+              s.fill();
+            }
+
+            // Extruded beveled wall surface
+            const wg = s.createLinearGradient(px, py, px + TILE, py + TILE);
+            wg.addColorStop(0, "#314059");
+            wg.addColorStop(1, "#222d41");
+            s.fillStyle = wg;
+            const r = (northOpen || westOpen || eastOpen || southOpen) ? 9 : 2;
+            roundRectPath(s, px + 1, py + 1, TILE - 2, TILE - 2, r);
+            s.fill();
+
+            // Soft south skirt for crisp tabletop height
+            if (southOpen) {
+              s.fillStyle = COLOR.wallFace;
+              roundRectPath(s, px + 1, py + TILE - 13, TILE - 2, 12, 7);
+              s.fill();
+              s.fillStyle = "rgba(115, 145, 195, 0.2)";
+              s.fillRect(px + 8, py + TILE - 13, TILE - 16, 1.5);
+            }
+
+            // Soft top-left moonlit rim highlight (neumorphic key light)
+            s.strokeStyle = COLOR.wallTopRim;
+            s.lineWidth = 2.0;
+            if (northOpen) {
+              s.beginPath();
+              s.moveTo(px + 8, py + 2);
+              s.lineTo(px + TILE - 8, py + 2);
+              s.stroke();
+            }
+            if (westOpen) {
+              s.beginPath();
+              s.moveTo(px + 2, py + 8);
+              s.lineTo(px + 2, py + (southOpen ? TILE - 15 : TILE - 8));
+              s.stroke();
+            }
+            if (eastOpen) {
+              s.strokeStyle = "rgba(8, 11, 18, 0.65)";
+              s.beginPath();
+              s.moveTo(px + TILE - 2, py + 8);
+              s.lineTo(px + TILE - 2, py + (southOpen ? TILE - 15 : TILE - 8));
+              s.stroke();
+            }
+          }
+        }
+      }
+
+      /* ======================================================================
+       * 9. FX HELPERS (NOISE, PARTICLES, FLOATERS, TOASTS)
+       * ====================================================================== */
+      function emitNoise(x, y, maxRadius, color = "rgba(165, 212, 255, 0.55)", alertsGuards = true) {
+        noiseRings.push({ x, y, r: 8, maxR: maxRadius, alpha: 0.9, color });
+        if (!alertsGuards) return;
+
+        for (const g of guards) {
+          if (g.neutralized) continue;
+          const d = dist(x, y, g.x, g.y);
+          const clear = hasLineOfSight(x, y, g.x, g.y);
+          // Walls attenuate hearing slightly so distant rooms aren't over-sensitive
+          const effectiveDist = clear ? d : d * 1.38;
+          if (effectiveDist <= maxRadius) {
+            lureGuard(g, x, y, false);
+          }
+        }
+        if (target && !target.neutralized) {
+          const d = dist(x, y, target.x, target.y);
+          if (d <= maxRadius * 0.72 && hasLineOfSight(x, y, target.x, target.y)) {
+            lureGuard(target, x, y, false);
+          }
+        }
+      }
+
+      function spawnParticles(x, y, count, color, speedMin, speedMax, sizeMin, sizeMax, lifeMin, lifeMax) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = lerp(speedMin, speedMax, Math.random());
+          const life = lerp(lifeMin, lifeMax, Math.random());
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: lerp(sizeMin, sizeMax, Math.random()),
+            color,
+            life,
+            maxLife: life,
+            drag: 0.92,
+            type: "circle"
+          });
+        }
+      }
+
+      function spawnSlashArc(x, y, angle) {
+        particles.push({
+          x,
+          y,
+          angle,
+          vx: 0,
+          vy: 0,
+          size: 32,
+          color: "#d8f2ff",
+          life: 0.24,
+          maxLife: 0.24,
+          type: "slash"
+        });
+      }
+
+      function addFloater(x, y, text, color = "#e6eefc") {
+        floaters.push({ x, y, vy: -32, text, color, life: 1.0, maxLife: 1.0 });
+      }
+
+      function showToast(msg, variant = "normal", duration = 2.6) {
+        toastBanner.textContent = msg;
+        toastBanner.className = "visible" + (variant !== "normal" ? " " + variant : "");
+        toastTimer = duration;
+      }
+
+      /* ======================================================================
+       * 10. AI LOGIC (PATROL, VISION, SUSPICION, CHASING)
+       * ====================================================================== */
+      function lureGuard(g, x, y, forceOverride) {
+        if (g.neutralized) return;
+        if (g.alert === ALERT.CHASING && !forceOverride) return;
+
+        const wasCalm = g.alert === ALERT.CALM;
+        g.alert = ALERT.SUSPICIOUS;
+        g.suspicion = Math.max(g.suspicion, 42);
+        g.investigatePos = { x, y };
+        g.investigateTimer = GUARD_CFG.investigateTime;
+        g.lookOriginFacing = Math.atan2(y - g.y, x - g.x);
+        g.path = findPath(g.x, g.y, x, y);
+        g.pathTimer = 0.25;
+
+        if (wasCalm) {
+          sound.suspicious();
+          addFloater(g.x, g.y - 24, "?", "#ffca63");
+        }
+      }
+
+      function triggerChase(g) {
+        if (g.neutralized) return;
+        if (g.alert !== ALERT.CHASING) {
+          g.alert = ALERT.CHASING;
+          timesSpotted++;
+          hudSpotted.textContent = String(timesSpotted);
+          sound.alert();
+          cam.shake = Math.max(cam.shake, 7);
+          addFloater(g.x, g.y - 28, "!", "#ff6075");
+          showToast("Spotted! Break line of sight and hide!", "danger", 2.2);
+        }
+        g.suspicion = 100;
+        g.chaseTimer = GUARD_CFG.chaseMemoryTime;
+        g.investigatePos = { x: player.x, y: player.y };
+      }
+
+      function updateVisionCone(g) {
+        const halfFov = g.fov * 0.5;
+        const pts = [{ x: g.x, y: g.y }];
+        const steps = GUARD_CFG.raySteps;
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          const ang = g.facing - halfFov + frac * g.fov;
+          const hitDist = castRay(g.x, g.y, ang, g.visionRange);
+          pts.push({
+            x: g.x + Math.cos(ang) * hitDist,
+            y: g.y + Math.sin(ang) * hitDist
+          });
+        }
+        g.conePoints = pts;
+      }
+
+      function updateAllVisionCones() {
+        for (const g of guards) {
+          if (!g.neutralized) updateVisionCone(g);
+        }
+        if (target && !target.neutralized) updateVisionCone(target);
+      }
+
+      function canGuardSeePlayer(g) {
+        const dx = player.x - g.x;
+        const dy = player.y - g.y;
+        const d = Math.hypot(dx, dy);
+
+        // Effective detection range based on player cover
+        let maxRange = g.visionRange;
+        if (player.inBush) {
+          // Bush conceals player completely unless guard is right on top (or chasing)
+          maxRange = g.alert === ALERT.CHASING ? g.visionRange * 0.52 : GUARD_CFG.bushDetectDist;
+        } else if (player.inShadow) {
+          maxRange = g.visionRange * GUARD_CFG.shadowVisionFactor;
+        } else if (player.sneaking) {
+          maxRange = g.visionRange * 0.78;
+        }
+
+        // Immediate bump sense when standing right beside/behind guard (non-bush)
+        if (!player.inBush && d < GUARD_CFG.bumpDetectDist && !player.sneaking && hasLineOfSight(g.x, g.y, player.x, player.y)) {
+          return { sees: true, dist: d, maxRange: Math.max(maxRange, GUARD_CFG.bumpDetectDist) };
+        }
+
+        if (d > maxRange) return { sees: false, dist: d, maxRange };
+
+        const angToPlayer = Math.atan2(dy, dx);
+        const diff = Math.abs(normalizeAngle(angToPlayer - g.facing));
+        const halfFov = g.alert === ALERT.CHASING ? g.fov * 0.72 : g.fov * 0.5;
+        if (diff > halfFov && d > GUARD_CFG.bumpDetectDist) {
+          return { sees: false, dist: d, maxRange };
+        }
+
+        if (!hasLineOfSight(g.x, g.y, player.x, player.y)) {
+          return { sees: false, dist: d, maxRange };
+        }
+
+        return { sees: true, dist: d, maxRange };
+      }
+
+      function followPath(g, path, speed, dt) {
+        if (!path || path.length === 0) return false;
+        const wp = path[0];
+        const dx = wp.x - g.x;
+        const dy = wp.y - g.y;
+        const d = Math.hypot(dx, dy);
+
+        if (d < 8) {
+          path.shift();
+          return path.length > 0;
+        }
+
+        const nx = dx / d;
+        const ny = dy / d;
+        const moveDist = Math.min(d, speed * dt);
+        moveWithCollisions(g, nx * moveDist, ny * moveDist);
+        g.targetFacing = Math.atan2(ny, nx);
+        g.stridePhase += dt * (speed * 0.085);
+        return true;
+      }
+
+      function updateEnemyAI(g, dt) {
+        if (g.neutralized) {
+          g.neutralAnim = Math.min(1, g.neutralAnim + dt * 3.5);
+          return;
+        }
+
+        // Vision check against player
+        const vis = canGuardSeePlayer(g);
+        if (vis.sees) {
+          const proximity = clamp(1.25 - vis.dist / Math.max(1, vis.maxRange), 0.35, 1.85);
+          let fillRate = GUARD_CFG.suspicionRiseBase * proximity;
+          if (player.inShadow) fillRate *= 0.45;
+          if (player.sneaking) fillRate *= 0.78;
+          if (g.alert === ALERT.CHASING) fillRate *= 1.5;
+
+          g.suspicion = Math.min(100, g.suspicion + fillRate * dt);
+          g.investigatePos = { x: player.x, y: player.y };
+          g.targetFacing = Math.atan2(player.y - g.y, player.x - g.x);
+
+          if (g.suspicion >= 100) {
+            triggerChase(g);
+          } else if (g.suspicion >= 42 && g.alert === ALERT.CALM) {
+            g.alert = ALERT.SUSPICIOUS;
+            g.investigateTimer = GUARD_CFG.investigateTime;
+            g.lookOriginFacing = g.targetFacing;
+            g.path = findPath(g.x, g.y, player.x, player.y);
+            sound.suspicious();
+            addFloater(g.x, g.y - 24, "?", "#ffca63");
+          } else if (g.alert === ALERT.CHASING) {
+            g.chaseTimer = GUARD_CFG.chaseMemoryTime;
+          }
+        } else {
+          // Decay suspicion while player is unseen
+          if (g.alert !== ALERT.CHASING) {
+            g.suspicion = Math.max(0, g.suspicion - GUARD_CFG.suspicionDecay * dt);
+          }
+        }
+
+        // State behavior
+        if (g.alert === ALERT.CHASING) {
+          // Check capture
+          const dp = dist(g.x, g.y, player.x, player.y);
+          if (dp < GUARD_CFG.catchDist && hasLineOfSight(g.x, g.y, player.x, player.y)) {
+            triggerGameOver(g.isTarget ? "The target sounded the alarm and caught you." : "A fortress guard caught you.");
+            return;
+          }
+
+          g.pathTimer -= dt;
+          if (vis.sees) {
+            g.investigatePos = { x: player.x, y: player.y };
+            if (g.pathTimer <= 0) {
+              g.path = findPath(g.x, g.y, player.x, player.y);
+              g.pathTimer = 0.22;
+            }
+          } else {
+            g.chaseTimer -= dt;
+            if (g.chaseTimer <= 0) {
+              // Lost sight — drop down to suspicious sweep
+              g.alert = ALERT.SUSPICIOUS;
+              g.suspicion = 58;
+              g.investigateTimer = GUARD_CFG.investigateTime;
+              g.lookOriginFacing = g.facing;
+              addFloater(g.x, g.y - 24, "?", "#ffca63");
+            } else if (g.path.length === 0 && g.investigatePos && g.pathTimer <= 0) {
+              g.path = findPath(g.x, g.y, g.investigatePos.x, g.investigatePos.y);
+              g.pathTimer = 0.35;
+            }
+          }
+
+          followPath(g, g.path, GUARD_CFG.chaseSpeed, dt);
+        } else if (g.alert === ALERT.SUSPICIOUS) {
+          if (g.investigatePos) {
+            const dInv = dist(g.x, g.y, g.investigatePos.x, g.investigatePos.y);
+            if (dInv > 22 && g.path.length > 0) {
+              followPath(g, g.path, GUARD_CFG.suspiciousSpeed, dt);
+            } else {
+              // Pause and sweep gaze left & right at last known spot
+              g.investigateTimer -= dt;
+              const sweep = Math.sin(g.investigateTimer * 2.4) * 1.15;
+              g.targetFacing = g.lookOriginFacing + sweep;
+              if (g.investigateTimer <= 0 && !vis.sees) {
+                g.investigatePos = null;
+                g.alert = ALERT.CALM;
+                g.suspicion = Math.min(g.suspicion, 15);
+                const home = g.waypoints[g.wpIndex];
+                g.path = findPath(g.x, g.y, home.x, home.y);
+              }
+            }
+          } else {
+            g.alert = ALERT.CALM;
+          }
+        } else {
+          // CALM patrol
+          if (g.path.length > 0) {
+            followPath(g, g.path, GUARD_CFG.patrolSpeed, dt);
+          } else if (g.waypoints.length > 0) {
+            if (g.pauseTimer > 0) {
+              g.pauseTimer -= dt;
+              // Gentle alert scan during waypoint pause
+              g.targetFacing = g.lookOriginFacing + Math.sin(g.pauseTimer * 2.0) * 0.38;
+            } else {
+              const wp = g.waypoints[g.wpIndex];
+              const d = dist(g.x, g.y, wp.x, wp.y);
+              if (d < 8) {
+                g.pauseTimer = g.wpPause;
+                g.lookOriginFacing = g.facing;
+                if (g.waypoints.length > 1) {
+                  g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
+                }
+              } else if (!hasLineOfSight(g.x, g.y, wp.x, wp.y)) {
+                g.path = findPath(g.x, g.y, wp.x, wp.y);
+              } else {
+                const nx = (wp.x - g.x) / d;
+                const ny = (wp.y - g.y) / d;
+                const step = Math.min(d, GUARD_CFG.patrolSpeed * dt);
+                moveWithCollisions(g, nx * step, ny * step);
+                g.targetFacing = Math.atan2(ny, nx);
+                g.stridePhase += dt * 5.8;
+              }
+            }
+          }
+        }
+
+        // Smooth facing turn
+        const turnRate = g.alert === ALERT.CHASING ? 11.5 : g.alert === ALERT.SUSPICIOUS ? 6.5 : 5.2;
+        g.facing = lerpAngle(g.facing, g.targetFacing, turnRate * dt);
+
+        updateVisionCone(g);
+      }
+
+      /* ======================================================================
+       * 11. PLAYER ACTIONS (MOVE, STRIKE, THROW STONE)
+       * ====================================================================== */
+      function findStrikeCandidate() {
+        const candidates = [];
+        if (target && !target.neutralized) candidates.push(target);
+        for (const g of guards) {
+          if (!g.neutralized) candidates.push(g);
+        }
+
+        let best = null;
+        let bestScore = 1e9;
+
+        for (const e of candidates) {
+          const d = dist(player.x, player.y, e.x, e.y);
+          if (d > PLAYER_CFG.strikeRange) continue;
+          if (e.alert === ALERT.CHASING) continue;
+          if (!hasLineOfSight(player.x, player.y, e.x, e.y)) continue;
+
+          // Check player is behind enemy (vector from enemy -> player opposes enemy forward)
+          const ex = (player.x - e.x) / Math.max(0.001, d);
+          const ey = (player.y - e.y) / Math.max(0.001, d);
+          const fwdX = Math.cos(e.facing);
+          const fwdY = Math.sin(e.facing);
+          const dot = ex * fwdX + ey * fwdY;
+
+          if (dot <= PLAYER_CFG.strikeBehindDot) {
+            const score = d - (e.isTarget ? 28 : 0);
+            if (score < bestScore) {
+              bestScore = score;
+              best = e;
+            }
+          }
+        }
+        return best;
+      }
+
+      function attemptStrike() {
+        if (gameState !== STATE.PLAYING) return;
+        const victim = findStrikeCandidate();
+        if (!victim) return;
+
+        // Blink-dash smoothly right behind the enemy
+        player.dashFrom = { x: player.x, y: player.y };
+        player.dashTimer = 0.16;
+
+        const snapDist = 18;
+        const behindX = victim.x - Math.cos(victim.facing) * snapDist;
+        const behindY = victim.y - Math.sin(victim.facing) * snapDist;
+        if (!isSolidAt(Math.floor(behindX / TILE), Math.floor(behindY / TILE))) {
+          player.x = behindX;
+          player.y = behindY;
+        }
+        player.facing = Math.atan2(victim.y - player.y, victim.x - player.x);
+
+        // Neutralize cleanly (zero gore: soft smoke puff + sleep stars)
+        victim.neutralized = true;
+        victim.neutralAnim = 0;
+        victim.conePoints = [];
+        guardsNeutralized++;
+
+        hitstopTimer = 0.055;
+        cam.shake = Math.max(cam.shake, 5.5);
+        spawnSlashArc(victim.x, victim.y, player.facing);
+        spawnParticles(
+          victim.x,
+          victim.y,
+          victim.isTarget ? 24 : 14,
+          victim.isTarget ? "#ffe4a0" : "#b8d5f5",
+          25,
+          120,
+          2,
+          5.5,
+          0.35,
+          0.8
+        );
+        spawnParticles(victim.x, victim.y, 10, "rgba(180,210,245,0.45)", 10, 55, 5, 11, 0.45, 0.9);
+        sound.strike(victim.isTarget);
+
+        if (victim.isTarget) {
+          targetEliminated = true;
+          updateObjIndicator();
+          if (hasKey) {
+            showToast("Target down & exit unlocked! Escape now!", "normal", 3.4);
+            spawnParticles(exitPos.x, exitPos.y, 22, "#4de0b8", 20, 95, 2, 4.5, 0.5, 1.0);
+          } else {
+            showToast("Target down! Find the Fortress Key to unlock the exit!", "warn", 3.5);
+          }
+          addFloater(victim.x, victim.y - 24, "TARGET DOWN", "#f7cd6d");
+        } else {
+          addFloater(victim.x, victim.y - 22, "SILENT", "#9ad8ff");
+        }
+      }
+
+      function throwStone() {
+        if (gameState !== STATE.PLAYING) return;
+        if (player.stones <= 0 || player.stoneCooldown > 0) {
+          if (player.stones <= 0) showToast("No stones left!", "warn", 1.3);
+          return;
+        }
+
+        player.stones--;
+        player.stoneCooldown = PLAYER_CFG.stoneCooldown;
+        stonesUsed++;
+        hudStones.textContent = String(player.stones);
+
+        const maxDist = PLAYER_CFG.stoneThrowDist;
+        const hitDist = castRay(player.x, player.y, player.facing, maxDist);
+        const travelDist = Math.max(24, hitDist - 14);
+        const tx = player.x + Math.cos(player.facing) * travelDist;
+        const ty = player.y + Math.sin(player.facing) * travelDist;
+
+        flyingStones.push({
+          sx: player.x,
+          sy: player.y,
+          tx,
+          ty,
+          t: 0,
+          dur: Math.max(0.24, PLAYER_CFG.stoneFlightTime * (travelDist / maxDist))
+        });
+
+        sound.stoneThrow();
+      }
+
+      function updatePlayer(dt) {
+        if (player.stoneCooldown > 0) player.stoneCooldown -= dt;
+        if (player.rustleCooldown > 0) player.rustleCooldown -= dt;
+        if (player.dashTimer > 0) player.dashTimer = Math.max(0, player.dashTimer - dt);
+
+        // Gather directional input from keyboard + virtual joystick
+        let mx = 0;
+        let my = 0;
+        if (keys["KeyW"] || keys["ArrowUp"]) my -= 1;
+        if (keys["KeyS"] || keys["ArrowDown"]) my += 1;
+        if (keys["KeyA"] || keys["ArrowLeft"]) mx -= 1;
+        if (keys["KeyD"] || keys["ArrowRight"]) mx += 1;
+
+        if (touchInput.active) {
+          mx += touchInput.dx;
+          my += touchInput.dy;
+        }
+
+        const mag = Math.hypot(mx, my);
+        player.moving = mag > 0.08;
+        player.sneaking = Boolean(keys["ShiftLeft"] || keys["ShiftRight"] || touchInput.sneakToggle);
+
+        if (player.moving) {
+          const clampMag = Math.min(1, mag);
+          const nx = mx / mag;
+          const ny = my / mag;
+          const speed = (player.sneaking ? PLAYER_CFG.sneakSpeed : PLAYER_CFG.runSpeed) * clampMag;
+          moveWithCollisions(player, nx * speed * dt, ny * speed * dt);
+
+          const moveAngle = Math.atan2(ny, nx);
+          player.facing = lerpAngle(player.facing, moveAngle, 16 * dt);
+          player.stridePhase += dt * (player.sneaking ? 6.2 : 12.2);
+        }
+
+        // Update cover state from tile under player
+        const pTile = getTile(Math.floor(player.x / TILE), Math.floor(player.y / TILE));
+        const wasInBush = player.inBush;
+        player.inBush = pTile === TILE_TYPE.BUSH;
+        player.inShadow = pTile === TILE_TYPE.SHADOW;
+
+        if (player.inBush && !wasInBush && player.rustleCooldown <= 0) {
+          player.rustleCooldown = 0.25;
+          sound.bushRustle();
+          spawnParticles(player.x, player.y, 6, "#2c7a69", 18, 55, 2, 4, 0.28, 0.55);
+          if (!player.sneaking) {
+            emitNoise(player.x, player.y, PLAYER_CFG.bushNoiseRadius, "rgba(85, 210, 175, 0.42)", true);
+          }
+        }
+
+        // Running noise rings
+        if (player.moving && !player.sneaking) {
+          player.noiseTimer -= dt;
+          if (player.noiseTimer <= 0) {
+            player.noiseTimer = PLAYER_CFG.noiseInterval;
+            sound.footstep();
+            emitNoise(player.x, player.y, PLAYER_CFG.runNoiseRadius, "rgba(155, 205, 255, 0.45)", true);
+          }
+        } else {
+          player.noiseTimer = 0.1;
+        }
+
+        // Pickup distraction stones
+        for (const sp of stonePickups) {
+          if (sp.collected) continue;
+          if (dist(player.x, player.y, sp.x, sp.y) < 26) {
+            sp.collected = true;
+            player.stones++;
+            hudStones.textContent = String(player.stones);
+            sound.stonePickup();
+            spawnParticles(sp.x, sp.y, 10, "#9fd8ff", 20, 70, 2, 3.5, 0.3, 0.55);
+            addFloater(sp.x, sp.y - 16, "+1 Stone", "#9fd8ff");
+          }
+        }
+
+        // Pickup Fortress Key
+        if (keyItem && !keyItem.collected && dist(player.x, player.y, keyItem.x, keyItem.y) < 28) {
+          keyItem.collected = true;
+          hasKey = true;
+          sound.keyPickup();
+          updateObjIndicator();
+          spawnParticles(keyItem.x, keyItem.y, 18, "#f7cd6d", 24, 90, 2, 4.8, 0.35, 0.75);
+          addFloater(keyItem.x, keyItem.y - 18, "KEY FOUND", "#f7cd6d");
+          if (targetEliminated) {
+            showToast("Exit unlocked! Escape through the gate!", "normal", 3.2);
+            spawnParticles(exitPos.x, exitPos.y, 22, "#4de0b8", 20, 95, 2, 4.5, 0.5, 1.0);
+          } else {
+            showToast("Fortress Key found! Now eliminate the target!", "normal", 2.8);
+          }
+        }
+
+        // Pickup random Loot treasures
+        for (const lt of lootItems) {
+          if (lt.collected) continue;
+          if (dist(player.x, player.y, lt.x, lt.y) < 26) {
+            lt.collected = true;
+            lootCollected++;
+            lootValue += lt.value;
+            sound.lootPickup();
+            spawnParticles(lt.x, lt.y, 14, lt.color, 20, 78, 2, 4, 0.3, 0.65);
+            addFloater(lt.x, lt.y - 18, `${lt.label} GOLD`, lt.rim);
+          }
+        }
+
+        // Check exit completion (requires both Target neutralized and Fortress Key)
+        if (dist(player.x, player.y, exitPos.x, exitPos.y) < TILE * 0.62) {
+          if (targetEliminated && hasKey) {
+            triggerLevelComplete();
+          } else if (player.rustleCooldown <= 0) {
+            player.rustleCooldown = 1.6;
+            if (!targetEliminated && !hasKey) {
+              showToast("Eliminate the target & find the key first!", "warn", 2.0);
+            } else if (!hasKey) {
+              showToast("Gate locked — find the Fortress Key!", "warn", 2.0);
+            } else {
+              showToast("Eliminate the marked target first!", "warn", 2.0);
+            }
+          }
+        }
+
+        // Update flowing scarf trail physics
+        let leadX = player.x - Math.cos(player.facing) * 6;
+        let leadY = player.y - Math.sin(player.facing) * 6;
+        for (let i = 0; i < player.scarf.length; i++) {
+          const node = player.scarf[i];
+          const dx = node.x - leadX;
+          const dy = node.y - leadY;
+          const d = Math.hypot(dx, dy) || 0.001;
+          const maxLen = 7;
+          if (d > maxLen) {
+            node.x = leadX + (dx / d) * maxLen;
+            node.y = leadY + (dy / d) * maxLen;
+          }
+          // Subtle night breeze flutter
+          node.x += Math.sin(globalTime * 4.2 + i * 1.4) * dt * 8;
+          node.y += Math.cos(globalTime * 3.1 + i * 1.1) * dt * 6;
+          leadX = node.x;
+          leadY = node.y;
+        }
+
+        // Check contextual strike target
+        strikeCandidate = findStrikeCandidate();
+      }
+
+      /* ======================================================================
+       * 12. SIMULATION UPDATE
+       * ====================================================================== */
+      function updateWorldFX(dt) {
+        // Flying distraction stones
+        for (let i = flyingStones.length - 1; i >= 0; i--) {
+          const st = flyingStones[i];
+          st.t += dt;
+          if (st.t >= st.dur) {
+            sound.stoneHit();
+            cam.shake = Math.max(cam.shake, 3);
+            emitNoise(st.tx, st.ty, PLAYER_CFG.stoneNoiseRadius, "rgba(245, 200, 107, 0.72)", true);
+            spawnParticles(st.tx, st.ty, 10, "#e6c786", 20, 85, 1.5, 3, 0.25, 0.5);
+            addFloater(st.tx, st.ty - 14, "CLINK", "#f5c86b");
+            flyingStones.splice(i, 1);
+          }
+        }
+
+        // Noise ripple rings
+        for (let i = noiseRings.length - 1; i >= 0; i--) {
+          const ring = noiseRings[i];
+          ring.r += (ring.maxR - ring.r) * Math.min(1, dt * 6.5) + dt * 60;
+          ring.alpha = 1 - ring.r / ring.maxR;
+          if (ring.r >= ring.maxR || ring.alpha <= 0.02) {
+            noiseRings.splice(i, 1);
+          }
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          const damp = Math.pow(p.drag || 0.92, dt * 60);
+          p.vx *= damp;
+          p.vy *= damp;
+        }
+
+        // Floating text callouts
+        for (let i = floaters.length - 1; i >= 0; i--) {
+          const f = floaters[i];
+          f.life -= dt;
+          f.y += f.vy * dt;
+          f.vy *= 0.96;
+          if (f.life <= 0) floaters.splice(i, 1);
+        }
+
+        // Ambient moonlight dust motes
+        for (const m of dustMotes) {
+          m.x += m.vx * dt;
+          m.y += m.vy * dt + Math.sin(globalTime * 0.9 + m.phase) * 3 * dt;
+          if (m.x > worldW) m.x -= worldW;
+          if (m.x < 0) m.x += worldW;
+          if (m.y > worldH) m.y -= worldH;
+          if (m.y < 0) m.y += worldH;
+        }
+
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) toastBanner.classList.remove("visible");
+        }
+      }
+
+      function updateCamera(dt) {
+        // Compute responsive zoom so mobile and desktop both have comfortable sightlines
+        const minDim = Math.min(viewW, viewH);
+        const targetZoom = clamp(minDim / 560, 0.85, 1.32);
+        cam.zoom = lerp(cam.zoom, targetZoom, clamp(dt * 8, 0, 1));
+
+        let focusX = player.x;
+        let focusY = player.y;
+
+        if (gameState === STATE.MENU) {
+          // Gentle scenic pan across the moonlit courtyard on start screen
+          focusX = worldW * 0.5 + Math.sin(globalTime * 0.18) * Math.min(180, worldW * 0.16);
+          focusY = worldH * 0.5 + Math.cos(globalTime * 0.13) * Math.min(90, worldH * 0.12);
+        } else {
+          // Subtle look-ahead in facing direction
+          focusX += Math.cos(player.facing) * 34;
+          focusY += Math.sin(player.facing) * 34;
+        }
+
+        const halfViewW = (viewW / cam.zoom) * 0.5;
+        const halfViewH = (viewH / cam.zoom) * 0.5;
+
+        if (worldW <= viewW / cam.zoom) {
+          focusX = worldW * 0.5;
+        } else {
+          focusX = clamp(focusX, halfViewW, worldW - halfViewW);
+        }
+
+        if (worldH <= viewH / cam.zoom) {
+          focusY = worldH * 0.5;
+        } else {
+          focusY = clamp(focusY, halfViewH, worldH - halfViewH);
+        }
+
+        cam.x = lerp(cam.x, focusX, clamp(dt * 6.8, 0, 1));
+        cam.y = lerp(cam.y, focusY, clamp(dt * 6.8, 0, 1));
+
+        if (cam.shake > 0) {
+          cam.shake = Math.max(0, cam.shake - dt * 24);
+        }
+      }
+
+      function update(dt) {
+        globalTime += dt;
+
+        if (gameState === STATE.MENU) {
+          // Keep background alive on start screen
+          for (const g of guards) updateEnemyAI(g, dt * 0.65);
+          if (target) updateEnemyAI(target, dt * 0.65);
+          updateWorldFX(dt);
+          updateCamera(dt);
+          return;
+        }
+
+        if (gameState !== STATE.PLAYING) return;
+
+        if (hitstopTimer > 0) {
+          hitstopTimer -= dt;
+          updateCamera(dt * 0.35);
+          return;
+        }
+
+        elapsedTime += dt;
+        updatePlayer(dt);
+        for (const g of guards) updateEnemyAI(g, dt);
+        if (target) updateEnemyAI(target, dt);
+        updateWorldFX(dt);
+        updateCamera(dt);
+        updateHUD();
+      }
+
+      /* ======================================================================
+       * 13. RENDERER
+       * ====================================================================== */
+      function drawVisionCone(g) {
+        if (g.neutralized || !g.conePoints || g.conePoints.length < 3) return;
+        const pts = g.conePoints;
+
+        let fill = COLOR.coneCalm;
+        let edge = COLOR.coneCalmEdge;
+        if (g.alert === ALERT.CHASING) {
+          const pulse = 0.24 + Math.sin(globalTime * 12) * 0.08;
+          fill = `rgba(255, 72, 92, ${pulse.toFixed(3)})`;
+          edge = COLOR.coneChaseEdge;
+        } else if (g.alert === ALERT.SUSPICIOUS) {
+          const pulse = 0.2 + Math.sin(globalTime * 7) * 0.06;
+          fill = `rgba(255, 190, 74, ${pulse.toFixed(3)})`;
+          edge = COLOR.coneSuspEdge;
+        } else if (g.isTarget) {
+          fill = "rgba(245, 200, 107, 0.14)";
+          edge = "rgba(245, 200, 107, 0.36)";
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+
+        const grad = ctx.createRadialGradient(g.x, g.y, 8, g.x, g.y, g.visionRange);
+        grad.addColorStop(0, fill);
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBushes() {
+        for (let ty = 0; ty < mapRows; ty++) {
+          for (let tx = 0; tx < mapCols; tx++) {
+            if (grid[ty][tx] !== TILE_TYPE.BUSH) continue;
+            const cx = tx * TILE + HALF_TILE;
+            const cy = ty * TILE + HALF_TILE;
+            const h = tileHash(tx, ty, 33);
+            const swayX = Math.sin(globalTime * 1.6 + tx * 0.7 + ty * 0.5) * 1.3;
+            const swayY = Math.cos(globalTime * 1.3 + ty * 0.8) * 0.8;
+
+            // Player proximity rustle jitter
+            let rx = 0;
+            if (player && dist(player.x, player.y, cx, cy) < 28 && player.moving) {
+              rx = Math.sin(globalTime * 28) * 2.2;
+            }
+
+            // Ground shadow under bush
+            ctx.fillStyle = "rgba(2, 6, 12, 0.45)";
+            ctx.beginPath();
+            ctx.ellipse(cx + 2, cy + 5, 22, 18, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Outer deep foliage clusters
+            ctx.fillStyle = COLOR.bushDeep;
+            ctx.beginPath();
+            ctx.arc(cx - 8 + swayX + rx, cy + 4 + swayY, 13, 0, Math.PI * 2);
+            ctx.arc(cx + 9 + swayX + rx, cy + 3 + swayY, 12.5, 0, Math.PI * 2);
+            ctx.arc(cx + swayX + rx, cy - 6 + swayY, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mid teal leaf layer
+            ctx.fillStyle = COLOR.bushMid;
+            ctx.beginPath();
+            ctx.arc(cx - 6 + swayX + rx, cy - 2 + swayY, 10, 0, Math.PI * 2);
+            ctx.arc(cx + 7 + swayX + rx, cy - 1 + swayY, 9.5, 0, Math.PI * 2);
+            ctx.arc(cx + 1 + swayX + rx, cy + 5 + swayY, 9.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Moonlit top leaf rim highlights
+            ctx.fillStyle = COLOR.bushHi;
+            ctx.beginPath();
+            ctx.arc(cx - 5 + swayX + rx, cy - 7 + swayY, 5.2 + h * 1.6, 0, Math.PI * 2);
+            ctx.arc(cx + 5 + swayX + rx, cy - 4 + swayY, 4.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawExitGate() {
+        const x = exitPos.x;
+        const y = exitPos.y;
+        const unlocked = targetEliminated && hasKey;
+        const pulse = 0.5 + 0.5 * Math.sin(globalTime * 4);
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Floor sanctuary ring
+        const glowR = unlocked ? 28 + pulse * 6 : 20;
+        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, glowR);
+        if (unlocked) {
+          grad.addColorStop(0, "rgba(77, 224, 184, 0.56)");
+          grad.addColorStop(1, "rgba(77, 224, 184, 0)");
+        } else {
+          grad.addColorStop(0, "rgba(130, 155, 215, 0.22)");
+          grad.addColorStop(1, "rgba(130, 155, 215, 0)");
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Neumorphic ring threshold
+        ctx.strokeStyle = unlocked ? "#4de0b8" : "#56688a";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Rotating rune diamond
+        ctx.rotate(globalTime * (unlocked ? 1.5 : 0.35));
+        ctx.strokeStyle = unlocked ? "#c8fff0" : "#7e92b8";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(-8, -8, 16, 16);
+
+        ctx.restore();
+
+        // Crisp label above exit
+        ctx.save();
+        ctx.font = "700 10px Segoe UI, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = unlocked ? "#9fffe3" : "rgba(175, 195, 230, 0.72)";
+        ctx.fillText(unlocked ? "EXIT" : hasKey ? "TARGET" : "LOCKED", x, y - 22);
+        ctx.restore();
+      }
+
+      function drawLanternGlows() {
+        for (let i = 0; i < lanternPositions.length; i++) {
+          const p = lanternPositions[i];
+          const flick = 0.88 + Math.sin(globalTime * 8.5 + i * 2.1) * 0.08 + Math.cos(globalTime * 15 + i) * 0.04;
+          const r = 68 * flick;
+
+          const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, r);
+          grad.addColorStop(0, "rgba(255, 196, 110, 0.36)");
+          grad.addColorStop(0.4, "rgba(255, 150, 68, 0.14)");
+          grad.addColorStop(1, "rgba(255, 120, 40, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Inner flame core
+          ctx.fillStyle = "#ffe09a";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5 * flick, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawStonePickups() {
+        for (const sp of stonePickups) {
+          if (sp.collected) continue;
+          const bob = Math.sin(globalTime * 3.5 + sp.phase) * 2.2;
+          ctx.save();
+          ctx.translate(sp.x, sp.y + bob);
+          ctx.fillStyle = "rgba(130, 190, 255, 0.22)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#b5cce6";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 5.5, 4.5, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#e8f4ff";
+          ctx.beginPath();
+          ctx.arc(-1.8, -1.5, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawKeyAndLoot() {
+        // Random Fortress Key
+        if (keyItem && !keyItem.collected) {
+          const bob = Math.sin(globalTime * 3.8 + keyItem.phase) * 3;
+          const pulse = 1 + Math.sin(globalTime * 5) * 0.1;
+          ctx.save();
+          ctx.translate(keyItem.x, keyItem.y);
+
+          // Soft floor shadow
+          ctx.fillStyle = "rgba(4, 7, 14, 0.46)";
+          ctx.beginPath();
+          ctx.ellipse(0, 7, 11, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glowing golden halo ring
+          const kg = ctx.createRadialGradient(0, bob, 2, 0, bob, 20 * pulse);
+          kg.addColorStop(0, "rgba(247, 205, 109, 0.48)");
+          kg.addColorStop(1, "rgba(247, 205, 109, 0)");
+          ctx.fillStyle = kg;
+          ctx.beginPath();
+          ctx.arc(0, bob, 20 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Raised circular ring badge
+          ctx.strokeStyle = "rgba(247, 205, 109, 0.6)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, bob, 13, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Sculpted golden skeleton key
+          ctx.translate(0, bob);
+          ctx.rotate(-0.45 + Math.sin(globalTime * 2.4) * 0.12);
+          ctx.strokeStyle = "#f7cd6d";
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.arc(-5, 0, 4.2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-0.5, 0);
+          ctx.lineTo(9.5, 0);
+          ctx.moveTo(6.5, 0);
+          ctx.lineTo(6.5, 3.8);
+          ctx.moveTo(9.5, 0);
+          ctx.lineTo(9.5, 4.5);
+          ctx.stroke();
+
+          ctx.fillStyle = "#fff4c9";
+          ctx.beginPath();
+          ctx.arc(-6.2, -1.3, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Subtle KEY label
+          ctx.save();
+          ctx.font = "700 9px Segoe UI, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffe8a3";
+          ctx.fillText("KEY", keyItem.x, keyItem.y - 18 + bob * 0.4);
+          ctx.restore();
+        }
+
+        // Random Bonus Loot relics
+        for (const lt of lootItems) {
+          if (lt.collected) continue;
+          const bob = Math.sin(globalTime * 3.2 + lt.phase) * 2.6;
+          ctx.save();
+          ctx.translate(lt.x, lt.y);
+
+          // Floor shadow
+          ctx.fillStyle = "rgba(4, 7, 14, 0.4)";
+          ctx.beginPath();
+          ctx.ellipse(0, 6, 8.5, 4.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Soft ambient glow
+          const lg = ctx.createRadialGradient(0, bob, 2, 0, bob, 16);
+          lg.addColorStop(0, lt.color + "66");
+          lg.addColorStop(1, lt.color + "00");
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(0, bob, 16, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(0, bob);
+          if (lt.kind === "coin") {
+            ctx.fillStyle = lt.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, 6.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = lt.rim;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.fillStyle = "#b07d24";
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Faceted gem / relic diamond
+            ctx.fillStyle = lt.color;
+            ctx.beginPath();
+            ctx.moveTo(0, -8);
+            ctx.lineTo(6.5, 0);
+            ctx.lineTo(0, 8);
+            ctx.lineTo(-6.5, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = lt.rim;
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+            // Inner facet glint
+            ctx.fillStyle = "rgba(255,255,255,0.55)";
+            ctx.beginPath();
+            ctx.moveTo(0, -5);
+            ctx.lineTo(2.8, -1);
+            ctx.lineTo(0, 1);
+            ctx.lineTo(-2.8, -1);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawEnemy(e) {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+
+        if (e.neutralized) {
+          // Non-violent unconscious resting cloak silhouette (zero gore)
+          const alpha = lerp(0.85, 0.45, e.neutralAnim);
+          ctx.globalAlpha = alpha;
+          ctx.rotate(e.facing);
+          ctx.fillStyle = "rgba(2, 5, 12, 0.4)";
+          ctx.beginPath();
+          ctx.ellipse(0, 3, 18, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = e.isTarget ? "#562049" : "#442026";
+          ctx.beginPath();
+          ctx.ellipse(-2, 0, 14, 9.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = e.isTarget ? "#c99f47" : "#8f6a54";
+          ctx.beginPath();
+          ctx.arc(7, 0, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Tiny gentle drifting "z" sleep indicator
+          const zShift = (globalTime * 10 + e.x) % 14;
+          ctx.save();
+          ctx.font = "600 10px Segoe UI, system-ui, sans-serif";
+          ctx.fillStyle = `rgba(180, 210, 255, ${(0.65 - zShift / 22).toFixed(2)})`;
+          ctx.textAlign = "center";
+          ctx.fillText("z", e.x + 9, e.y - 10 - zShift);
+          ctx.restore();
+          return;
+        }
+
+        // Ground shadow
+        ctx.fillStyle = "rgba(2, 5, 12, 0.48)";
+        ctx.beginPath();
+        ctx.ellipse(0, 5, 14, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Target subtle golden halo on floor
+        if (e.isTarget) {
+          const halo = 19 + Math.sin(globalTime * 4) * 2.5;
+          ctx.strokeStyle = "rgba(247, 205, 109, 0.55)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, halo, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Strike-ready reticle ring behind vulnerable enemy
+        if (strikeCandidate === e) {
+          const pulse = 19 + Math.sin(globalTime * 12) * 2.5;
+          ctx.strokeStyle = "rgba(255, 224, 120, 0.92)";
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.save();
+        ctx.rotate(e.facing);
+
+        const bob = Math.sin(e.stridePhase) * 1.4;
+
+        // Weapon / lantern indicator pointing forward
+        if (e.isTarget) {
+          // Royal golden scepter
+          ctx.strokeStyle = "#f7cd6d";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(4, 10);
+          ctx.lineTo(19, 10);
+          ctx.stroke();
+          ctx.fillStyle = "#fff1b8";
+          ctx.beginPath();
+          ctx.arc(21, 10, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Guard spear with warm amber lantern glow at tip
+          ctx.strokeStyle = "#a8826a";
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(-2, 11);
+          ctx.lineTo(22, 11);
+          ctx.stroke();
+          // Warm torch/lantern halo on guard so enemies stand out against cool blue floor
+          const lg = ctx.createRadialGradient(22, 11, 1, 22, 11, 15);
+          lg.addColorStop(0, "rgba(255, 165, 92, 0.55)");
+          lg.addColorStop(1, "rgba(255, 120, 60, 0)");
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(22, 11, 15, 0, Math.PI * 2);
+          ctx.fill();
+          // Steel spear tip
+          ctx.fillStyle = "#ffd9bd";
+          ctx.beginPath();
+          ctx.moveTo(27, 11);
+          ctx.lineTo(20, 7.5);
+          ctx.lineTo(20, 14.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Broad armored shoulders / royal mantle
+        ctx.fillStyle = e.isTarget ? COLOR.targetCloak : COLOR.guardArmor;
+        ctx.beginPath();
+        ctx.ellipse(-1 + bob * 0.2, 0, 10.5, 14.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = e.isTarget ? COLOR.targetGold : "#df5f6e";
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+
+        // Shoulder pauldrons for strong silhouette contrast against player
+        if (!e.isTarget) {
+          ctx.fillStyle = "#8a3640";
+          ctx.beginPath();
+          ctx.arc(-1, -11, 4.8, 0, Math.PI * 2);
+          ctx.arc(-1, 11, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#e08e73";
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+
+        // Head / Helmet
+        ctx.fillStyle = e.isTarget ? "#f0c259" : COLOR.guardHelm;
+        ctx.beginPath();
+        ctx.arc(2, 0, 7.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = e.isTarget ? "#fff1b8" : "#3a221c";
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        if (e.isTarget) {
+          // Crown spikes
+          ctx.fillStyle = "#fff1b8";
+          ctx.beginPath();
+          ctx.arc(2, 0, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Bold crimson helm plume/crest running front-to-back
+          ctx.fillStyle = COLOR.guardPlume;
+          ctx.beginPath();
+          ctx.ellipse(-1.5, 0, 6.2, 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Visor slit facing forward
+        ctx.fillStyle = "#180d12";
+        ctx.fillRect(6.5, -3.5, 2.8, 7);
+
+        ctx.restore();
+
+        // Overhead alert gauge & target diamond marker
+        if (e.alert === ALERT.CHASING) {
+          ctx.fillStyle = "#ff546b";
+          ctx.font = "900 18px Segoe UI, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("!", 0, -21);
+        } else if (e.alert === ALERT.SUSPICIOUS || e.suspicion > 12) {
+          // Circular suspicion meter
+          const frac = clamp(e.suspicion / 100, 0, 1);
+          ctx.fillStyle = "rgba(8, 12, 22, 0.8)";
+          ctx.beginPath();
+          ctx.arc(0, -25, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = e.alert === ALERT.SUSPICIOUS ? "#ffbe4d" : "#9fd0ff";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, -25, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+          ctx.stroke();
+          ctx.fillStyle = "#ffda85";
+          ctx.font = "800 12px Segoe UI, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("?", 0, -21);
+        } else if (e.isTarget) {
+          // Pulsing target crown diamond marker
+          const bobY = -26 + Math.sin(globalTime * 4.5) * 2.5;
+          ctx.fillStyle = "#f7cd6d";
+          ctx.beginPath();
+          ctx.moveTo(0, bobY - 7);
+          ctx.lineTo(6, bobY);
+          ctx.lineTo(0, bobY + 7);
+          ctx.lineTo(-6, bobY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#fff1c2";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        // Afterimage trail during silent strike dash
+        if (player.dashTimer > 0 && player.dashFrom) {
+          const a = player.dashTimer / 0.16;
+          ctx.save();
+          ctx.globalAlpha = a * 0.4;
+          ctx.fillStyle = "#8cdfff";
+          ctx.beginPath();
+          ctx.arc(player.dashFrom.x, player.dashFrom.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#8cdfff";
+          ctx.lineWidth = 4 * a;
+          ctx.beginPath();
+          ctx.moveTo(player.dashFrom.x, player.dashFrom.y);
+          ctx.lineTo(player.x, player.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Stealth concealment transparency (kept clearly readable for the player)
+        let alpha = 1;
+        if (player.inBush) alpha = 0.68;
+        else if (player.inShadow) alpha = 0.84;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Distinct vibrant teal-cyan floor aura so you always spot yourself instantly
+        const auraR = player.sneaking ? 21 : 24;
+        const aura = ctx.createRadialGradient(player.x, player.y, 4, player.x, player.y, auraR);
+        aura.addColorStop(0, "rgba(78, 242, 210, 0.28)");
+        aura.addColorStop(1, "rgba(78, 242, 210, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Flowing emerald-cyan scarf trail (longer & brighter than enemies)
+        if (player.scarf.length > 0) {
+          ctx.strokeStyle = "#4ff5d6";
+          ctx.lineWidth = 5.0;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(player.x, player.y);
+          for (const node of player.scarf) {
+            ctx.lineTo(node.x, node.y);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = "#c9fff4";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        ctx.translate(player.x, player.y);
+
+        // Ground shadow
+        ctx.fillStyle = "rgba(2, 5, 12, 0.52)";
+        ctx.beginPath();
+        ctx.ellipse(0, 4, player.sneaking ? 11 : 13, player.sneaking ? 8.5 : 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Always-on crisp teal player indicator ring (solid when visible, dashed when hidden/sneaking)
+        ctx.strokeStyle = player.inBush
+          ? "rgba(92, 255, 214, 0.9)"
+          : player.inShadow
+          ? "rgba(110, 232, 255, 0.85)"
+          : "rgba(95, 245, 220, 0.72)";
+        ctx.lineWidth = 1.8;
+        if (player.sneaking || player.inShadow || player.inBush) ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(0, 0, player.sneaking ? 16 : 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.rotate(player.facing);
+        const scale = player.sneaking ? 0.92 : 1.0;
+        const bob = player.moving ? Math.sin(player.stridePhase) * 1.2 : 0;
+        ctx.scale(scale, scale);
+
+        // Gleaming cyan-silver katana blade resting along side
+        ctx.strokeStyle = "#e6fffb";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-5, -10);
+        ctx.lineTo(15, -12);
+        ctx.stroke();
+
+        // Cloak shoulders (sleeker emerald-teal silhouette)
+        ctx.fillStyle = COLOR.playerCloak;
+        ctx.beginPath();
+        ctx.ellipse(-1 + bob * 0.25, 0, 9.2, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = COLOR.playerTrim;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+
+        // Pointed assassin hood tapering backward
+        ctx.fillStyle = COLOR.playerHood;
+        ctx.beginPath();
+        ctx.moveTo(-8.5, 0);
+        ctx.quadraticCurveTo(-2, -8, 8.5, 0);
+        ctx.quadraticCurveTo(-2, 8, -8.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#b8fff1";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Bright cyan eyes facing forward
+        ctx.fillStyle = "#e8fffb";
+        ctx.fillRect(4.5, -2.8, 2.2, 1.9);
+        ctx.fillRect(4.5, 0.9, 2.2, 1.9);
+
+        ctx.restore();
+      }
+
+      function drawWorldFX() {
+        // Noise ripples
+        for (const ring of noiseRings) {
+          ctx.save();
+          ctx.strokeStyle = ring.color;
+          ctx.globalAlpha = clamp(ring.alpha, 0, 1);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Flying distraction stones (parabolic arc)
+        for (const st of flyingStones) {
+          const p = clamp(st.t / st.dur, 0, 1);
+          const x = lerp(st.sx, st.tx, p);
+          const y = lerp(st.sy, st.ty, p);
+          const arcH = Math.sin(p * Math.PI) * 34;
+
+          ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.beginPath();
+          ctx.ellipse(x, y + 2, 4.5, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#f2dfb3";
+          ctx.beginPath();
+          ctx.arc(x, y - arcH, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Particles & slash arcs
+        for (const p of particles) {
+          const frac = clamp(p.life / p.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = frac;
+          if (p.type === "slash") {
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.strokeStyle = "#e8f8ff";
+            ctx.lineWidth = 5 * frac;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.arc(-4, 0, p.size * (1.1 - frac * 0.25), -0.95, 0.95);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * frac, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Floating text callouts
+        ctx.save();
+        ctx.font = "800 12px Segoe UI, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        for (const f of floaters) {
+          ctx.globalAlpha = clamp(f.life / f.maxLife, 0, 1);
+          ctx.fillStyle = "rgba(4, 8, 16, 0.7)";
+          ctx.fillText(f.text, f.x + 1, f.y + 1);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+        }
+        ctx.restore();
+
+        // Ambient drifting moonlight dust motes
+        ctx.save();
+        for (const m of dustMotes) {
+          const twinkle = 0.65 + 0.35 * Math.sin(globalTime * 2.2 + m.phase);
+          ctx.fillStyle = `rgba(182, 220, 255, ${(m.alpha * twinkle).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Edge-of-screen directional compass pointing to Target -> Key -> Exit when offscreen
+      function drawObjectiveCompass() {
+        if (gameState !== STATE.PLAYING) return;
+        let dest = exitPos;
+        let col = "#4de0b8";
+        if (!targetEliminated && target && !target.neutralized) {
+          dest = target;
+          col = "#f7cd6d";
+        } else if (!hasKey && keyItem && !keyItem.collected) {
+          dest = keyItem;
+          col = "#ffd166";
+        }
+        const sx = (dest.x - cam.x) * cam.zoom + viewW * 0.5;
+        const sy = (dest.y - cam.y) * cam.zoom + viewH * 0.5;
+        const pad = 42;
+        if (sx >= pad && sx <= viewW - pad && sy >= pad && sy <= viewH - pad) return;
+
+        const ang = Math.atan2(sy - viewH * 0.5, sx - viewW * 0.5);
+        const rx = viewW * 0.5 - pad;
+        const ry = viewH * 0.5 - pad - 18;
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        const t = Math.min(Math.abs(rx / (cos || 1e-6)), Math.abs(ry / (sin || 1e-6)));
+        const ix = viewW * 0.5 + cos * t;
+        const iy = viewH * 0.5 + sin * t;
+
+        ctx.save();
+        ctx.translate(ix, iy);
+        ctx.rotate(ang);
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(11, 0);
+        ctx.lineTo(-7, -7);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(-7, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Background void
+        ctx.fillStyle = COLOR.bgVoid;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Camera transform with micro screen shake
+        const shakeX = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 2 : 0;
+        const shakeY = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 2 : 0;
+
+        ctx.save();
+        ctx.translate(viewW * 0.5 + shakeX, viewH * 0.5 + shakeY);
+        ctx.scale(cam.zoom, cam.zoom);
+        ctx.translate(-cam.x, -cam.y);
+
+        // Static cached fortress map
+        ctx.drawImage(staticCanvas, 0, 0);
+
+        // Warm flickering brazier pools
+        drawLanternGlows();
+
+        // Exit gate portal
+        drawExitGate();
+
+        // Distraction stone pickups & random key / loot
+        drawStonePickups();
+        drawKeyAndLoot();
+
+        // Vision cones beneath characters
+        for (const g of guards) drawVisionCone(g);
+        if (target) drawVisionCone(target);
+
+        // Neutralized bodies drawn underneath live units
+        for (const g of guards) if (g.neutralized) drawEnemy(g);
+        if (target && target.neutralized) drawEnemy(target);
+
+        // Player
+        drawPlayer();
+
+        // Active enemies
+        for (const g of guards) if (!g.neutralized) drawEnemy(g);
+        if (target && !target.neutralized) drawEnemy(target);
+
+        // Foliage drawn above feet/player so you visibly nestle inside bushes!
+        drawBushes();
+
+        // Crisp translucent player locator outline when concealed inside bushes
+        if (player.inBush) {
+          ctx.save();
+          ctx.translate(player.x, player.y);
+          ctx.strokeStyle = "rgba(105, 238, 204, 0.72)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, player.sneaking ? 9 : 11, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.rotate(player.facing);
+          ctx.fillStyle = "rgba(195, 255, 238, 0.85)";
+          ctx.beginPath();
+          ctx.moveTo(14, 0);
+          ctx.lineTo(8, -4);
+          ctx.lineTo(8, 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Bobbing pointer arrow above the player (always visible above bushes & shadows)
+        function drawPlayerArrow() {
+          if (!player || gameState === STATE.MENU) return;
+          const bob = Math.sin(globalTime * 5.2) * 3.0;
+          const ax = player.x;
+          const ay = player.y - (player.sneaking ? 27 : 30) + bob;
+
+          ctx.save();
+          ctx.translate(ax, ay);
+
+          // Soft neumorphic shadow underneath arrow
+          ctx.fillStyle = "rgba(4, 8, 14, 0.62)";
+          ctx.beginPath();
+          ctx.moveTo(1.5, 9.5);
+          ctx.lineTo(-6.5, -2.5);
+          ctx.lineTo(1.5, 0.5);
+          ctx.lineTo(9.5, -2.5);
+          ctx.closePath();
+          ctx.fill();
+
+          // Glowing cyan downward chevron arrow
+          ctx.shadowColor = "#4ff5d6";
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = "#5ef5da";
+          ctx.beginPath();
+          ctx.moveTo(0, 8);
+          ctx.lineTo(-7.5, -4);
+          ctx.lineTo(0, -1);
+          ctx.lineTo(7.5, -4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Crisp light top rim highlight
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "#e3fff9";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        drawPlayerArrow();
+
+        // Dynamic particles, ripples, stones, callouts
+        drawWorldFX();
+
+        ctx.restore();
+
+        // Subtle moonbeam wash & soft slate vignette matching neumorphic surface
+        const moonGrad = ctx.createLinearGradient(0, 0, viewW, viewH);
+        moonGrad.addColorStop(0, "rgba(155, 200, 255, 0.06)");
+        moonGrad.addColorStop(0.5, "rgba(25, 36, 56, 0.0)");
+        moonGrad.addColorStop(1, "rgba(10, 14, 24, 0.22)");
+        ctx.fillStyle = moonGrad;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        const vig = ctx.createRadialGradient(
+          viewW * 0.5,
+          viewH * 0.5,
+          Math.min(viewW, viewH) * 0.36,
+          viewW * 0.5,
+          viewH * 0.5,
+          Math.max(viewW, viewH) * 0.78
+        );
+        vig.addColorStop(0, "rgba(0,0,0,0)");
+        vig.addColorStop(1, "rgba(9, 13, 22, 0.42)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Off-screen Target/Exit directional arrow
+        drawObjectiveCompass();
+
+        ctx.restore();
+      }
+
+      /* ======================================================================
+       * 14. HUD, RATINGS & SCREEN TRANSITIONS
+       * ====================================================================== */
+      function computeRating(timeSec, spotted, parTime) {
+        if (spotted === 0 && timeSec <= parTime) {
+          return { grade: "S", label: "Ghost Master" };
+        }
+        if (spotted === 0 || (spotted <= 1 && timeSec <= parTime * 1.25)) {
+          return { grade: "A", label: "Silent Shadow" };
+        }
+        if (spotted <= 2 && timeSec <= parTime * 1.65) {
+          return { grade: "B", label: "Night Blade" };
+        }
+        return { grade: "C", label: "Survivor" };
+      }
+
+      function updateObjIndicator() {
+        if (targetEliminated && hasKey) {
+          hudObjDot.classList.add("exit");
+          hudObj.textContent = "Escape to Exit";
+        } else if (targetEliminated) {
+          hudObjDot.classList.remove("exit");
+          hudObj.textContent = "Find Fortress Key";
+        } else {
+          hudObjDot.classList.remove("exit");
+          hudObj.textContent = "Eliminate Target";
+        }
+      }
+
+      function updateHUD() {
+        hudLevel.textContent = `${currentLevelIndex + 1}/${LEVELS.length}`;
+        hudTime.textContent = formatTime(elapsedTime);
+        hudKey.textContent = hasKey ? "✓" : "0/1";
+        hudKey.style.color = hasKey ? "#52f0d4" : "#f5c86b";
+        hudLoot.textContent = `${lootCollected}/${lootTotal}`;
+        hudStones.textContent = String(player.stones);
+        hudSpotted.textContent = String(timesSpotted);
+
+        const beingChased = guards.some((g) => !g.neutralized && g.alert === ALERT.CHASING) ||
+          (target && !target.neutralized && target.alert === ALERT.CHASING);
+
+        if (beingChased) {
+          coverBadge.textContent = "HUNTED";
+          coverBadge.className = "spotted";
+        } else if (player.inBush) {
+          coverBadge.textContent = "HIDDEN IN BUSH";
+          coverBadge.className = "hidden-cover";
+        } else if (player.inShadow) {
+          coverBadge.textContent = "IN SHADOW";
+          coverBadge.className = "shadow-cover";
+        } else if (player.sneaking) {
+          coverBadge.textContent = "SNEAKING";
+          coverBadge.className = "sneaking";
+        } else {
+          coverBadge.textContent = player.moving ? "RUNNING · NOISY" : "EXPOSED";
+          coverBadge.className = "";
+        }
+
+        if (strikeCandidate && gameState === STATE.PLAYING) {
+          actionHint.textContent = strikeCandidate.isTarget
+            ? "SPACE — Eliminate Target"
+            : "SPACE — Silent Takedown";
+          actionHint.classList.add("visible");
+          btnStrike.classList.add("strike-ready");
+        } else {
+          actionHint.classList.remove("visible");
+          btnStrike.classList.remove("strike-ready");
+        }
+      }
+
+      function showOverlay(el) {
+        screenStart.classList.add("hidden");
+        screenPause.classList.add("hidden");
+        screenComplete.classList.add("hidden");
+        screenGameOver.classList.add("hidden");
+        if (el) el.classList.remove("hidden");
+      }
+
+      function syncTouchVisibility() {
+        const showTouch = isTouchDevice && gameState === STATE.PLAYING;
+        touchControlsEl.classList.toggle("active", showTouch);
+      }
+
+      function startGame(lvlIndex) {
+        sound.unlock();
+        sound.uiClick();
+        loadLevel(lvlIndex);
+        gameState = STATE.PLAYING;
+        showOverlay(null);
+        hudEl.classList.remove("hidden");
+        syncTouchVisibility();
+        showToast(`${levelDef.name} — ${levelDef.subtitle}`, "normal", 3.1);
+      }
+
+      function togglePause() {
+        if (gameState === STATE.PLAYING) {
+          gameState = STATE.PAUSED;
+          document.getElementById("pause-subtitle").textContent = `Stage ${levelDef.id} — ${levelDef.name}`;
+          document.getElementById("btn-pause-sound").textContent = `Sound: ${sound.muted ? "Off" : "On"}`;
+          showOverlay(screenPause);
+          syncTouchVisibility();
+        } else if (gameState === STATE.PAUSED) {
+          gameState = STATE.PLAYING;
+          showOverlay(null);
+          syncTouchVisibility();
+        }
+      }
+
+      function returnToMenu() {
+        sound.uiClick();
+        gameState = STATE.MENU;
+        hudEl.classList.add("hidden");
+        loadLevel(selectedLevelIndex);
+        showOverlay(screenStart);
+        syncTouchVisibility();
+      }
+
+      function triggerLevelComplete() {
+        gameState = STATE.LEVEL_COMPLETE;
+        sound.levelComplete();
+        syncTouchVisibility();
+
+        const rating = computeRating(elapsedTime, timesSpotted, levelDef.parTime);
+        const isFinal = currentLevelIndex === LEVELS.length - 1;
+
+        document.getElementById("complete-title").textContent = isFinal ? "Citadel Conquered" : "Contract Fulfilled";
+        document.getElementById("complete-subtitle").textContent = `Stage ${levelDef.id} — ${levelDef.name}`;
+
+        const rankEl = document.getElementById("complete-rank");
+        rankEl.textContent = rating.grade;
+        rankEl.className = `rank-badge rank-${rating.grade}`;
+        document.getElementById("complete-rank-label").textContent = rating.label;
+
+        document.getElementById("stat-time").textContent = formatTime(elapsedTime);
+        document.getElementById("stat-par").textContent = `Par ${formatTime(levelDef.parTime)}`;
+        document.getElementById("stat-spotted").textContent = String(timesSpotted);
+        document.getElementById("stat-loot").textContent = `${lootCollected}/${lootTotal}`;
+        document.getElementById("stat-gold").textContent = `${lootValue} Gold`;
+        document.getElementById("stat-neutralized").textContent = String(guardsNeutralized);
+        document.getElementById("stat-stones").textContent = String(stonesUsed);
+        document.getElementById("stat-key").textContent = hasKey ? "✓" : "—";
+
+        const nextBtn = document.getElementById("btn-next-level");
+        nextBtn.textContent = isFinal ? "Play Again" : "Next Stage";
+
+        showOverlay(screenComplete);
+      }
+
+      function triggerGameOver(reason) {
+        if (gameState !== STATE.PLAYING) return;
+        gameState = STATE.GAME_OVER;
+        sound.gameOver();
+        cam.shake = 10;
+        syncTouchVisibility();
+
+        document.getElementById("gameover-reason").textContent = reason;
+        document.getElementById("go-time").textContent = formatTime(elapsedTime);
+        document.getElementById("go-spotted").textContent = String(timesSpotted);
+        showOverlay(screenGameOver);
+      }
+
+      function syncMuteIcon() {
+        btnMute.textContent = sound.muted ? "🔇" : "🔊";
+        document.getElementById("btn-pause-sound").textContent = `Sound: ${sound.muted ? "Off" : "On"}`;
+      }
+
+      /* ======================================================================
+       * 15. INPUT & RESIZE HANDLERS
+       * ====================================================================== */
+      function handleResize() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        canvas.style.width = `${viewW}px`;
+        canvas.style.height = `${viewH}px`;
+      }
+
+      window.addEventListener("resize", handleResize);
+
+      window.addEventListener("keydown", (e) => {
+        sound.unlock();
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+          e.preventDefault();
+        }
+
+        if (e.repeat) return;
+        keys[e.code] = true;
+
+        if (e.code === "Space" && gameState === STATE.PLAYING) {
+          attemptStrike();
+        } else if (e.code === "KeyE" && gameState === STATE.PLAYING) {
+          throwStone();
+        } else if (e.code === "KeyP" || e.code === "Escape") {
+          if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) togglePause();
+        } else if (e.code === "KeyR" && gameState === STATE.PLAYING) {
+          startGame(currentLevelIndex);
+        } else if (e.code === "KeyM") {
+          sound.toggleMute();
+          syncMuteIcon();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      window.addEventListener("blur", () => {
+        for (const k in keys) keys[k] = false;
+        touchInput.active = false;
+        touchInput.dx = 0;
+        touchInput.dy = 0;
+        joystickKnob.style.transform = "translate(0px, 0px)";
+      });
+
+      // Detect touch device to reveal virtual joystick & buttons cleanly
+      function enableTouchControls() {
+        if (!isTouchDevice) {
+          isTouchDevice = true;
+          syncTouchVisibility();
+        }
+      }
+      if ("ontouchstart" in window || navigator.maxTouchPoints > 0) {
+        isTouchDevice = true;
+      }
+      window.addEventListener("touchstart", enableTouchControls, { passive: true, once: true });
+
+      // Virtual Joystick (Pointer Events for smooth multi-touch)
+      joystickZone.addEventListener("pointerdown", (e) => {
+        sound.unlock();
+        enableTouchControls();
+        e.preventDefault();
+        const rect = joystickZone.getBoundingClientRect();
+        touchInput.active = true;
+        touchInput.pointerId = e.pointerId;
+        touchInput.originX = rect.left + rect.width * 0.5;
+        touchInput.originY = rect.top + rect.height * 0.5;
+        joystickZone.setPointerCapture(e.pointerId);
+        updateJoystick(e.clientX, e.clientY);
+      });
+
+      joystickZone.addEventListener("pointermove", (e) => {
+        if (!touchInput.active || e.pointerId !== touchInput.pointerId) return;
+        e.preventDefault();
+        updateJoystick(e.clientX, e.clientY);
+      });
+
+      function endJoystick(e) {
+        if (e.pointerId !== touchInput.pointerId) return;
+        touchInput.active = false;
+        touchInput.pointerId = null;
+        touchInput.dx = 0;
+        touchInput.dy = 0;
+        joystickKnob.style.transform = "translate(0px, 0px)";
+      }
+
+      joystickZone.addEventListener("pointerup", endJoystick);
+      joystickZone.addEventListener("pointercancel", endJoystick);
+
+      function updateJoystick(cx, cy) {
+        const maxR = 44;
+        const dx = cx - touchInput.originX;
+        const dy = cy - touchInput.originY;
+        const d = Math.hypot(dx, dy);
+        const clamped = Math.min(d, maxR);
+        const nx = d > 0.001 ? dx / d : 0;
+        const ny = d > 0.001 ? dy / d : 0;
+        touchInput.dx = (clamped / maxR) * nx;
+        touchInput.dy = (clamped / maxR) * ny;
+        joystickKnob.style.transform = `translate(${nx * clamped}px, ${ny * clamped}px)`;
+      }
+
+      // Touch Action Buttons
+      btnSneak.addEventListener("pointerdown", (e) => {
+        sound.unlock();
+        e.preventDefault();
+        touchInput.sneakToggle = !touchInput.sneakToggle;
+        btnSneak.classList.toggle("active", touchInput.sneakToggle);
+      });
+
+      btnStrike.addEventListener("pointerdown", (e) => {
+        sound.unlock();
+        e.preventDefault();
+        btnStrike.classList.add("active");
+        attemptStrike();
+      });
+      btnStrike.addEventListener("pointerup", () => btnStrike.classList.remove("active"));
+      btnStrike.addEventListener("pointercancel", () => btnStrike.classList.remove("active"));
+
+      btnStone.addEventListener("pointerdown", (e) => {
+        sound.unlock();
+        e.preventDefault();
+        btnStone.classList.add("active");
+        throwStone();
+      });
+      btnStone.addEventListener("pointerup", () => btnStone.classList.remove("active"));
+      btnStone.addEventListener("pointercancel", () => btnStone.classList.remove("active"));
+
+      // Level selector pills
+      const levelPills = Array.from(document.querySelectorAll(".level-pill"));
+      levelPills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+          sound.unlock();
+          sound.uiClick();
+          selectedLevelIndex = Number(pill.dataset.level) || 0;
+          levelPills.forEach((p) => p.classList.toggle("selected", p === pill));
+          loadLevel(selectedLevelIndex);
+        });
+      });
+
+      // Menu & HUD buttons
+      document.getElementById("btn-start").addEventListener("click", () => startGame(selectedLevelIndex));
+      btnMute.addEventListener("click", () => {
+        sound.unlock();
+        sound.toggleMute();
+        syncMuteIcon();
+      });
+      btnPause.addEventListener("click", () => {
+        sound.unlock();
+        togglePause();
+      });
+
+      document.getElementById("btn-resume").addEventListener("click", togglePause);
+      document.getElementById("btn-pause-restart").addEventListener("click", () => startGame(currentLevelIndex));
+      document.getElementById("btn-pause-sound").addEventListener("click", () => {
+        sound.unlock();
+        sound.toggleMute();
+        syncMuteIcon();
+      });
+      document.getElementById("btn-pause-menu").addEventListener("click", returnToMenu);
+
+      document.getElementById("btn-next-level").addEventListener("click", () => {
+        const nextIdx = (currentLevelIndex + 1) % LEVELS.length;
+        selectedLevelIndex = nextIdx;
+        levelPills.forEach((p, idx) => p.classList.toggle("selected", idx === nextIdx));
+        startGame(nextIdx);
+      });
+      document.getElementById("btn-complete-replay").addEventListener("click", () => startGame(currentLevelIndex));
+      document.getElementById("btn-complete-menu").addEventListener("click", returnToMenu);
+
+      document.getElementById("btn-retry").addEventListener("click", () => startGame(currentLevelIndex));
+      document.getElementById("btn-go-menu").addEventListener("click", returnToMenu);
+
+      /* ======================================================================
+       * 16. MAIN REQUESTANIMATIONFRAME LOOP
+       * ====================================================================== */
+      let lastTs = 0;
+
+      function loop(ts) {
+        if (lastTs === 0) lastTs = ts;
+        const dt = Math.min((ts - lastTs) / 1000, 0.05);
+        lastTs = ts;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Bootstrap
+      handleResize();
+      loadLevel(0);
+      syncMuteIcon();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

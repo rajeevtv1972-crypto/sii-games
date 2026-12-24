@@ -155,6 +155,7 @@
   }
 
   function loadLevel(idx, keepFailCounter) {
+    window.SiiContinue?.reset();
     currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     const lvl = LEVELS[currentLevelIdx];
     state = Physics.cloneLevelState(lvl);
@@ -313,6 +314,20 @@
     bonusBtn.classList.toggle('hidden', bonusShotUsedThisAttempt || !CrazyGamesBridge.hasRewardedAdsAvailable());
 
     overlayFail.classList.remove('hidden');
+    const watch = document.getElementById('sii-continue');
+    if (watch && !bonusShotUsedThisAttempt) window.SiiContinue?.offer(
+      'prism-sling-shot', watch, overlayFail,
+      () => mode === 'fail' && !overlayFail.classList.contains('hidden') && !bonusShotUsedThisAttempt,
+      () => {
+        bonusShotUsedThisAttempt = true;
+        state.shotsLeft += 1;
+        state.orbs = [];
+        pendingOutcome = null;
+        mode = 'playing';
+        overlayFail.classList.add('hidden');
+        updateHUD();
+        CrazyGamesBridge.gameplayStart();
+      }, AudioEngine.ctx);
     updateHUD();
   }
 
@@ -630,6 +645,7 @@
 
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
+    if (overlayFail.inert || e.target.id === 'sii-continue') return;
     const k = e.key.toLowerCase();
     if (k === 'm') {
       toggleMute();

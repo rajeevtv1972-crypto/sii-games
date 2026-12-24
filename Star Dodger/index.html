@@ -813,8 +813,19 @@
       }
     }
   </style>
+<style>
+#overOverlay,#gameOverScreen,#overlay-fail {overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#overOverlay {justify-content:safe center;gap:16px}
+#overOverlay>* {flex-shrink:0}
+#gameOverScreen>.card,#overlay-fail>.modal-card {margin-block:auto}
+#sii-continue {background:#173749;color:#b9fbff;border:1px solid #64dbe0;border-radius:16px;padding:12px 17px;font:700 15px/1.35 system-ui;cursor:pointer;min-height:46px;touch-action:manipulation}
+#sii-continue:hover,#sii-continue:focus-visible {background:#225569}
+</style>
 </head>
 <body>
+<script src="../continue.js"></script>
+<script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3756147512527882"></script>
+
   <!-- Fullscreen game canvas -->
   <canvas id="gameCanvas" aria-label="Star Dodger game canvas"></canvas>
 
@@ -979,6 +990,7 @@
       </div>
 
       <div class="btn-stack">
+        <button id="sii-continue" type="button" style="display:none">Watch ad to continue · +1 life</button>
         <button id="restartBtn" class="btn btn-primary" type="button">Play Again</button>
         <button id="menuBtn" class="btn btn-secondary" type="button">Title Screen</button>
       </div>
@@ -1649,6 +1661,7 @@
       }
 
       function onKeyDown(e) {
+        if (gameOverScreen.inert || e.target.id === 'sii-continue') return;
         const key = e.key;
         const lower = key.toLowerCase();
 
@@ -2084,7 +2097,10 @@
       /* ============================================================
          GAME STATE TRANSITIONS
          ============================================================ */
+      let continued = false;
       function resetWorld() {
+        window.SiiContinue?.reset();
+        continued = false;
         const d = getDifficulty();
         highScore = highScores[difficultyId];
         previousBest = highScore;
@@ -2207,6 +2223,17 @@
         }
 
         Sound.playGameOver();
+        if (!continued) window.SiiContinue?.offer('star-dodger-life',
+          document.getElementById('sii-continue'), gameOverScreen,
+          () => state === GAME_STATE.GAMEOVER && !continued, () => {
+            continued = true;
+            lives = 1;
+            player.invulnTimer = 3;
+            clearInputs();
+            state = GAME_STATE.PLAYING;
+            syncHud(true);
+            updateOverlayVisibility();
+          }, Sound.ctx);
         triggerShake(13, 0.5);
         triggerFlash('#ff4d6d', 0.38);
         spawnBurst(player.x, player.y, 44, '#2cf6ff', 70, 320, 2, 5.5, 0.35, 0.9);

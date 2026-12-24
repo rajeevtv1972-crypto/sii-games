@@ -137,7 +137,7 @@
     if (lvl.tip) tipPill.textContent = lvl.tip;
 
     // Hint button state (free after 2 fails on the same level, or via rewarded ad)
-    const freeHint = failsOnCurrentLevel >= 2;
+    const freeHint = failsOnCurrentLevel >= 2 || !CrazyGamesBridge.hasRewardedAdsAvailable();
     btnHint.classList.toggle('active', hintUnlocked);
     btnHintLabel.textContent = hintUnlocked ? 'Hint On' : (freeHint ? 'Hint' : 'Hint (AD)');
   }

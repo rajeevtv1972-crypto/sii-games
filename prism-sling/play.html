@@ -8,8 +8,19 @@
   <link rel="stylesheet" href="./styles.css" />
   <meta name="theme-color" content="#090c1a" />
   <link rel="canonical" href="https://sii-games.pages.dev/#prism-sling" />
+<style>
+#overOverlay,#gameOverScreen,#overlay-fail {overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#overOverlay {justify-content:safe center;gap:16px}
+#overOverlay>* {flex-shrink:0}
+#gameOverScreen>.card,#overlay-fail>.modal-card {margin-block:auto}
+#sii-continue {background:#173749;color:#b9fbff;border:1px solid #64dbe0;border-radius:16px;padding:12px 17px;font:700 15px/1.35 system-ui;cursor:pointer;min-height:46px;touch-action:manipulation}
+#sii-continue:hover,#sii-continue:focus-visible {background:#225569}
+</style>
 </head>
 <body>
+<script src="../continue.js"></script>
+<script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3756147512527882"></script>
+
   <div id="app">
     <canvas id="game-canvas" aria-label="Prism Sling game arena"></canvas>
 
@@ -186,7 +197,8 @@
             <span>+1 Bonus Shot</span>
             <span class="badge-ad">AD</span>
           </button>
-          <button id="btn-fail-retry" class="primary-btn">Try Again</button>
+          <button id="sii-continue" type="button" style="display:none">Watch ad to continue · +1 extra shot</button>
+        <button id="btn-fail-retry" class="primary-btn">Try Again</button>
           <button id="btn-fail-levels" class="secondary-btn">All Levels</button>
         </div>
       </div>

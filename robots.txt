@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sii-games.pages.dev/sitemap.xml

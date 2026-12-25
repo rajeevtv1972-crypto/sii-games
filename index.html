@@ -49,16 +49,51 @@ main { padding:66px 0 58px; }
 .hero p { margin:0; color:var(--muted); font-size:16px; line-height:1.55; }
 .count { padding:11px 17px; border-radius:30px; box-shadow:var(--inset); color:var(--muted); font-size:13px; font-weight:700; white-space:nowrap; }
 .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:27px; }
-.game-card {
+/* From Uiverse.io by kamehame-ha - https://uiverse.io/kamehame-ha/chilly-snake-91
+   MIT License, Copyright (c) kamehame-ha (kameHame HA)
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+*/
+.grid > .game-card {
   min-width:0; display:flex; flex-direction:column; padding:13px;
-  border-radius:27px; background:var(--surface); box-shadow:var(--lift);
-  transition:transform .18s ease, box-shadow .18s ease;
+  border-radius:10px; background:var(--sii-card-color,#3b82f6);
+  color:#101827; text-align:center; cursor:pointer; box-shadow:var(--lift);
+  transition:transform 400ms, filter 400ms, box-shadow 400ms;
 }
-.game-card:hover { transform:translateY(-4px); box-shadow:13px 13px 24px #b7c1d0,-8px -8px 20px #fff; }
-.game-card:active { transform:translateY(0); box-shadow:var(--inset); }
+.grid > .sii-card-red { --sii-card-color:#f43f5e; }
+.grid > .sii-card-blue { --sii-card-color:#3b82f6; }
+.grid > .sii-card-green { --sii-card-color:#22c55e; }
+/* Hover only on pointer devices; the full links stay tappable on phones. */
+@media (min-width:621px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .grid > .game-card:hover {
+    position:relative; z-index:2; transform:scale(1.1,1.1);
+    box-shadow:13px 13px 24px #b7c1d0,-8px -8px 20px #fff;
+  }
+  .grid:has(> .game-card:hover) > .game-card:not(:hover):not(:focus-visible) {
+    filter:blur(10px); transform:scale(0.9,0.9);
+  }
+}
+.grid > .game-card:active { box-shadow:var(--inset); }
+.grid > .game-card:focus-visible { position:relative; z-index:3; filter:none; }
 .cover {
   aspect-ratio:16/10; position:relative; overflow:hidden; isolation:isolate;
-  border-radius:18px; box-shadow:inset 3px 3px 12px #0007, 0 0 0 2px #d5dce6;
+  border-radius:8px; box-shadow:inset 3px 3px 12px #0007, 0 0 0 1px #0003;
 }
 .cover>* { position:absolute; }
 .prism{background:radial-gradient(ellipse at 63% 38%,#253b73,transparent 64%),linear-gradient(130deg,#0c162e,#19112e)}.prism:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#86c7ff11 1px,transparent 1px),linear-gradient(90deg,#86c7ff11 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(#000,transparent)}.orbit{width:42%;height:69%;left:37%;top:10%;border:2px solid #88aeff65;border-radius:50%;transform:rotate(-34deg);box-shadow:0 0 27px #ab70ff40,inset 0 0 24px #ab70ff22}.orbit:after{content:"";position:absolute;inset:17%;border-radius:50%;border:1px solid #b187ff88;background:radial-gradient(circle,#161135,#9e53ff38,transparent 75%)}.gem{width:10%;aspect-ratio:1;clip-path:polygon(50% 0,100% 40%,80% 100%,20% 100%,0 40%);background:conic-gradient(from 40deg,#dfffff,#52e7f7,#477af4,#caeaff,#43d4ff,#dfffff);filter:drop-shadow(0 0 12px #28f5ff);transform:rotate(19deg)}.g1{left:65%;top:21%}.g2{left:77%;top:45%;width:7%;transform:rotate(-12deg)}.g3{left:51%;top:54%;width:8%}.orb{width:6%;aspect-ratio:1;left:23%;top:58%;background:#ebffff;border-radius:50%;box-shadow:0 0 14px 5px #7afffa,0 0 40px 8px #2ee3fe}.trail{width:34%;height:32%;left:22%;top:30%;border-top:3px dashed #58eaffb0;border-radius:50%;transform:rotate(-24deg)}.solar{background:radial-gradient(ellipse at 67% 44%,#65413755,transparent 65%),linear-gradient(130deg,#141926,#232036)}.solar:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 26%,#e1b66d 1px,transparent 2px),radial-gradient(circle at 65% 73%,#e9d6b4 1px,transparent 2px);background-size:91px 91px,137px 113px;opacity:.22}.sun{width:48%;aspect-ratio:1;left:43%;top:-1%;border-radius:50%;border:1px solid #e0b36a77;box-shadow:0 0 30px #f0a94f30,inset 0 0 60px #ce784c18;background:radial-gradient(circle,#1b2530 17%,#aa683a35 18%,#191c2b 40%,#f2b76b28 41%,transparent 62%)}.ship{width:11%;aspect-ratio:1;left:39%;top:49%;background:linear-gradient(125deg,#fff7d6,#d39446);clip-path:polygon(50% 0,100% 90%,50% 65%,0 90%);transform:rotate(43deg);filter:drop-shadow(0 0 15px #ffc659)}.beam{height:3px;width:47%;left:10%;top:68%;transform:rotate(-33deg);background:linear-gradient(90deg,transparent,#ff8b5b80,#ffd5a0);box-shadow:0 0 22px #f68857}.hazard{width:7%;aspect-ratio:1;border:2px solid #f06a5c;background:#f06a5c33;transform:rotate(45deg);box-shadow:0 0 13px #f06a5c55}.h1{left:66%;top:18%;width:8%}.h2{left:83%;top:48%;width:6%}.h3{left:57%;top:62%;width:5%}.cover-label{bottom:0;left:0;right:0;padding:48px 26px 22px;background:linear-gradient(transparent,#060915d9);font-size:clamp(24px,4.3vw,42px);font-weight:950;letter-spacing:-.06em;line-height:1;text-shadow:0 2px 10px #000}.prism .cover-label{color:#caffff}.solar .cover-label{color:#ffd898}
@@ -74,9 +109,9 @@ main { padding:66px 0 58px; }
 .cover-label { font-size:clamp(23px,2.65vw,32px); padding:40px 18px 16px; }
 .card-body { padding:19px 8px 9px; display:flex; flex-direction:column; align-items:stretch; gap:19px; flex:1; }
 .card-body>div { flex:1; }
-.category { margin:0 0 7px; color:var(--muted); font-size:12px; font-weight:650; }
+.category { margin:0 0 7px; color:inherit; font-size:12px; font-weight:650; }
 .card-body h2 { margin:0 0 8px; font-size:23px; letter-spacing:-.04em; line-height:1.2; }
-.card-body p:not(.category) { font-size:14px; line-height:1.55; margin:0; color:var(--muted); }
+.card-body p:not(.category) { font-size:14px; line-height:1.55; margin:0; color:inherit; }
 /* From Uiverse.io by Ashon-G - https://uiverse.io/Ashon-G/rotten-frog-52
    MIT License, Copyright (c) Ashon-G (Vashon Gonzales)
 
@@ -190,7 +225,7 @@ noscript a { text-decoration:underline; color:var(--accent); }
   .hero p { font-size:14px; }
   .count { padding:9px 12px; font-size:12px; margin-top:4px; }
   .grid { grid-template-columns:1fr; gap:23px; }
-  .game-card { padding:12px; border-radius:24px; }
+  .grid > .game-card { padding:12px; border-radius:10px; }
   .card-body { padding:17px 7px 7px; gap:14px; }
   .cover-label { font-size:clamp(26px,7.5vw,36px); }
 }
@@ -216,19 +251,19 @@ noscript a { text-decoration:underline; color:var(--accent); }
 <main>
 <div class="hero"><div><h1>Pick your next game.</h1><p>Play instantly, right in your browser.</p></div><span class="count">4 games</span></div>
 <div class="grid">
-<a class="game-card" href="#prism-sling" id="card-prism-sling" aria-label="Play Prism Sling">
+<a class="game-card sii-card-blue" href="#prism-sling" id="card-prism-sling" aria-label="Play Prism Sling">
 <div class="cover prism" aria-hidden="true"><span class="orbit"></span><span class="trail"></span><span class="orb"></span><span class="gem g1"></span><span class="gem g2"></span><span class="gem g3"></span><span class="cover-label">PRISM SLING</span></div>
 <div class="card-body"><div><p class="category">Physics puzzle · 24 levels</p><h2>Prism Sling</h2><p>Launch glowing orbs and shatter every prism.</p></div><span class="sii-neo-play"><span>Play Now</span></span></div>
 </a>
-<a class="game-card" href="#solar-drift" id="card-solar-drift" aria-label="Play Solar Drift">
+<a class="game-card sii-card-green" href="#solar-drift" id="card-solar-drift" aria-label="Play Solar Drift">
 <div class="cover solar" aria-hidden="true"><span class="sun"></span><span class="beam"></span><span class="ship"></span><span class="hazard h1"></span><span class="hazard h2"></span><span class="hazard h3"></span><span class="cover-label">SOLAR DRIFT</span></div>
 <div class="card-body"><div><p class="category">Arcade · Reflex</p><h2>Solar Drift</h2><p>Steer, dodge and dash through hazards to chase a high score.</p></div><span class="sii-neo-play"><span>Play Now</span></span></div>
 </a>
-<a class="game-card" href="#star-dodger" id="card-star-dodger" aria-label="Play Star Dodger">
+<a class="game-card sii-card-red" href="#star-dodger" id="card-star-dodger" aria-label="Play Star Dodger">
 <div class="cover dodger" aria-hidden="true"><span class="dodger-rock dr1"></span><span class="dodger-rock dr2"></span><span class="dodger-rock dr3"></span><span class="dodger-shot"></span><span class="dodger-star"></span><span class="dodger-ship"></span><span class="cover-label">STAR DODGER</span></div>
 <div class="card-body"><div><p class="category">Arcade · Space shooter</p><h2>Star Dodger</h2><p>Dodge or blast asteroids, chain combos and collect power-ups.</p></div><span class="sii-neo-play"><span>Play Now</span></span></div>
 </a>
-<a class="game-card" href="#silent-blade" id="card-silent-blade" aria-label="Play Silent Blade">
+<a class="game-card sii-card-blue" href="#silent-blade" id="card-silent-blade" aria-label="Play Silent Blade">
 <div class="cover blade" aria-hidden="true"><span class="cover-label">SILENT BLADE</span></div>
 <div class="card-body"><div><p class="category">Stealth · 6 stages</p><h2>Silent Blade</h2><p>Sneak past guards, steal the key and escape the fortress.</p></div><span class="sii-neo-play"><span>Play Now</span></span></div>
 </a>

@@ -793,7 +793,7 @@
 
         <div class="legend-row" aria-label="Character colors">
           <span class="legend-chip"><span class="legend-dot" style="background:#4ef2d2;box-shadow:0 0 8px #4ef2d2;"></span>You (Cyan)</span>
-          <span class="legend-chip"><span class="legend-dot" style="background:#e05263;box-shadow:0 0 8px #e05263;"></span>Guard (Red)</span>
+          <span class="legend-chip"><span class="legend-dot" style="background:#6c7b96;box-shadow:0 0 8px #6c7b96;"></span>Guard (Slate)</span>
           <span class="legend-chip"><span class="legend-dot" style="background:#f7cd6d;box-shadow:0 0 8px #f7cd6d;"></span>Target (Gold)</span>
         </div>
 
@@ -977,19 +977,19 @@
 
       const GUARD_CFG = {
         radius: 14,
-        patrolSpeed: 72,
-        suspiciousSpeed: 96,
-        chaseSpeed: 146,
-        defaultVisionRange: TILE * 3.35,
-        defaultVisionFov: (56 * Math.PI) / 180,
-        shadowVisionFactor: 0.42,
-        bushDetectDist: TILE * 0.95,
-        bumpDetectDist: TILE * 0.72,
-        catchDist: TILE * 0.60,
-        suspicionRiseBase: 46, // Generous reaction window when spotted
-        suspicionDecay: 34,    // Recovers quickly once hidden
-        investigateTime: 2.8,
-        chaseMemoryTime: 3.0,
+        patrolSpeed: 78,
+        suspiciousSpeed: 104,
+        chaseSpeed: 158,
+        defaultVisionRange: TILE * 4.9,
+        defaultVisionFov: (68 * Math.PI) / 180,
+        shadowVisionFactor: 0.50,
+        bushDetectDist: TILE * 1.45,
+        bumpDetectDist: TILE * 0.92,
+        catchDist: TILE * 0.62,
+        suspicionRiseBase: 92, // per second at close range
+        suspicionDecay: 24,    // per second when hidden
+        investigateTime: 3.1,
+        chaseMemoryTime: 4.0,
         raySteps: 36
       };
 
@@ -1010,14 +1010,13 @@
         playerCloak: "#13555e",
         playerHood: "#1f787d",
         playerTrim: "#63f5dc",
-        guardArmor: "#662630",
-        guardHelm: "#c99878",
-        guardPlume: "#f04d60",
-        targetCloak: "#752263",
+        guardArmor: "#3f4b63",
+        guardHelm: "#6c7b96",
+        targetCloak: "#5c2142",
         targetGold: "#f7cd6d",
-        coneCalm: "rgba(255, 196, 145, 0.14)",
-        coneCalmEdge: "rgba(255, 180, 130, 0.34)",
-        coneSusp: "rgba(255, 190, 74, 0.24)",
+        coneCalm: "rgba(166, 212, 255, 0.16)",
+        coneCalmEdge: "rgba(182, 222, 255, 0.34)",
+        coneSusp: "rgba(255, 190, 74, 0.25)",
         coneSuspEdge: "rgba(255, 206, 108, 0.55)",
         coneChase: "rgba(255, 76, 96, 0.30)",
         coneChaseEdge: "rgba(255, 108, 126, 0.68)"
@@ -1210,30 +1209,30 @@
             // North courtyard patroller
             {
               waypoints: [[7, 3], [15, 3], [15, 1], [7, 1]],
-              visionRange: TILE * 3.1,
-              fovDeg: 54,
-              pause: 1.15
+              visionRange: TILE * 4.6,
+              fovDeg: 64,
+              pause: 1.0
             },
             // Lower central walkway guard
             {
               waypoints: [[4, 9], [16, 9], [16, 7], [14, 7], [14, 9]],
-              visionRange: TILE * 3.2,
-              fovDeg: 55,
-              pause: 1.05
+              visionRange: TILE * 4.7,
+              fovDeg: 66,
+              pause: 0.9
             },
             // East exit gallery guard
             {
               waypoints: [[22, 3], [22, 10], [19, 10], [19, 3]],
-              visionRange: TILE * 3.05,
-              fovDeg: 52,
-              pause: 1.2
+              visionRange: TILE * 4.5,
+              fovDeg: 62,
+              pause: 1.1
             }
           ],
           target: {
             waypoints: [[10, 13], [11, 13]],
-            visionRange: TILE * 2.85,
-            fovDeg: 50,
-            pause: 2.3,
+            visionRange: TILE * 4.1,
+            fovDeg: 58,
+            pause: 2.2,
             startFacing: -Math.PI / 2
           }
         },
@@ -1267,44 +1266,44 @@
             // North hall sweeper
             {
               waypoints: [[9, 3], [16, 3], [16, 1], [9, 1]],
-              visionRange: TILE * 3.25,
-              fovDeg: 55,
-              pause: 1.0
+              visionRange: TILE * 4.8,
+              fovDeg: 66,
+              pause: 0.9
             },
             // West wing sentinel
             {
               waypoints: [[7, 7], [7, 14], [4, 14], [4, 11], [7, 11]],
-              visionRange: TILE * 3.15,
-              fovDeg: 54,
-              pause: 0.95
+              visionRange: TILE * 4.6,
+              fovDeg: 65,
+              pause: 0.85
             },
             // East wing sentinel
             {
               waypoints: [[18, 7], [18, 14], [21, 14], [21, 11], [18, 11]],
-              visionRange: TILE * 3.15,
-              fovDeg: 54,
-              pause: 0.95
+              visionRange: TILE * 4.6,
+              fovDeg: 65,
+              pause: 0.85
             },
             // Inner atrium guard
             {
               waypoints: [[9, 9], [16, 9]],
-              visionRange: TILE * 3.3,
-              fovDeg: 56,
-              pause: 1.1
+              visionRange: TILE * 4.9,
+              fovDeg: 68,
+              pause: 1.0
             },
             // Exit guard
             {
               waypoints: [[19, 3], [24, 3], [24, 1], [19, 1]],
-              visionRange: TILE * 3.15,
-              fovDeg: 54,
-              pause: 1.1
+              visionRange: TILE * 4.6,
+              fovDeg: 62,
+              pause: 1.0
             }
           ],
           target: {
             waypoints: [[11, 14], [14, 14]],
-            visionRange: TILE * 2.95,
-            fovDeg: 52,
-            pause: 1.9,
+            visionRange: TILE * 4.3,
+            fovDeg: 60,
+            pause: 1.8,
             startFacing: Math.PI / 2
           }
         },
@@ -1340,58 +1339,58 @@
             // North rampart guard
             {
               waypoints: [[8, 3], [17, 3], [17, 1], [8, 1]],
-              visionRange: TILE * 3.35,
-              fovDeg: 56,
-              pause: 0.9
+              visionRange: TILE * 5.0,
+              fovDeg: 68,
+              pause: 0.75
             },
             // West outer gallery
             {
               waypoints: [[3, 5], [3, 12], [6, 12], [6, 5]],
-              visionRange: TILE * 3.25,
-              fovDeg: 54,
-              pause: 0.95
+              visionRange: TILE * 4.8,
+              fovDeg: 65,
+              pause: 0.85
             },
             // East outer gallery
             {
               waypoints: [[21, 5], [21, 12], [22, 12], [22, 5]],
-              visionRange: TILE * 3.25,
-              fovDeg: 54,
-              pause: 0.95
+              visionRange: TILE * 4.8,
+              fovDeg: 65,
+              pause: 0.85
             },
             // Sanctum north ring
             {
               waypoints: [[8, 8], [17, 8]],
-              visionRange: TILE * 3.35,
-              fovDeg: 56,
-              pause: 0.9
+              visionRange: TILE * 5.0,
+              fovDeg: 70,
+              pause: 0.8
             },
             // Sanctum south ring
             {
               waypoints: [[17, 15], [8, 15]],
-              visionRange: TILE * 3.35,
-              fovDeg: 56,
-              pause: 0.9
+              visionRange: TILE * 5.0,
+              fovDeg: 70,
+              pause: 0.8
             },
             // South garden prowler
             {
               waypoints: [[8, 17], [17, 17], [17, 18], [8, 18]],
-              visionRange: TILE * 3.25,
-              fovDeg: 55,
-              pause: 1.0
+              visionRange: TILE * 4.8,
+              fovDeg: 66,
+              pause: 0.9
             },
             // Exit citadel warden
             {
               waypoints: [[20, 3], [26, 3], [26, 1], [23, 1]],
-              visionRange: TILE * 3.3,
-              fovDeg: 55,
-              pause: 0.95
+              visionRange: TILE * 4.9,
+              fovDeg: 66,
+              pause: 0.85
             }
           ],
           target: {
             waypoints: [[11, 10], [14, 10], [14, 13], [11, 13]],
-            visionRange: TILE * 3.05,
-            fovDeg: 52,
-            pause: 1.6,
+            visionRange: TILE * 4.5,
+            fovDeg: 62,
+            pause: 1.5,
             startFacing: Math.PI
           }
         },
@@ -1427,50 +1426,50 @@
             // North hedge terrace
             {
               waypoints: [[9, 2], [17, 2], [17, 1], [9, 1]],
-              visionRange: TILE * 3.4,
-              fovDeg: 56,
-              pause: 0.9
+              visionRange: TILE * 4.9,
+              fovDeg: 67,
+              pause: 0.8
             },
             // West hedge lane
             {
               waypoints: [[4, 5], [4, 12], [5, 12], [5, 5]],
-              visionRange: TILE * 3.35,
-              fovDeg: 55,
-              pause: 0.95
+              visionRange: TILE * 4.8,
+              fovDeg: 65,
+              pause: 0.85
             },
             // East hedge lane
             {
               waypoints: [[20, 5], [20, 12], [21, 12], [21, 5]],
-              visionRange: TILE * 3.35,
-              fovDeg: 55,
-              pause: 0.95
+              visionRange: TILE * 4.8,
+              fovDeg: 65,
+              pause: 0.85
             },
             // Upper pavilion patrol
             {
               waypoints: [[7, 5], [18, 5]],
-              visionRange: TILE * 3.4,
-              fovDeg: 56,
-              pause: 0.85
+              visionRange: TILE * 4.9,
+              fovDeg: 67,
+              pause: 0.8
             },
             // Lower garden patrol
             {
               waypoints: [[9, 16], [17, 16], [17, 17], [9, 17]],
-              visionRange: TILE * 3.45,
-              fovDeg: 56,
-              pause: 0.95
+              visionRange: TILE * 5.0,
+              fovDeg: 68,
+              pause: 0.85
             },
             // East gate keeper
             {
               waypoints: [[22, 1], [22, 4], [26, 4], [26, 1]],
-              visionRange: TILE * 3.35,
-              fovDeg: 56,
-              pause: 1.0
+              visionRange: TILE * 4.8,
+              fovDeg: 66,
+              pause: 0.9
             }
           ],
           target: {
             waypoints: [[11, 7], [14, 7], [14, 11], [11, 11]],
-            visionRange: TILE * 3.1,
-            fovDeg: 54,
+            visionRange: TILE * 4.5,
+            fovDeg: 62,
             pause: 1.5,
             startFacing: Math.PI / 2
           }
@@ -1507,58 +1506,58 @@
             // North cloister guard
             {
               waypoints: [[8, 3], [21, 3], [21, 1], [8, 1]],
-              visionRange: TILE * 3.55,
-              fovDeg: 58,
-              pause: 0.85
+              visionRange: TILE * 5.0,
+              fovDeg: 68,
+              pause: 0.75
             },
             // West nave watcher
             {
               waypoints: [[4, 5], [6, 5], [6, 15], [4, 15]],
-              visionRange: TILE * 3.45,
-              fovDeg: 56,
-              pause: 0.9
+              visionRange: TILE * 4.9,
+              fovDeg: 66,
+              pause: 0.8
             },
             // East nave watcher
             {
               waypoints: [[23, 5], [25, 5], [25, 15], [23, 15]],
-              visionRange: TILE * 3.45,
-              fovDeg: 56,
-              pause: 0.9
+              visionRange: TILE * 4.9,
+              fovDeg: 66,
+              pause: 0.8
             },
             // Upper nave cross-patrol
             {
               waypoints: [[8, 9], [21, 9]],
-              visionRange: TILE * 3.6,
-              fovDeg: 58,
-              pause: 0.8
+              visionRange: TILE * 5.1,
+              fovDeg: 70,
+              pause: 0.75
             },
             // Lower nave cross-patrol
             {
               waypoints: [[21, 16], [8, 16]],
-              visionRange: TILE * 3.6,
-              fovDeg: 58,
-              pause: 0.8
+              visionRange: TILE * 5.1,
+              fovDeg: 70,
+              pause: 0.75
             },
             // South crypt prowler
             {
               waypoints: [[8, 18], [21, 18]],
-              visionRange: TILE * 3.5,
-              fovDeg: 56,
-              pause: 0.95
+              visionRange: TILE * 4.9,
+              fovDeg: 66,
+              pause: 0.85
             },
             // Exit belfry warden
             {
               waypoints: [[24, 1], [28, 1], [28, 3], [24, 3]],
-              visionRange: TILE * 3.5,
-              fovDeg: 56,
-              pause: 0.95
+              visionRange: TILE * 4.9,
+              fovDeg: 66,
+              pause: 0.85
             }
           ],
           target: {
             waypoints: [[13, 11], [16, 11], [16, 14], [13, 14]],
-            visionRange: TILE * 3.15,
-            fovDeg: 54,
-            pause: 1.5,
+            visionRange: TILE * 4.5,
+            fovDeg: 62,
+            pause: 1.4,
             startFacing: Math.PI
           }
         },
@@ -1596,65 +1595,65 @@
             // North bailey patrol
             {
               waypoints: [[8, 3], [21, 3], [21, 1], [8, 1]],
-              visionRange: TILE * 3.7,
-              fovDeg: 58,
-              pause: 0.8
+              visionRange: TILE * 5.2,
+              fovDeg: 70,
+              pause: 0.7
             },
             // West inner corridor
             {
               waypoints: [[8, 6], [8, 15], [10, 15], [10, 6]],
-              visionRange: TILE * 3.6,
-              fovDeg: 58,
-              pause: 0.85
+              visionRange: TILE * 5.0,
+              fovDeg: 68,
+              pause: 0.75
             },
             // East inner corridor
             {
               waypoints: [[19, 6], [19, 15], [21, 15], [21, 6]],
-              visionRange: TILE * 3.6,
-              fovDeg: 58,
-              pause: 0.85
+              visionRange: TILE * 5.0,
+              fovDeg: 68,
+              pause: 0.75
             },
             // Vault north watcher
             {
               waypoints: [[12, 8], [17, 8]],
-              visionRange: TILE * 3.55,
-              fovDeg: 58,
-              pause: 0.85
+              visionRange: TILE * 4.9,
+              fovDeg: 68,
+              pause: 0.8
             },
             // West barracks guard
             {
               waypoints: [[3, 5], [3, 12], [4, 12], [4, 5]],
-              visionRange: TILE * 3.5,
-              fovDeg: 56,
-              pause: 0.9
+              visionRange: TILE * 4.9,
+              fovDeg: 66,
+              pause: 0.8
             },
             // East barracks guard
             {
               waypoints: [[25, 5], [25, 12], [26, 12], [26, 5]],
-              visionRange: TILE * 3.5,
-              fovDeg: 56,
-              pause: 0.9
+              visionRange: TILE * 4.9,
+              fovDeg: 66,
+              pause: 0.8
             },
             // South vault sweep
             {
               waypoints: [[8, 19], [21, 19]],
-              visionRange: TILE * 3.7,
-              fovDeg: 58,
-              pause: 0.85
+              visionRange: TILE * 5.2,
+              fovDeg: 70,
+              pause: 0.75
             },
             // Exit gate warden
             {
               waypoints: [[24, 1], [28, 1], [28, 3], [24, 3]],
-              visionRange: TILE * 3.6,
-              fovDeg: 58,
-              pause: 0.9
+              visionRange: TILE * 5.0,
+              fovDeg: 68,
+              pause: 0.8
             }
           ],
           target: {
             waypoints: [[13, 9], [16, 9], [16, 13], [13, 13]],
-            visionRange: TILE * 3.25,
-            fovDeg: 55,
-            pause: 1.4,
+            visionRange: TILE * 4.6,
+            fovDeg: 64,
+            pause: 1.35,
             startFacing: Math.PI / 2
           }
         }
@@ -2634,7 +2633,7 @@
         } else if (player.inShadow) {
           maxRange = g.visionRange * GUARD_CFG.shadowVisionFactor;
         } else if (player.sneaking) {
-          maxRange = g.visionRange * 0.78;
+          maxRange = g.visionRange * 0.88;
         }
 
         // Immediate bump sense when standing right beside/behind guard (non-bush)
@@ -2690,9 +2689,9 @@
         if (vis.sees) {
           const proximity = clamp(1.25 - vis.dist / Math.max(1, vis.maxRange), 0.35, 1.85);
           let fillRate = GUARD_CFG.suspicionRiseBase * proximity;
-          if (player.inShadow) fillRate *= 0.45;
-          if (player.sneaking) fillRate *= 0.78;
-          if (g.alert === ALERT.CHASING) fillRate *= 1.5;
+          if (player.inShadow) fillRate *= 0.58;
+          if (player.sneaking) fillRate *= 0.85;
+          if (g.alert === ALERT.CHASING) fillRate *= 1.6;
 
           g.suspicion = Math.min(100, g.suspicion + fillRate * dt);
           g.investigatePos = { x: player.x, y: player.y };
@@ -2700,7 +2699,7 @@
 
           if (g.suspicion >= 100) {
             triggerChase(g);
-          } else if (g.suspicion >= 42 && g.alert === ALERT.CALM) {
+          } else if (g.suspicion >= 34 && g.alert === ALERT.CALM) {
             g.alert = ALERT.SUSPICIOUS;
             g.investigateTimer = GUARD_CFG.investigateTime;
             g.lookOriginFacing = g.targetFacing;
@@ -3536,12 +3535,12 @@
           ctx.ellipse(0, 3, 18, 12, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = e.isTarget ? "#562049" : "#442026";
+          ctx.fillStyle = e.isTarget ? "#4a243b" : "#283244";
           ctx.beginPath();
           ctx.ellipse(-2, 0, 14, 9.5, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = e.isTarget ? "#c99f47" : "#8f6a54";
+          ctx.fillStyle = e.isTarget ? "#b89652" : "#556178";
           ctx.beginPath();
           ctx.arc(7, 0, 6.5, 0, Math.PI * 2);
           ctx.fill();
@@ -3593,89 +3592,46 @@
 
         // Weapon / lantern indicator pointing forward
         if (e.isTarget) {
-          // Royal golden scepter
           ctx.strokeStyle = "#f7cd6d";
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.moveTo(4, 10);
-          ctx.lineTo(19, 10);
+          ctx.moveTo(4, 9);
+          ctx.lineTo(18, 9);
           ctx.stroke();
-          ctx.fillStyle = "#fff1b8";
-          ctx.beginPath();
-          ctx.arc(21, 10, 3.2, 0, Math.PI * 2);
-          ctx.fill();
         } else {
-          // Guard spear with warm amber lantern glow at tip
-          ctx.strokeStyle = "#a8826a";
-          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = "#95abc9";
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.moveTo(-2, 11);
-          ctx.lineTo(22, 11);
+          ctx.moveTo(0, 10);
+          ctx.lineTo(22, 10);
           ctx.stroke();
-          // Warm torch/lantern halo on guard so enemies stand out against cool blue floor
-          const lg = ctx.createRadialGradient(22, 11, 1, 22, 11, 15);
-          lg.addColorStop(0, "rgba(255, 165, 92, 0.55)");
-          lg.addColorStop(1, "rgba(255, 120, 60, 0)");
-          ctx.fillStyle = lg;
+          // Spear tip
+          ctx.fillStyle = "#d9ecff";
           ctx.beginPath();
-          ctx.arc(22, 11, 15, 0, Math.PI * 2);
-          ctx.fill();
-          // Steel spear tip
-          ctx.fillStyle = "#ffd9bd";
-          ctx.beginPath();
-          ctx.moveTo(27, 11);
-          ctx.lineTo(20, 7.5);
-          ctx.lineTo(20, 14.5);
+          ctx.moveTo(26, 10);
+          ctx.lineTo(20, 7);
+          ctx.lineTo(20, 13);
           ctx.closePath();
           ctx.fill();
         }
 
-        // Broad armored shoulders / royal mantle
+        // Shoulders / Cloak
         ctx.fillStyle = e.isTarget ? COLOR.targetCloak : COLOR.guardArmor;
         ctx.beginPath();
-        ctx.ellipse(-1 + bob * 0.2, 0, 10.5, 14.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(-1 + bob * 0.2, 0, 10, 13.5, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = e.isTarget ? COLOR.targetGold : "#df5f6e";
-        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = e.isTarget ? COLOR.targetGold : "rgba(175, 200, 235, 0.45)";
+        ctx.lineWidth = 1.6;
         ctx.stroke();
-
-        // Shoulder pauldrons for strong silhouette contrast against player
-        if (!e.isTarget) {
-          ctx.fillStyle = "#8a3640";
-          ctx.beginPath();
-          ctx.arc(-1, -11, 4.8, 0, Math.PI * 2);
-          ctx.arc(-1, 11, 4.8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "#e08e73";
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-        }
 
         // Head / Helmet
-        ctx.fillStyle = e.isTarget ? "#f0c259" : COLOR.guardHelm;
+        ctx.fillStyle = e.isTarget ? "#d8a84a" : COLOR.guardHelm;
         ctx.beginPath();
-        ctx.arc(2, 0, 7.8, 0, Math.PI * 2);
+        ctx.arc(2, 0, 7.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = e.isTarget ? "#fff1b8" : "#3a221c";
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-
-        if (e.isTarget) {
-          // Crown spikes
-          ctx.fillStyle = "#fff1b8";
-          ctx.beginPath();
-          ctx.arc(2, 0, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Bold crimson helm plume/crest running front-to-back
-          ctx.fillStyle = COLOR.guardPlume;
-          ctx.beginPath();
-          ctx.ellipse(-1.5, 0, 6.2, 2.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
 
         // Visor slit facing forward
-        ctx.fillStyle = "#180d12";
+        ctx.fillStyle = "#0e1524";
         ctx.fillRect(6.5, -3.5, 2.8, 7);
 
         ctx.restore();

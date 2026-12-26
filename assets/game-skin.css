@@ -1,0 +1,59 @@
+/* Shared live arcade menu skin. No changes to game rules, canvas timing, HUD layout or ads. */
+.sii-game-theme { --sii-menu-accent:#7aeaff; --sii-menu-tone:#17233b; --sii-menu-edge:#526b8d; }
+.sii-solar { --sii-menu-accent:#ffe09a; --sii-menu-tone:#2c2530; --sii-menu-edge:#8a7155; }
+.sii-dodger { --sii-menu-accent:#97fff3; --sii-menu-tone:#20233e; --sii-menu-edge:#6877a5; }
+.sii-blade { --sii-menu-accent:#9ef0dc; --sii-menu-tone:#243344; --sii-menu-edge:#658f8d; }
+.sii-game-theme .overlay:not(.hidden) .card,
+.sii-game-theme .overlay:not(.hidden) .modal-card,
+.sii-game-theme .title-stack {
+  border:1px solid var(--sii-menu-edge);
+  border-radius:22px;
+  background:linear-gradient(145deg,var(--sii-menu-tone),#101727);
+  box-shadow:0 16px 42px #05080eaa,inset 0 1px 0 #ffffff24,inset 0 -3px 0 #05080e66;
+}
+.sii-game-theme .title-stack{padding:clamp(20px,5vw,42px);max-width:100%}
+.sii-game-theme .overlay:not(.hidden) .primary-btn,
+.sii-game-theme .overlay:not(.hidden) .btn-primary,
+.sii-game-theme .overlay:not(.hidden) .btn.primary {
+  background:var(--sii-menu-accent);
+  color:#111928;
+  border:1px solid #ffffff65;
+  min-height:44px;
+  box-shadow:0 4px 0 color-mix(in srgb,var(--sii-menu-accent) 46%,#141b30),0 7px 18px #05091266;
+  font-weight:850;
+  text-shadow:none;
+}
+.sii-game-theme .overlay:not(.hidden) .primary-btn:active,
+.sii-game-theme .overlay:not(.hidden) .btn-primary:active,
+.sii-game-theme .overlay:not(.hidden) .btn.primary:active{
+ transform:translateY(2px) scale(.98);box-shadow:0 2px 0 color-mix(in srgb,var(--sii-menu-accent) 46%,#141b30)
+}
+.sii-game-theme .overlay button:focus-visible,.sii-game-theme .overlay a:focus-visible{
+ outline:3px solid var(--sii-menu-accent);outline-offset:4px
+}
+.sii-game-theme .sii-game-privacy{min-height:44px;color:#d5e3f3;text-decoration:underline;text-underline-offset:3px}
+.sii-solar #titleOverlay .title-wrap{max-width:min(100%,560px);padding:18px 20px;border-radius:22px;border:1px solid var(--sii-menu-edge);background:linear-gradient(145deg,#322b35e6,#101727ee);box-shadow:0 14px 34px #06080c88}
+.sii-solar #titleOverlay h1.title{font-weight:850;letter-spacing:.08em;text-indent:0;font-size:clamp(32px,8.5vw,64px)}
+.sii-solar #titleOverlay .eyebrow{letter-spacing:.2em}
+.sii-dodger .overlay .title,.sii-blade .overlay h1.title{letter-spacing:.015em}
+.sii-dodger .overlay .card,.sii-blade .overlay .card{max-height:calc(100% - 12px);overflow-y:auto;overscroll-behavior:contain}
+.sii-blade .level-pill.selected,.sii-dodger .diff-btn.active{box-shadow:inset 0 0 0 1px var(--sii-menu-accent),0 3px 10px #0003}
+@media(max-width:480px){
+ .sii-game-theme .title-stack{padding:22px 14px;gap:11px}
+ .sii-game-theme .overlay .card{padding:clamp(12px,4vw,20px)}
+ .sii-game-theme .sii-game-privacy{min-height:35px}
+}
+@media(max-height:460px) and (orientation:landscape){
+ .sii-game-theme .title-stack{padding:12px 18px;gap:7px}
+ .sii-game-theme .title-stack .game-title{font-size:38px}
+ .sii-solar #titleOverlay .title-wrap{padding:7px 12px}
+ .sii-solar #titleOverlay{gap:9px;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .sii-game-theme .overlay,.sii-game-theme .overlay .card,.sii-game-theme .overlay .modal-card,
+ .sii-game-theme .overlay button{animation:none!important;transition:none!important}
+ .sii-game-theme .overlay button:active{transform:none}
+}
+/* Star Dodger toggles the title-only mute control's hidden class when gameplay starts.
+   Remove it from hit testing so the gameplay Pause button remains reachable. */
+.sii-dodger .corner-mute.hidden{display:none!important}

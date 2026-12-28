@@ -61,7 +61,7 @@ def main():
             expect(frame.locator("#shots")).to_have_text("24")
             assert frame.locator("html").evaluate("(e)=>e.scrollWidth<=innerWidth")
             back("rack-room");print("PASS",width,"rack-room",flush=True)
-            launch("asphalt-trials");press("#primary");hold(["[data-action=left]","[data-action=throttle]"],"ArrowUp",800)
+            launch("asphalt-trials");press("#primary");expect(frame.locator("#overlay")).not_to_be_visible();hold(["[data-action=left]","[data-action=throttle]"],"ArrowUp",800)
             assert int(frame.locator("#speed").inner_text())>0
             press("#pause");expect(frame.locator("#primary")).to_contain_text("Resume")
             elapsed=frame.locator("#elapsed").inner_text();page.wait_for_timeout(300);assert frame.locator("#elapsed").inner_text()==elapsed
@@ -69,7 +69,7 @@ def main():
             expect(frame.locator("#lap")).to_have_text("1 / 2")
             assert frame.locator("html").evaluate("(e)=>e.scrollWidth<=innerWidth")
             back("asphalt-trials");print("PASS",width,"asphalt-trials",flush=True)
-            launch("lunar-descent");press("#primary")
+            launch("lunar-descent");press("#primary");expect(frame.locator("#overlay")).not_to_be_visible()
             initial=int(frame.locator("#fuel").inner_text().split()[0])
             hold(["#thrust"],"ArrowUp",1100)
             assert int(frame.locator("#fuel").inner_text().split()[0])<initial

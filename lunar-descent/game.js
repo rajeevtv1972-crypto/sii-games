@@ -298,5 +298,5 @@ controls.forEach(btn=>{
 window.addEventListener('blur',()=>{if(mode==='playing')pause();else clearInput()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='playing')pause();else clearInput()}});
 new ResizeObserver(fit).observe(stage);window.addEventListener('resize',fit);
-fit();menu();requestAnimationFrame(tick);
+fit();primary.disabled=false;menu();requestAnimationFrame(tick);
 })();

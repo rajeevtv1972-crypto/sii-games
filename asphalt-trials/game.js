@@ -177,5 +177,5 @@ function frame(t){
  }
  draw(state==='play'?clamp(acc/STEP,0,1):1,dt);requestAnimationFrame(frame);
 }
-updateHud();show('menu');requestAnimationFrame(frame);
+updateHud();primary.disabled=false;show('menu');requestAnimationFrame(frame);
 })();

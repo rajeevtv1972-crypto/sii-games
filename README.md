@@ -1,6 +1,6 @@
 # SII Games
 
-A free browser arcade with four uploaded games: Prism Sling (24 physics puzzle levels), Solar Drift (reflex arcade), Star Dodger (space shooter), and Silent Blade (stealth). The homepage launches each inside a same-window player with a return-to-games control. Each game retains its own local progress or best score.
+A free browser arcade with seven games. Arcade collection: Prism Sling (24 physics puzzle levels), Solar Drift (reflex arcade), Star Dodger (space shooter), and Silent Blade (stealth). The homepage launches each inside a same-window player with a return-to-games control. Individual games may retain local progress or best scores. Physics collection: Rack Room (pool), Asphalt Trials (driving time trial), and Lunar Descent (landing simulator).
 
 - Homepage: `index.html`
 - Prism Sling standalone (SDK disabled): `prism-sling/play.html`
@@ -8,6 +8,10 @@ A free browser arcade with four uploaded games: Prism Sling (24 physics puzzle l
 - Solar Drift: `solar-drift/index.html`
 - Star Dodger: `Star Dodger/index.html`
 - Silent Blade: `Silent Blade/index.html`
+
+- Rack Room: `rack-room/index.html`
+- Asphalt Trials: `asphalt-trials/index.html`
+- Lunar Descent: `lunar-descent/index.html`
 
 ## Local development
 
@@ -29,3 +33,7 @@ Open http://localhost:8000.
 ```sh
 node prism-sling/tests/verify-levels.js
 ```
+
+## Verify the physics collection
+
+Run `node --test rack-room/physics.test.cjs asphalt-trials/physics.test.cjs lunar-descent/tests/physics.test.cjs` for deterministic simulations. Run `python tests/physics-arcade-smoke.py` with Playwright and a local server (optional `SII_URL` and `CHROMIUM_PATH`).

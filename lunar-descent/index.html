@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10161d">
+<meta name="description" content="Pilot a lunar lander across three precision landing missions using simulated gravity, momentum and limited fuel.">
+<title>Lunar Descent | SII Games</title>
+<link rel="canonical" href="https://sii-games.pages.dev/lunar-descent/">
+<link rel="icon" type="image/svg+xml" href="/assets/sii-logo.svg">
+<link rel="stylesheet" href="./style.css">
+</head><body>
+<main class="flight-deck">
+<header class="header">
+<div class="identity"><span class="eyebrow">SII / FLIGHT OPERATIONS</span><h1>Lunar Descent</h1></div>
+<div class="utility"><a id="games-link" href="/">Games</a><button class="neutral" id="restart" type="button" disabled>Restart</button><button class="neutral" id="pause" type="button" disabled>Pause</button></div>
+</header>
+<section class="telemetry" aria-label="Flight instruments">
+<div class="gauge fuel-gauge"><span class="label">Propellant</span><strong id="fuel">220 kg</strong><span class="bar"><i id="fuel-bar"></i></span></div>
+<div class="gauge"><span class="label">Altitude <small>AGL</small></span><strong id="alt" >86 m</strong><small>Above terrain</small></div>
+<div class="gauge"><span class="label">Vertical</span><strong id="vertical">−4.0 m/s</strong><small>Limit · 6 m/s</small></div>
+<div class="gauge"><span class="label">Drift</span><strong id="drift">0.0 m/s</strong><small>Limit · 4 m/s</small></div>
+<div class="gauge"><span class="label">Attitude</span><strong id="angle">0°</strong><small>Limit · ±12°</small></div>
+</section>
+<section class="stage" id="stage">
+<canvas id="flight" tabindex="0" aria-label="Lunar flight view. Hold left and right to tilt, up or Space to fire the engine. Land inside the landing zone."></canvas>
+<div class="hud" aria-hidden="true"><span id="mission-tag">01 / FAMILIARISATION</span><span id="clock">T+00:00</span></div>
+<div class="hud-bottom"><span id="guidance">Landing zone · marked in amber</span><span id="offset"></span></div>
+<div class="overlay" id="overlay">
+<section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-text">
+<div class="dialog-kicker" id="dialog-kicker"><i></i> FLIGHT SIMULATION</div>
+<h2 id="dialog-title">Prepare for descent.</h2>
+<p id="dialog-text">Touch down gently on the designated landing pad. Gravity acts continuously, so use the main engine to control your speed. Angle the craft to correct drift.</p>
+<label for="mission-select" id="mission-label">Select landing site</label>
+<select id="mission-select"><option value="0">01 · Mare Tranquillitatis</option><option value="1">02 · Hadley Rille</option><option value="2">03 · Shackleton Basin</option></select>
+<p class="mission-note" id="mission-note">A broad, level landing strip. Learn to manage the final descent.</p>
+<div class="checklist" id="checklist"><span>↓ ≤ 6 m/s</span><span>↔ ≤ 4 m/s</span><span>∠ ≤ 12°</span></div>
+<div class="actions"><button class="primary" id="primary" type="button">Begin descent <span aria-hidden="true">↗</span></button><button class="neutral" id="secondary" type="button" hidden>Choose mission</button></div>
+</section>
+</div>
+</section>
+<section class="control-panel" aria-label="Flight controls">
+<button class="control" id="left" data-act="left" type="button" aria-label="Tilt left"><span aria-hidden="true">↶</span><b>Tilt left</b><kbd>← / A</kbd></button>
+<button class="control main-engine" id="thrust" data-act="thrust" type="button" aria-label="Fire main engine"><span aria-hidden="true">▲</span><b>Main engine</b><kbd>↑ / W / Space</kbd></button>
+<button class="control" id="right" data-act="right" type="button" aria-label="Tilt right"><span aria-hidden="true">↷</span><b>Tilt right</b><kbd>→ / D</kbd></button>
+</section>
+<footer class="footer"><span>Moon gravity 1.62 m/s² · RCS-assisted attitude hold</span><span>Hold controls · P to pause · <a href="/privacy" target="_blank" rel="noopener">Privacy</a></span></footer>
+</main>
+<script src="./physics.js"></script><script src="./game.js"></script></body></html>

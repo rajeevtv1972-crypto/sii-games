@@ -389,3 +389,11 @@ main{padding:40px 0 48px}
  .grid>.game-card:hover{transform:scale(1.1,1.1)}
  .grid:has(>.game-card:hover)>.game-card:not(:hover):not(:focus-visible){filter:blur(10px);transform:scale(.9,.9)}
 }
+
+/* Original physics collection covers are actual in-game renders. */
+.sii-sim-cover{background:#11151a}
+.sii-sim-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.sii-sim-cover .sim-badge{top:12px;left:12px;border:1px solid #ffffff55;border-radius:6px;padding:6px 8px;background:#111821dc;color:#e7eeee;font-size:10px;font-weight:850;letter-spacing:.10em}
+.sii-sim-cover .cover-label{color:#f6f3e9;text-shadow:0 2px 12px #03060a}
+/* Reduced-motion users keep the yellow button, not a frozen glare covering its label. */
+@media(prefers-reduced-motion:reduce){.sii-neo-play::before,.sii-neo-play>span::before{display:none}}

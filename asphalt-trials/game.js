@@ -9,11 +9,13 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let car=P.create(),state='menu',inputKeys=new Set(),touches=new Map(),acc=0,last=0,prev={...car},lastHud=0,lastGate=car.gate,lastLap=car.lap;
 let tireMarks=[],particles=[],lastMark=0,markPoint=null,camX=car.x,camY=car.y;
 const BEST_KEY='sii_asphalt_trials_best_v1';let best=Infinity;
-function bestKey(){return BEST_KEY+(P.map.id==='forest'?'':'_'+P.map.id);}
+function bestKey(){return BEST_KEY+(P.map.id==='forest'?'':'_'+P.map.id)+(P.LAP_COUNT===A.DEFAULT_LAPS?'':'_laps_'+P.LAP_COUNT);}
 function readBest(){best=Infinity;try{const n=Number(localStorage.getItem(bestKey()));if(n>0&&Number.isFinite(n))best=n;}catch{}}
 readBest();
 const fmt=t=>{const cs=Math.floor(t*100+1e-7);return String(Math.floor(cs/6000)).padStart(2,'0')+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+'.'+String(cs%100).padStart(2,'0');};
-const medal=t=>t<=P.map.medals[0]?'GOLD':t<=P.map.medals[1]?'SILVER':t<=P.map.medals[2]?'BRONZE':'FINISHER';
+const medalTargets=()=>P.map.medals.map(t=>Math.round(t*P.LAP_COUNT/A.DEFAULT_LAPS));
+const medal=t=>{const [gold,silver,bronze]=medalTargets();return t<=gold?'GOLD':t<=silver?'SILVER':t<=bronze?'BRONZE':'FINISHER';};
+const lapLabel=()=>P.LAP_COUNT+' '+(P.LAP_COUNT===1?'lap':'laps');
 const keyActions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'throttle',KeyW:'throttle',ArrowDown:'brake',KeyS:'brake',Space:'handbrake'};
 const actionButtons=[...controls.querySelectorAll('[data-action]')];
 function resetInputs(){inputKeys.clear();touches.clear();actionButtons.forEach(b=>b.classList.remove('active'));}
@@ -34,17 +36,17 @@ function updateHud(){
  $('ready-banner').hidden=state!=='play'||car.started;
  $('elapsed').classList.toggle('armed',state==='play'&&!car.started);
 }
-function show(next){
+function show(next,focus=true){
  state=next;resetInputs();acc=0;last=0;controls.inert=next!=='play';track.inert=next!=='play';pause.disabled=next!=='play';overlay.hidden=next==='play';
  updateHud();
  if(next==='play'){track.focus({preventScroll:true});return;}
  $('warning').hidden=true;const intro=next==='menu',finished=next==='finish';
- $('eyebrow').textContent=intro?P.map.name.toUpperCase()+' · DRY ASPHALT':finished?'OFFICIAL RESULT · 2 LAPS':'RACE SUSPENDED';
+ $('eyebrow').textContent=intro?P.map.name.toUpperCase()+' · DRY ASPHALT':finished?'OFFICIAL RESULT · '+lapLabel().toUpperCase():'RACE SUSPENDED';
  $('menu-title').textContent=intro?'Time trial.':finished?medal(car.time)+' · '+fmt(car.time):'Race paused.';
- $('menu-copy').textContent=intro?'Two laps. Eight checkpoints per lap. Gas or brake starts the clock.':finished?'Lap 1: '+fmt(car.laps[0])+'  ·  Lap 2: '+fmt(car.laps[1])+'  ·  Best: '+fmt(best):(car.started?'Elapsed '+fmt(car.time)+'. Continue from the same position or start a new attempt.':'Timer is still armed. Press gas or brake after resuming.');
+ $('menu-copy').textContent=intro?lapLabel()+'. Eight checkpoints per lap. Gas or brake starts the clock.':finished?car.laps.map((t,i)=>'Lap '+(i+1)+': '+fmt(t)).join('  ·  ')+'  ·  Best: '+fmt(best):(car.started?'Elapsed '+fmt(car.time)+'. Continue from the same position or start a new attempt.':'Timer is still armed. Press gas or brake after resuming.');
  primary.innerHTML=(intro?'Start race':finished?'Race again':'Resume race')+' <span aria-hidden="true">↗</span>';
  restart.hidden=next!=='paused';$('choose-map').hidden=intro;$('circuit-options').hidden=!intro;$('medals').hidden=next==='paused';$('controls-hint').hidden=next==='finish';
- primary.focus({preventScroll:true});
+ if(focus)primary.focus({preventScroll:true});
 }
 function resetRace(){car=P.create();prev={...car};lastGate=car.gate;lastLap=car.lap;tireMarks=[];particles=[];markPoint=null;lastMark=0;camX=car.x;camY=car.y;updateHud();}
 function start(){resetRace();show('play');}
@@ -53,14 +55,17 @@ function trigger(action){
  // Latch the first physical press even when released before the next animation frame.
  if(P.begin(car,{[action]:1})){acc=0;last=performance.now();updateHud();}
 }
-function selectCircuit(id){
- P=A.circuit(id);({ROAD,SHOULDER,pts,gates}=P);readBest();
- $('map-select').value=P.map.id;$('circuit-label').textContent='SII MOTORSPORT / 0'+(A.MAPS.findIndex(m=>m.id===P.map.id)+1);
- $('circuit-details').textContent=P.map.subtitle+'  •  Best: '+(Number.isFinite(best)?fmt(best):'—');
- [...$('medals').querySelectorAll('span')].forEach((el,i)=>el.textContent='≤ '+P.map.medals[i]+' s');
- scenery();resetRace();
+let sceneReady=false;
+function selectCircuit(id,laps=P.LAP_COUNT){
+ const changed=id!==P.map.id;
+ P=A.circuit(id,laps);({ROAD,SHOULDER,pts,gates}=P);readBest();
+ $('map-select').value=P.map.id;$('lap-select').value=String(P.LAP_COUNT);$('circuit-label').textContent='SII MOTORSPORT / 0'+(A.MAPS.findIndex(m=>m.id===P.map.id)+1);
+ $('circuit-details').textContent=P.map.subtitle+'  •  '+lapLabel()+' best: '+(Number.isFinite(best)?fmt(best):'—');
+ [...$('medals').querySelectorAll('span')].forEach((el,i)=>el.textContent='≤ '+medalTargets()[i]+' s');
+ if(changed||!sceneReady){scenery();sceneReady=true;}resetRace();
 }
-$('map-select').addEventListener('change',()=>{if(state==='menu'){selectCircuit($('map-select').value);$('eyebrow').textContent=P.map.name.toUpperCase()+' · DRY ASPHALT';}});
+$('map-select').addEventListener('change',()=>{if(state==='menu'){selectCircuit($('map-select').value);show('menu',false);}});
+$('lap-select').addEventListener('change',()=>{if(state==='menu'){selectCircuit(P.map.id,Number($('lap-select').value));show('menu',false);}});
 $('choose-map').addEventListener('click',()=>{selectCircuit(P.map.id);show('menu');});
 function finish(){if(car.time<best){best=car.time;try{localStorage.setItem(bestKey(),String(best));}catch{}}updateHud();show('finish');}
 primary.addEventListener('click',()=>state==='paused'?show('play'):start());restart.addEventListener('click',start);pause.addEventListener('click',()=>state==='play'&&show('paused'));
@@ -69,7 +74,7 @@ document.addEventListener('keydown',e=>{
   if(state==='play'){e.preventDefault();show('paused');}else if(state==='paused'){e.preventDefault();show('play');}return;
  }
  if(state==='play'&&keyActions[e.code]){e.preventDefault();inputKeys.add(e.code);trigger(keyActions[e.code]);}
- if(state!=='play'&&e.code==='Tab'){const items=[...($('circuit-options').hidden?[]:[$('map-select')]),primary,...(restart.hidden?[]:[restart]),...($('choose-map').hidden?[]:[$('choose-map')])],i=items.indexOf(document.activeElement);e.preventDefault();items[(i+(e.shiftKey?items.length-1:1))%items.length].focus();}
+ if(state!=='play'&&e.code==='Tab'){const items=[...($('circuit-options').hidden?[]:[$('map-select'),$('lap-select')]),primary,...(restart.hidden?[]:[restart]),...($('choose-map').hidden?[]:[$('choose-map')])],i=items.indexOf(document.activeElement);e.preventDefault();items[(i+(e.shiftKey?items.length-1:1))%items.length].focus();}
 });
 document.addEventListener('keyup',e=>{if(keyActions[e.code]&&state==='play')e.preventDefault();inputKeys.delete(e.code);});
 for(const b of actionButtons){
@@ -291,5 +296,5 @@ function frame(t){
  }
  draw(state==='play'?clamp(acc/STEP,0,1):1,dt);requestAnimationFrame(frame);
 }
-selectCircuit('forest');$('map-select').disabled=false;primary.disabled=false;show('menu');requestAnimationFrame(frame);
+selectCircuit('forest');$('map-select').disabled=false;$('lap-select').disabled=false;primary.disabled=false;show('menu');requestAnimationFrame(frame);
 })();

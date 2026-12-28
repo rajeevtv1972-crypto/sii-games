@@ -48,3 +48,7 @@ a{color:var(--muted);text-decoration:none}a:hover{color:var(--ink)}
 .menu{width:min(100%,420px);background:linear-gradient(130deg,#222e2dec,#12191aef);border-color:#768b80}
 .map{box-shadow:0 5px 15px #06100e54;backdrop-filter:blur(6px)}
 @media(max-height:460px){.circuit-options{gap:2px;margin:0 0 6px}.circuit-options select{min-height:34px}.circuit-options p{display:none}.menu .kicker{font-size:9px}.menu h2{margin:5px 0}.medals{gap:4px}.primary,.secondary{min-height:36px;margin-bottom:5px}.menu .hint{margin:4px 0!important}}
+
+/* Keep race length beside circuit selection, even on narrow phones. */
+.circuit-options{grid-template-columns:minmax(0,1fr) 74px;column-gap:9px}.race-field{display:grid;gap:5px;min-width:0}.circuit-options p{grid-column:1/-1}.race-field select{min-width:0}
+@media(max-height:460px){.race-field{gap:2px}}

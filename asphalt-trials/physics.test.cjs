@@ -56,3 +56,20 @@ for(const m of P.MAPS)test('complete ordered gates and two laps on '+m.name,()=>
  assert(sim.done);assert(sim.time<m.medals[0]);assert.equal(sim.laps.length,2);
  assert.equal(seen.join(','),'1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,0,1');
 });
+test('lap count defaults to two and rejects invalid choices',()=>{
+ for(const n of [undefined,null,0,11,2.5,'3',NaN])assert.equal(P.circuit('forest',n).LAP_COUNT,2);
+ for(let n=1;n<=10;n++)assert.equal(P.circuit('forest',n).LAP_COUNT,n);
+});
+for(const n of [1,3,5,10])test('finishes exactly '+n+' selected laps',()=>{
+ const track=P.circuit('quarry',n),sim=track.create();
+ for(let i=0;i<120*400&&!sim.done;i++){
+  const nearest=track.nearest(sim.x,sim.y),ahead=track.at(nearest.s+70),delta=P.angle(Math.atan2(ahead.y-sim.y,ahead.x-sim.x)-sim.a);
+  track.update(sim,{throttle:Math.abs(delta)<.6?1:.4,steer:P.clamp(delta*2.8,-1,1)});
+  assert(sim.laps.length<=n);
+  if(sim.laps.length<n)assert(!sim.done);
+ }
+ assert(sim.done);assert.equal(sim.lap,n);assert.equal(sim.laps.length,n);
+ assert(Math.abs(sim.laps.reduce((a,b)=>a+b,0)-sim.time)<1e-7);
+ const t=sim.time;track.update(sim,{throttle:1});assert.equal(sim.time,t);
+ assert.equal(track.create().laps.length,0);assert.equal(track.create().time,0);
+});

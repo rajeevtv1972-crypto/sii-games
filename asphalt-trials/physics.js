@@ -2,7 +2,7 @@
    All distances, velocity, acceleration and time are in world units and seconds. */
 (function(root) {
   'use strict';
-  const W=1120,H=770,STEP=1/120,MAX_SPEED=285,PEDAL_THRESHOLD=.12,LAP_COUNT=2;
+  const W=1120,H=770,STEP=1/120,MAX_SPEED=285,PEDAL_THRESHOLD=.12,DEFAULT_LAPS=2,MAX_LAPS=10;
   // Keep the original circuit geometry and medal targets intact for historical records.
   const MAPS=[
     {id:'forest',name:'Pine Ridge',subtitle:'Forest circuit · technical bends',terrain:'forest',road:57,shoulder:85,medals:[42,50,65],seed:4167,
@@ -13,7 +13,8 @@
      anchors:[[280,145],[860,145],[966,248],[938,408],[773,440],[754,619],[502,646],[198,615],[124,398],[140,234]]}
   ];
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), angle=(a)=>Math.atan2(Math.sin(a),Math.cos(a));
-  function circuit(id='forest'){
+  function circuit(id='forest',laps=DEFAULT_LAPS){
+  const LAP_COUNT=Number.isInteger(laps)&&laps>=1&&laps<=MAX_LAPS?laps:DEFAULT_LAPS;
   const map=MAPS.find(m=>m.id===id)||MAPS[0],{anchors,road:ROAD,shoulder:SHOULDER}=map;
   const pts=[];
   for(let i=0;i<anchors.length;i++){
@@ -95,6 +96,6 @@
   }
   return {W,H,ROAD,SHOULDER,STEP,MAX_SPEED,pts,length,at,nearest,gates,LAP_COUNT,create,begin,update,angle,clamp,map};
   }
-  const api={...circuit(),MAPS,circuit,PEDAL_THRESHOLD};
+  const api={...circuit(),MAPS,circuit,PEDAL_THRESHOLD,DEFAULT_LAPS,MAX_LAPS};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AsphaltPhysics=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

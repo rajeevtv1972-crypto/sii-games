@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101515"><meta name="description" content="Race against the clock on three distinctive two-lap circuits with tyre grip, braking and controlled drift.">
+<meta name="theme-color" content="#101515"><meta name="description" content="Race against the clock on three distinctive circuits with selectable race lengths with tyre grip, braking and controlled drift.">
 <link rel="icon" type="image/svg+xml" href="/assets/sii-logo.svg">
 <link rel="canonical" href="https://sii-games.pages.dev/asphalt-trials/">
 <title>Asphalt Trials | SII Games</title>
-<link rel="stylesheet" href="style.css?v=2">
-<script defer src="physics.js?v=2"></script><script defer src="game.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="physics.js?v=3"></script><script defer src="game.js?v=4"></script>
 </head>
 <body>
 <main class="shell">
@@ -29,11 +29,11 @@
       <div class="menu">
         <p class="kicker"><span></span><span id="eyebrow">CIRCUIT 01 · DRY ASPHALT</span></p>
         <h2 id="menu-title">Time trial.</h2><p id="menu-copy">Two laps. Eight checkpoints per lap. Keep it clean, brake before bends and chase your personal best.</p>
-        <div id="circuit-options" class="circuit-options"><label for="map-select">SELECT CIRCUIT</label><select id="map-select" disabled><option value="forest">01 — Pine Ridge</option><option value="quarry">02 — Copper Canyon</option><option value="coast">03 — Harbor Run</option></select><p id="circuit-details"></p></div>
+        <div id="circuit-options" class="circuit-options"><div class="race-field"><label for="map-select">SELECT CIRCUIT</label><select id="map-select" disabled><option value="forest">01 — Pine Ridge</option><option value="quarry">02 — Copper Canyon</option><option value="coast">03 — Harbor Run</option></select></div><div class="race-field"><label for="lap-select">LAPS</label><select id="lap-select" disabled><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div><p id="circuit-details"></p></div>
         <div id="medals" class="medals"><div><b>GOLD</b><span>≤ 42 s</span></div><div><b>SILVER</b><span>≤ 50 s</span></div><div><b>BRONZE</b><span>≤ 65 s</span></div></div>
         <button class="primary" id="primary" disabled>Loading race…</button>
         <button class="secondary" id="restart" hidden>Restart race</button>
-        <button class="secondary" id="choose-map" hidden>Choose circuit</button>
+        <button class="secondary" id="choose-map" hidden>Race setup</button>
         <p id="controls-hint" class="hint">Arrow keys / WASD · Space: handbrake · P: pause<br>Touch: hold steering and pedals together.</p>
       </div>
     </div>

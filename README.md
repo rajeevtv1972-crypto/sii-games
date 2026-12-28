@@ -1,6 +1,6 @@
 # SII Games
 
-A free browser arcade with seven games. Arcade collection: Prism Sling (24 physics puzzle levels), Solar Drift (reflex arcade), Star Dodger (space shooter), and Silent Blade (stealth). The homepage launches each inside a same-window player with a return-to-games control. Individual games may retain local progress or best scores. Physics collection: Rack Room (pool), Asphalt Trials (three-circuit driving time trial; clock starts when gas or brake is pressed), and Lunar Descent (landing simulator).
+A free browser arcade with seven games. Arcade collection: Prism Sling (24 physics puzzle levels), Solar Drift (reflex arcade), Star Dodger (space shooter), and Silent Blade (stealth). The homepage launches each inside a same-window player with a return-to-games control. Individual games may retain local progress or best scores. Physics collection: Rack Room (pool), Asphalt Trials (three-circuit driving time trial with 1–10 laps (default 2); clock starts when gas or brake is pressed), and Lunar Descent (landing simulator).
 
 - Homepage: `index.html`
 - Prism Sling standalone (SDK disabled): `prism-sling/play.html`
@@ -36,4 +36,4 @@ node prism-sling/tests/verify-levels.js
 
 ## Verify the physics collection
 
-Run `node --test rack-room/physics.test.cjs asphalt-trials/physics.test.cjs lunar-descent/tests/physics.test.cjs` for deterministic simulations. Run `python tests/physics-arcade-smoke.py` with Playwright and a local server (optional `SII_URL` and `CHROMIUM_PATH`). For Asphalt Trials, `python tests/asphalt-timer-smoke.py` checks the armed clock, gas/brake taps, pause, restart, and separate circuit records.
+Run `node --test rack-room/physics.test.cjs asphalt-trials/physics.test.cjs lunar-descent/tests/physics.test.cjs` for deterministic simulations. Run `python tests/physics-arcade-smoke.py` with Playwright and a local server (optional `SII_URL` and `CHROMIUM_PATH`). For Asphalt Trials, `python tests/asphalt-timer-smoke.py` checks the armed clock, gas/brake taps, pause, restart, and separate circuit and lap-count records. Run `python tests/asphalt-lap-results.py` for accelerated deterministic race completion, lap splits and record isolation in the browser.

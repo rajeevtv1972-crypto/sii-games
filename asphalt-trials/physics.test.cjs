@@ -16,7 +16,7 @@ test('gravel reduces acceleration',()=>{
 });
 test('guardrail contains maximum-speed outward collision',()=>{
  const x=P.at(100),n=[-Math.sin(x.a),Math.cos(x.a)],c=P.create();
- Object.assign(c,{x:x.x+n[0]*74.9,y:x.y+n[1]*74.9,a:x.a+Math.PI/2,vx:n[0]*280,vy:n[1]*280});
+ Object.assign(c,{started:true,x:x.x+n[0]*74.9,y:x.y+n[1]*74.9,a:x.a+Math.PI/2,vx:n[0]*280,vy:n[1]*280});
  P.update(c,{});assert(P.nearest(c.x,c.y).d<=P.SHOULDER-10+.001);assert(c.impact>0);
 });
 test('fixed simulation steps independent of grouping',()=>{
@@ -32,6 +32,27 @@ test('two ordered laps complete and elapsed time freezes',()=>{
  const old=sim.time;P.update(sim,{throttle:1});assert.equal(sim.time,old);
 });
 test('reverse gate crossing is not counted',()=>{
- const c=P.create(),g=P.gates[1];Object.assign(c,{x:g.x+Math.cos(g.a)*.5,y:g.y+Math.sin(g.a)*.5,a:g.a+Math.PI,vx:-170*Math.cos(g.a),vy:-170*Math.sin(g.a)});
+ const c=P.create(),g=P.gates[1];Object.assign(c,{started:true,x:g.x+Math.cos(g.a)*.5,y:g.y+Math.sin(g.a)*.5,a:g.a+Math.PI,vx:-170*Math.cos(g.a),vy:-170*Math.sin(g.a)});
  P.update(c,{});assert.equal(c.gate,1);
+});
+test('armed timer stays at zero until gas or brake crosses threshold',()=>{
+ const c=P.create(),before={...c};
+ for(let i=0;i<1200;i++)P.update(c,{steer:1,handbrake:true,throttle:.08});
+ assert.deepEqual(c,before);assert(!c.started);
+ P.update(c,{brake:1});assert(c.started);assert.equal(c.time,P.STEP);
+ P.update(c,{});assert.equal(c.time,2*P.STEP);
+ const tap=P.create();assert(P.begin(tap,{throttle:1}));assert.equal(tap.time,0);
+ P.update(tap,{});assert.equal(tap.time,P.STEP);
+ assert.equal(P.create().started,false);
+});
+for(const m of P.MAPS)test('complete ordered gates and two laps on '+m.name,()=>{
+ const track=P.circuit(m.id),sim=track.create(),seen=[];
+ for(let i=0;i<120*100&&!sim.done;i++){
+  const n=track.nearest(sim.x,sim.y),ahead=track.at(n.s+70),delta=P.angle(Math.atan2(ahead.y-sim.y,ahead.x-sim.x)-sim.a);
+  track.update(sim,{throttle:Math.abs(delta)<.6?1:.4,steer:P.clamp(delta*2.8,-1,1)});
+  assert(track.nearest(sim.x,sim.y).d<=track.SHOULDER-10+.001);
+  if(seen.at(-1)!==sim.gate)seen.push(sim.gate);
+ }
+ assert(sim.done);assert(sim.time<m.medals[0]);assert.equal(sim.laps.length,2);
+ assert.equal(seen.join(','),'1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,0,1');
 });

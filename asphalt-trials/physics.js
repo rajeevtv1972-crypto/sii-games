@@ -2,9 +2,19 @@
    All distances, velocity, acceleration and time are in world units and seconds. */
 (function(root) {
   'use strict';
-  const W=1120,H=770, ROAD=57, SHOULDER=85, STEP=1/120, MAX_SPEED=285;
+  const W=1120,H=770,STEP=1/120,MAX_SPEED=285,PEDAL_THRESHOLD=.12,LAP_COUNT=2;
+  // Keep the original circuit geometry and medal targets intact for historical records.
+  const MAPS=[
+    {id:'forest',name:'Pine Ridge',subtitle:'Forest circuit · technical bends',terrain:'forest',road:57,shoulder:85,medals:[42,50,65],seed:4167,
+     anchors:[[250,168],[475,110],[700,125],[931,230],[955,420],[806,567],[621,548],[530,405],[381,452],[340,650],[153,600],[121,380]]},
+    {id:'quarry',name:'Copper Canyon',subtitle:'Desert quarry · sweeping corners',terrain:'desert',road:55,shoulder:80,medals:[39,48,61],seed:9351,
+     anchors:[[274,148],[531,129],[803,133],[972,250],[959,455],[819,637],[599,645],[444,519],[232,610],[119,450],[125,269]]},
+    {id:'coast',name:'Harbor Run',subtitle:'Coastal circuit · fast straights',terrain:'coast',road:59,shoulder:83,medals:[46,56,72],seed:7184,
+     anchors:[[280,145],[860,145],[966,248],[938,408],[773,440],[754,619],[502,646],[198,615],[124,398],[140,234]]}
+  ];
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), angle=(a)=>Math.atan2(Math.sin(a),Math.cos(a));
-  const anchors=[[250,168],[475,110],[700,125],[931,230],[955,420],[806,567],[621,548],[530,405],[381,452],[340,650],[153,600],[121,380]];
+  function circuit(id='forest'){
+  const map=MAPS.find(m=>m.id===id)||MAPS[0],{anchors,road:ROAD,shoulder:SHOULDER}=map;
   const pts=[];
   for(let i=0;i<anchors.length;i++){
     const a=anchors[(i+anchors.length-1)%anchors.length], b=anchors[i], c=anchors[(i+1)%anchors.length], d=anchors[(i+2)%anchors.length];
@@ -30,12 +40,13 @@
     return out;
   }
   const gates=Array.from({length:8},(_,i)=>at(length*i/8));
-  const LAP_COUNT=2, START=at(2);
+  const START=at(2);
   function create(){
-    return {x:START.x,y:START.y,a:START.a,vx:0,vy:0,steer:0,speed:0,slip:0,surface:'ASPHALT',time:0,lapStart:0,laps:[],gate:1,lap:1,done:false,impact:0,wrongWay:false};
+    return {x:START.x,y:START.y,a:START.a,vx:0,vy:0,steer:0,speed:0,slip:0,surface:'ASPHALT',time:0,started:false,lapStart:0,laps:[],gate:1,lap:1,done:false,impact:0,wrongWay:false};
   }
+  function begin(c,input){if(!c.done&&!c.started&&Math.max(Number(input.throttle)||0,Number(input.brake)||0)>=PEDAL_THRESHOLD)c.started=true;return c.started;}
   function update(c,input,dt=STEP){
-    if(c.done)return;
+    if(c.done||!begin(c,input))return;
     const oldX=c.x,oldY=c.y;
     c.time+=dt;c.impact=Math.max(0,c.impact-2.5*dt);
     let road=nearest(c.x,c.y),on=road.d<=ROAD-6;
@@ -82,6 +93,8 @@
       }
     }
   }
-  const api={W,H,ROAD,SHOULDER,STEP,MAX_SPEED,pts,length,at,nearest,gates,LAP_COUNT,create,update,angle,clamp};
+  return {W,H,ROAD,SHOULDER,STEP,MAX_SPEED,pts,length,at,nearest,gates,LAP_COUNT,create,begin,update,angle,clamp,map};
+  }
+  const api={...circuit(),MAPS,circuit,PEDAL_THRESHOLD};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AsphaltPhysics=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

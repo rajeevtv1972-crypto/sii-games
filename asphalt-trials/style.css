@@ -37,3 +37,14 @@ a{color:var(--muted);text-decoration:none}a:hover{color:var(--ink)}
 @media(max-width:600px){.shell{gap:6px;padding-top:7px}.plate{gap:5px}.racing-mark{width:18px;height:30px}.plate small{font-size:8px}.top-actions button{font-size:12px;padding:0 8px}.top-actions{gap:5px}.top-actions a{font-size:11px}.hud{grid-template-columns:1.45fr .8fr 1fr .9fr}.hud>div{padding:6px}.hud span{font-size:8px;letter-spacing:.03em}.hud output{font-size:17px;letter-spacing:-.06em}.hud .best-cell{display:none}.map canvas{width:96px;height:69px}.surface-read,.warning{font-size:9px}.footer{font-size:8px}.footer>span:first-child{max-width:45%}.controls button{height:59px}.controls,.control-group{gap:5px}}
 @media(max-height:460px){.shell{gap:4px;padding:5px}.footer{display:none}.top-actions button,.top-actions a{min-height:34px}.hud>div{padding:4px 8px}.hud output{font-size:17px}.controls button{height:46px}.controls button span{font-size:18px}.menu{padding:10px}.menu h2{font-size:26px}.menu>p:not(.kicker){margin-bottom:6px;font-size:12px}.medals{margin-bottom:7px}.medals div{padding:3px 6px}.menu .hint{font-size:10px!important}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Integrated race setup and timing cues. */
+.circuit-options{display:grid;gap:5px;margin-bottom:10px}
+.circuit-options label{font-size:10px;letter-spacing:.12em;font-weight:850;color:#d3ded5}
+.circuit-options select{appearance:auto;width:100%;min-height:44px;background:#202c2c;color:var(--ink);border:1px solid #687870;border-radius:6px;padding:0 10px;font:700 14px var(--sans);cursor:pointer}
+.circuit-options select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.circuit-options p{margin:0;font-size:11px;color:var(--muted);line-height:1.35}
+.ready-banner{pointer-events:none;position:absolute;top:46px;left:10px;display:grid;gap:3px;max-width:calc(100% - 155px);padding:7px 10px;background:#101819eb;border:1px solid #dbac55;border-radius:5px;box-shadow:0 4px 16px #0007}
+.ready-banner b{font-size:10px;letter-spacing:.2em;color:#ffd07d}.ready-banner span{font-size:12px;color:#f5f5ee;font-weight:650}.hud output.armed{color:#ffd07d}
+.hud>div{background:linear-gradient(136deg,#273031,#171e1f 68%);box-shadow:inset 0 1px #b5d3ba11}
+.menu{width:min(100%,420px);background:linear-gradient(130deg,#222e2dec,#12191aef);border-color:#768b80}
+.map{box-shadow:0 5px 15px #06100e54;backdrop-filter:blur(6px)}
+@media(max-height:460px){.circuit-options{gap:2px;margin:0 0 6px}.circuit-options select{min-height:34px}.circuit-options p{display:none}.menu .kicker{font-size:9px}.menu h2{margin:5px 0}.medals{gap:4px}.primary,.secondary{min-height:36px;margin-bottom:5px}.menu .hint{margin:4px 0!important}}

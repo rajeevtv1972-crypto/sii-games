@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Cell Break: Case Files, a cartoon mystery arcade game">
+<defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#324f59"/><stop offset="1" stop-color="#101c29"/></linearGradient>
+  <linearGradient id="beam" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffe2a0" stop-opacity=".8"/><stop offset="1" stop-color="#f5b833" stop-opacity="0"/></linearGradient>
+  <pattern id="bricks" width="160" height="64" patternUnits="userSpaceOnUse"><path d="M0 0H160M0 32H160M80 0V32M40 32V64M120 32V64" fill="none" stroke="#1c333e" stroke-width="3" opacity=".55"/></pattern>
+</defs>
+<rect width="800" height="500" fill="url(#wall)"/><rect width="800" height="500" fill="url(#bricks)"/>
+<path d="M522 48L789 93L790 407L490 430Z" fill="#15222d" stroke="#0b141c" stroke-width="9"/>
+<path d="M542 68L753 107L754 379L520 397Z" fill="#28424b"/>
+<path d="M573 74L752 108L754 378L589 391Z" fill="#b89143" opacity=".38"/>
+<path d="M573 74L277 450L761 409L754 378L754 109Z" fill="url(#beam)" opacity=".55"/>
+<g fill="#17252c" stroke="#0b1319" stroke-width="6"><path d="M559 67l18 4-17 332-18 1z"/><path d="M616 79l18 4-12 314-18 2z"/><path d="M675 93l18 4-7 292-18 3z"/><path d="M735 106l18 4-3 273-18 2z"/></g>
+<path d="M0 384L800 332V500H0Z" fill="#172b35"/><path d="M0 410L800 359" stroke="#70858a" stroke-width="3" stroke-opacity=".4"/>
+<g transform="translate(574 365) rotate(-9)" stroke="#15212a" stroke-linejoin="round">
+  <rect x="-98" y="-53" width="196" height="98" rx="12" fill="#12212c" stroke-width="8" transform="translate(9 12)"/>
+  <rect x="-98" y="-57" width="196" height="98" rx="12" fill="#3b7278" stroke-width="8"/>
+  <rect x="-105" y="-66" width="210" height="28" rx="7" fill="#92b7b6" stroke-width="7"/>
+  <rect x="-80" y="-52" width="13" height="87" fill="#cedad5" stroke-width="4"/><rect x="65" y="-52" width="13" height="87" fill="#cedad5" stroke-width="4"/>
+  <rect x="-55" y="-5" width="110" height="30" rx="4" fill="#f5b833" stroke-width="3"/>
+  <text x="0" y="16" fill="#1b262d" stroke="none" font-family="monospace" font-weight="bold" font-size="18" text-anchor="middle">SERVICE 17</text>
+  <rect x="-15" y="-64" width="30" height="24" rx="3" fill="#f5b833" stroke-width="4"/>
+</g>
+<g transform="translate(704 308) rotate(11)" stroke="#15212a" stroke-width="4" stroke-linejoin="round">
+  <path d="M-30 -56H25L43 -37V58H-30Z" fill="#fff0c9"/><path d="M25 -56V-37H43" fill="#bdd3c6"/>
+  <path d="M-17 -20H26M-17 -4H26M-17 12H13" stroke="#31545a" stroke-width="4"/>
+  <circle cx="23" cy="36" r="17" fill="#f5b833"/><path d="M14 36L20 43L32 29" fill="none" stroke="#1a473f" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g font-family="Arial Black,Arial,sans-serif" font-weight="900" letter-spacing="-3">
+  <text x="48" y="157" font-size="77" fill="#0c161c" stroke="#0c161c" stroke-width="11" paint-order="stroke">CELL</text>
+  <text x="43" y="151" font-size="77" fill="#f6f0e6" stroke="#15212a" stroke-width="5" paint-order="stroke">CELL</text>
+  <text x="48" y="236" font-size="94" fill="#101a22" stroke="#101a22" stroke-width="11" paint-order="stroke">BREAK</text>
+  <text x="43" y="230" font-size="94" fill="#f5b833" stroke="#15212a" stroke-width="5" paint-order="stroke">BREAK</text>
+</g>
+<path d="M40 253H376L390 283L40 283Z" fill="#1d766c" stroke="#102228" stroke-width="5"/>
+<text x="59" y="275" fill="#e9fff2" font-family="Arial,sans-serif" font-weight="900" font-size="21" letter-spacing="4">CASE FILES</text>
+<path d="M38 325H271L287 353H38Z" fill="#121d26" stroke="#50757c" stroke-width="2"/>
+<text x="49" y="344" fill="#d0dfdb" font-size="15" font-family="monospace" font-weight="bold" letter-spacing="1">3 ROUTES / 17 OUTCOMES</text>
+<path d="M13 19H76M13 19V66M787 19H724M787 19V66M13 482H76M13 482V435M787 482H724M787 482V435" fill="none" stroke="#77b6ad" stroke-width="4"/>
+<path d="M50 413H312M50 425H190" stroke="#99b1ae" stroke-opacity=".35" stroke-width="3"/>
+</svg>

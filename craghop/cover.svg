@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <title>Craghop • Summit Ascent</title>
+  <desc>An original illustration of a green frog with a red scarf grappling through sunlit limestone islands.</desc>
+  <defs>
+    <linearGradient id="sky" x2=".6" y2="1">
+      <stop stop-color="#297c98"/><stop offset=".48" stop-color="#a5d4d2"/><stop offset="1" stop-color="#ffdfba"/>
+    </linearGradient>
+    <linearGradient id="stone" x2=".85" y2="1">
+      <stop stop-color="#f2dcb0"/><stop offset=".56" stop-color="#b29271"/><stop offset="1" stop-color="#665b53"/>
+    </linearGradient>
+    <linearGradient id="grass" y2="1"><stop stop-color="#a0d17a"/><stop offset="1" stop-color="#508e51"/></linearGradient>
+    <radialGradient id="sun"><stop stop-color="#fff9da" stop-opacity=".95"/><stop offset="1" stop-color="#fff9da" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow"><stop stop-color="#ffe9a4" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a4" stop-opacity="0"/></radialGradient>
+    <linearGradient id="frog" x2=".9" y2="1"><stop stop-color="#e3f1aa"/><stop offset=".4" stop-color="#94bf68"/><stop offset="1" stop-color="#387f53"/></linearGradient>
+    <g id="island"><path d="M-96 0 20-28 99-9 73 57 22 108-35 88-73 48Z" fill="url(#stone)"/><path d="M-96 0-73 48-35 88-43 39 20-28Z" fill="#746954" opacity=".34"/><path d="M20-28 99-9 73 57 22 108 46 30Z" fill="#fff0d3" opacity=".23"/><path d="M-96 0 20-28 99-9 72 14-42 27Z" fill="url(#grass)"/><path d="M-96 0-42 27 72 14 99-9" stroke="#4f8051" stroke-width="6" fill="none"/><path d="M-58 43-20 60M26 43 62 21M-18 80 21 88" stroke="#816e58" stroke-width="3" opacity=".65" stroke-linecap="round"/></g>
+    <g id="lotus"><circle r="51" fill="url(#glow)"/><circle r="20" fill="none" stroke="#ffe7a6" stroke-width="2"/><path d="M0-21 12-7 18 9 0 21-18 9-12-7Z" fill="#ffdc70" stroke="#a56534" stroke-width="2"/><path d="M0-17V16M-12-7 0 7 12-7" fill="none" stroke="#fff4c2" stroke-width="2"/><circle r="4" fill="#fff"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H640V360H0z"/>
+  <circle cx="510" cy="52" r="150" fill="url(#sun)"/><circle cx="510" cy="52" r="34" fill="#fff2c9"/>
+  <g fill="#558b99" opacity=".35"><path d="M0 200 76 84 116 135 178 42 253 179 326 104 376 175 444 88 513 190 577 122 640 213V360H0Z"/><path d="M0 244 93 174 149 234 225 140 317 243 401 176 451 236 530 140 640 234V360H0Z" fill="#76aca8"/></g>
+  <g fill="#f8f1de" opacity=".53"><ellipse cx="101" cy="270" rx="180" ry="29"/><ellipse cx="315" cy="268" rx="189" ry="25"/><ellipse cx="564" cy="225" rx="180" ry="27"/><ellipse cx="484" cy="300" rx="240" ry="37"/></g>
+  <use href="#island" transform="translate(508 59) scale(.52)"/><use href="#island" transform="translate(339 113) scale(.6)"/><use href="#island" transform="translate(494 169) scale(.78)"/><use href="#island" transform="translate(153 283) scale(1.35)"/>
+  <path d="M509 45v-25M501 23h16M506 16l3-5 3 5" stroke="#a46a22" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="509" cy="13" r="4" fill="#ffe6a0"/>
+  <g opacity=".42" stroke="#f8ead3" fill="none" stroke-width="2"><path d="M58 133h102M18 145h91M468 125h122M476 137h80M300 39h92"/></g>
+  <use href="#lotus" transform="translate(347 49)"/>
+  <path d="M257 194Q292 161 347 49" fill="none" stroke="#653a4d" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+  <path d="M257 194Q292 161 347 49" fill="none" stroke="#e07785" stroke-width="6" stroke-linecap="round"/>
+  <path d="M217 232Q158 207 136 173Q168 185 210 198Z" fill="#bd5d51" stroke="#7b463e" stroke-width="2"/>
+  <g transform="translate(229 206) rotate(-18)">
+    <ellipse cx="0" cy="23" rx="30" ry="36" fill="#2c6746" stroke="#234f40" stroke-width="3"/>
+    <path d="M-16 36Q-48 41-53 18L-40 11-15 18M18 36Q44 40 56 28L51 18 19 19" fill="url(#frog)" stroke="#315f44" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cy="20" rx="25" ry="30" fill="url(#frog)" stroke="#2e6849" stroke-width="2"/>
+    <ellipse cy="26" rx="16" ry="20" fill="#dce6a2"/>
+    <path d="M-22 12Q0 25 24 11L23 4Q0 13-21 3Z" fill="#d76556" stroke="#8e403c" stroke-width="2"/>
+    <ellipse cy="-4" rx="34" ry="24" fill="url(#frog)" stroke="#325d45" stroke-width="2"/>
+    <circle cx="-15" cy="-23" r="13" fill="#e9f0be" stroke="#426c48" stroke-width="2"/><circle cx="15" cy="-23" r="13" fill="#e9f0be" stroke="#426c48" stroke-width="2"/>
+    <circle cx="-13" cy="-24" r="5" fill="#203d38"/><circle cx="17" cy="-24" r="5" fill="#203d38"/><circle cx="-15" cy="-26" r="1.5" fill="#fff"/><circle cx="15" cy="-26" r="1.5" fill="#fff"/>
+    <path d="M-13 2Q1 12 19 0" fill="none" stroke="#385d43" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="-10" y="17" width="19" height="21" rx="5" fill="#9f712b" stroke="#7b5c22" stroke-width="2"/><rect x="-6" y="21" width="11" height="13" rx="3" fill="#ffe58c"/>
+  </g>
+  <g fill="#fff0b0" stroke="#f6d578" stroke-width="1.2"><circle cx="290" cy="102" r="3.5"/><circle cx="378" cy="80" r="3"/><circle cx="478" cy="113" r="4"/><circle cx="180" cy="142" r="2.5"/></g>
+  <path d="M0 330Q120 269 256 311T640 327V360H0" fill="#fdf0d6" opacity=".64"/>
+  <path d="M0 345Q123 321 290 345T640 343V360H0" fill="#fff4dc" opacity=".75"/>
+</svg>

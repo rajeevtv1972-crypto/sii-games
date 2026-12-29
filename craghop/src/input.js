@@ -4,7 +4,7 @@
  * rebinding, Gamepad polling, and active device tracking (per input-systems skill).
  */
 
-import { DEFAULT_BINDINGS, PHYSICS } from './config.js';
+import { DEFAULT_BINDINGS, PHYSICS } from './config.js?v=2';
 
 export const GAME_ACTIONS = Object.freeze(Object.keys(DEFAULT_BINDINGS));
 
@@ -151,6 +151,7 @@ export class InputManager {
 
     this._rebindingCallback = null;
     this._dragging = false;
+    this._orbitPointerId = null;
     this._lastPointer = { x: 0, y: 0 };
     this._domTarget = null;
     this._listeners = [];
@@ -253,7 +254,8 @@ export class InputManager {
         if (e.pointerType === 'touch') {
           this.setDevice('touch');
         }
-        if (e.button === 0 || e.button === 2) {
+        if (this._orbitPointerId === null && (e.button === 0 || e.button === 2)) {
+          this._orbitPointerId = e.pointerId;
           this._dragging = true;
           this._lastPointer.x = e.clientX;
           this._lastPointer.y = e.clientY;
@@ -265,7 +267,7 @@ export class InputManager {
           this.orbitDeltaPitch += e.movementY;
           return;
         }
-        if (!this._dragging) return;
+        if (!this._dragging || e.pointerId !== this._orbitPointerId) return;
         const dx = e.clientX - this._lastPointer.x;
         const dy = e.clientY - this._lastPointer.y;
         this._lastPointer.x = e.clientX;
@@ -273,7 +275,9 @@ export class InputManager {
         this.orbitDeltaYaw -= dx;
         this.orbitDeltaPitch += dy;
       };
-      const onPointerUp = () => {
+      const onPointerUp = (e) => {
+        if (e.pointerId !== this._orbitPointerId) return;
+        this._orbitPointerId = null;
         this._dragging = false;
       };
       const onContextMenu = (e) => e.preventDefault();
@@ -413,6 +417,7 @@ export class InputManager {
       moveY: my,
       yawDelta,
       pitchDelta,
+      orbitActive: this._dragging || this.held.has('camLeft') || this.held.has('camRight'),
       jumpPressed: isPressed('jump'),
       jumpHeld: isHeld('jump'),
       jumpReleased: isReleased('jump'),
@@ -436,6 +441,7 @@ export class InputManager {
     this.touchMove.x = this.touchMove.y = 0;
     this.orbitDeltaYaw = this.orbitDeltaPitch = 0;
     this._dragging = false;
+    this._orbitPointerId = null;
     this.clearEdges();
   }
 

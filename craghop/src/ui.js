@@ -5,7 +5,7 @@
  * - Focus management, Escape back, device-aware glyph labels, touch joystick, and ARIA announcements
  */
 
-import { DEFAULT_BINDINGS } from './config.js';
+import { DEFAULT_BINDINGS } from './config.js?v=2';
 import { formatKeyLabel, rebindAction } from './input.js';
 
 const ACTION_LABELS = Object.freeze({
@@ -84,6 +84,7 @@ export class GameUI {
         sfx: document.getElementById('opt-sfx'),
         shake: document.getElementById('opt-shake'),
         sens: document.getElementById('opt-sens'),
+        autoCamera: document.getElementById('opt-auto-camera'),
         invertY: document.getElementById('opt-invert-y'),
         reduceMotion: document.getElementById('opt-reduce-motion'),
         reduceFlash: document.getElementById('opt-reduce-flash'),
@@ -258,6 +259,7 @@ export class GameUI {
     o.sfx.value = String(save.audio.sfxVolume);
     o.shake.value = String(save.accessibility.shakeStrength);
     o.sens.value = String(save.accessibility.sensitivity);
+    o.autoCamera.checked = save.accessibility.autoFollowCamera;
     o.invertY.checked = save.accessibility.invertY;
     o.reduceMotion.checked = save.accessibility.reduceMotion;
     o.reduceFlash.checked = save.accessibility.reduceFlashing;
@@ -364,6 +366,7 @@ export class GameUI {
           shakeStrength: Number(o.shake.value),
           sensitivity: Number(o.sens.value),
           invertY: o.invertY.checked,
+          autoFollowCamera: o.autoCamera.checked,
           reduceMotion: o.reduceMotion.checked,
           reduceFlashing: o.reduceFlash.checked,
           highContrastReticle: o.contrastReticle.checked,

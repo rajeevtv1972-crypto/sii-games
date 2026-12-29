@@ -11,18 +11,19 @@
  */
 
 import * as THREE from 'three';
-import { CAMERA, PHYSICS } from './config.js';
-import { formatKeyLabel, InputManager } from './input.js';
-import { loadSave, writeSave } from './save.js';
+import { CAMERA, PHYSICS } from './config.js?v=2';
+import { CameraMotion } from './camera-motion.js';
+import { formatKeyLabel, InputManager } from './input.js?v=2';
+import { loadSave, writeSave } from './save.js?v=2';
 import { createSummitSpireLevel } from './level.js';
 import { generateSeededSpire } from './procgen.js';
 import { todaySeedString } from './rng.js';
-import { createSimulation, resetSimulation, respawnAtCheckpoint, stepSimulation } from './physics.js';
+import { createSimulation, resetSimulation, respawnAtCheckpoint, stepSimulation } from './physics.js?v=2';
 import { createProceduralMaterials } from './textures.js';
 import { createCloudSeaMaterial, createSkyDomeMaterial } from './shaders.js';
-import { buildLevelWorld } from './worldBuilder.js';
+import { buildLevelWorld } from './worldBuilder.js?v=2';
 import { AudioEngine } from './audio.js';
-import { GameUI } from './ui.js';
+import { GameUI } from './ui.js?v=2';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -108,6 +109,14 @@ let world = null;
 
 // Camera & Game-Feel state
 let camYaw = 0;
+const cameraMotion = new CameraMotion();
+let cameraArm = CAMERA.DEFAULT_DIST;
+const cameraPivot = new THREE.Vector3();
+const cameraDirection = new THREE.Vector3();
+const cameraRay = new THREE.Raycaster();
+const cameraHits = [];
+const fadedObstacles = new Map();
+const blockedObstacles = new Set();
 let camPitch = CAMERA.DEFAULT_PITCH;
 const camFocus = new THREE.Vector3(0, 2, 0);
 const camPos = new THREE.Vector3(0, 8, 16);
@@ -156,6 +165,7 @@ const ui = new GameUI({
   onScreenChange(screen) {
     if (screen !== 'playing') {
       input.clearAll();
+      cameraMotion.reset(camYaw);
       accumulator = 0;
       clearPendingEdges();
       if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -266,11 +276,14 @@ Object.assign(window, {
     grapplePhase: sim?.grapple.phase,
     runTime: sim?.runTime,
     summitReached: sim?.summitReached,
+    camera: { yaw: camYaw, arm: cameraArm, faded: fadedObstacles.size, position: camera.position.toArray(), focus: camFocus.toArray(), pitch: camPitch },
   }),
 });
 
 function snapCameraToPlayer() {
-  camYaw = sim.facingYaw;
+  cameraMotion.reset(sim.runTime > 0 ? sim.facingYaw + Math.PI : sim.level.spawn.yaw || 0);
+  camYaw = cameraMotion.yaw;
+  cameraArm = CAMERA.DEFAULT_DIST;
   camPitch = CAMERA.DEFAULT_PITCH;
   camFocus.set(sim.pos.x, sim.pos.y + CAMERA.TARGET_HEIGHT, sim.pos.z);
   const cx = camFocus.x + Math.sin(camYaw) * Math.cos(camPitch) * CAMERA.DEFAULT_DIST;
@@ -298,6 +311,7 @@ function resetWorldVisuals() {
 }
 
 function loadLevel(level) {
+  clearCameraFades();
   if (world) world.dispose();
   summitPetalTimer = 0;
   trauma = 0;
@@ -655,9 +669,11 @@ function updateVisuals(realDt, gameDt, alpha) {
   sun.target.position.set(ix, iy, iz);
   sun.position.set(ix + 24, iy + 36, iz + 20);
 
-  // Sky dome follows camera horizontally/vertically
-  skyDome.position.copy(camera.position);
+}
 
+function updateScreenHUD() {
+  const goalH = currentLevel.summit.height;
+  const stamRatio = sim.stamina / sim.maxStamina;
   // Screen-space SVG grapple lock-on reticle
   if (sim.bestAnchorId && ui.topScreen === 'playing') {
     const anc = sim.anchors.find((a) => a.id === sim.bestAnchorId);
@@ -688,6 +704,7 @@ function updateVisuals(realDt, gameDt, alpha) {
 
 function updateCamera(realDt) {
   if (ui.topScreen === 'title' || ui.topScreen === 'victory') {
+    clearCameraFades();
     const orbitSpeed = saveState.accessibility.reduceMotion ? 0.04 : 0.14;
     titleOrbitAngle += realDt * orbitSpeed;
     const isVic = ui.topScreen === 'victory';
@@ -702,22 +719,31 @@ function updateCamera(realDt) {
       center.z + Math.sin(titleOrbitAngle) * dist
     );
     camera.lookAt(center.x, isVic ? center.y : center.y + 6, center.z);
+    camera.updateMatrixWorld();
+    skyDome.position.copy(camera.position);
     return;
   }
 
-  // Exponential frame-rate independent follow + subtle look-ahead
+  // Follow the interpolated body, not a lagging physics pivot. Keep the frog framed
+  // in portrait and shorten the arm immediately when geometry blocks the view.
   const tFollow = 1 - Math.exp(-CAMERA.FOLLOW_RATE * realDt);
-  const leadScale = saveState.accessibility.reduceMotion ? 0 : CAMERA.LOOK_AHEAD * 0.12;
-  const targetFocusX = sim.pos.x + sim.vel.x * leadScale;
-  const targetFocusY = sim.pos.y + CAMERA.TARGET_HEIGHT;
-  const targetFocusZ = sim.pos.z + sim.vel.z * leadScale;
-  camFocus.lerp(tmpVec.set(targetFocusX, targetFocusY, targetFocusZ), tFollow);
-
-  const dist = CAMERA.DEFAULT_DIST;
-  const desiredX = camFocus.x + Math.sin(camYaw) * Math.cos(camPitch) * dist;
-  const desiredY = camFocus.y + Math.sin(camPitch) * dist;
-  const desiredZ = camFocus.z + Math.cos(camYaw) * Math.cos(camPitch) * dist;
-  camPos.lerp(tmpStart.set(desiredX, desiredY, desiredZ), tFollow);
+  cameraPivot.copy(world.pip.root.position);
+  cameraPivot.y += 0.9;
+  cameraDirection.set(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch),
+    Math.cos(camYaw) * Math.cos(camPitch));
+  world.worldGroup.updateMatrixWorld(true);
+  const distance = CAMERA.DEFAULT_DIST;
+  const hit = cameraObstructions(cameraPivot, cameraDirection, distance)[0];
+  // Keep enough room to see the landing area instead of zooming into Pip’s face.
+  const minArm = camera.aspect < 0.85 ? 7.5 : 5.0;
+  const safeArm = hit ? Math.max(minArm, hit.distance - 0.5) : distance;
+  cameraArm = safeArm < cameraArm ? safeArm : cameraArm + (safeArm - cameraArm) * tFollow;
+  camPos.copy(cameraPivot).addScaledVector(cameraDirection, cameraArm);
+  const lead = saveState.accessibility.reduceMotion ? 0 : Math.min(0.08, cameraArm * 0.005);
+  camFocus.copy(cameraPivot);
+  camFocus.y += Math.min(0.65, cameraArm * 0.075);
+  camFocus.x += Math.max(-0.45, Math.min(0.45, sim.vel.x * lead));
+  camFocus.z += Math.max(-0.45, Math.min(0.45, sim.vel.z * lead));
 
   // Additive decaying trauma^2 shake (real time so shake never freezes during hit-stop!)
   let shakeX = 0;
@@ -735,7 +761,63 @@ function updateCamera(realDt) {
   camera.position.set(camPos.x + shakeX, camPos.y + shakeY, camPos.z);
   camera.lookAt(camFocus);
   camera.rotation.z += shakeRoll;
+  camera.updateMatrixWorld();
+  skyDome.position.copy(camera.position);
+  // Fade only objects intersecting the actual sightline, including foliage and
+  // scenic pillars. Never change shared materials or the physics geometry.
+  blockedObstacles.clear();
+  for (const height of [0.45, 1.05, 1.45]) {
+    tmpVec.copy(world.pip.root.position);
+    tmpVec.y += height;
+    cameraDirection.subVectors(tmpVec, camera.position);
+    const length = cameraDirection.length();
+    cameraDirection.normalize();
+    for (const intersection of cameraObstructions(camera.position, cameraDirection, length)) {
+      blockedObstacles.add(intersection.object);
+    }
+  }
+  for (const [mesh, entry] of fadedObstacles) {
+    if (!blockedObstacles.has(mesh)) {
+      mesh.material = entry.original;
+      entry.faded.dispose();
+      fadedObstacles.delete(mesh);
+    }
+  }
+  for (const mesh of blockedObstacles) {
+    if (fadedObstacles.has(mesh)) continue;
+    const original = mesh.material;
+    const faded = original.clone();
+    faded.transparent = true;
+    faded.opacity = 0.13;
+    faded.depthWrite = false;
+    fadedObstacles.set(mesh, { original, faded });
+    mesh.material = faded;
+  }
 }
+
+function cameraObstructions(origin, direction, distance) {
+  cameraHits.length = 0;
+  cameraRay.set(origin, direction);
+  cameraRay.near = 0.02;
+  cameraRay.far = Math.max(0.02, distance - 0.02);
+  cameraRay.intersectObjects(world.cameraObstacles, true, cameraHits);
+  return cameraHits.filter(({object}) => {
+    if (!object.material || Array.isArray(object.material) || object.material.opacity === 0) return false;
+    const original = fadedObstacles.get(object)?.original || object.material;
+    if (original.transparent && original.opacity < 0.6) return false;
+    for (let node = object; node; node = node.parent) if (!node.visible) return false;
+    return true;
+  });
+}
+
+function clearCameraFades() {
+  for (const [mesh, entry] of fadedObstacles) {
+    mesh.material = entry.original;
+    entry.faded.dispose();
+  }
+  fadedObstacles.clear();
+}
+
 
 if (renderer) {
   renderer.setAnimationLoop(() => {
@@ -757,7 +839,11 @@ if (renderer) {
     }
 
     if (top === 'playing' && ui.topScreen === 'playing') {
-      camYaw += snap.yawDelta;
+      const followYaw = sim.grapple.active && Math.hypot(sim.vel.x, sim.vel.z) > 1
+        ? Math.atan2(-sim.vel.x, -sim.vel.z) : undefined;
+      const moveBasisYaw = cameraMotion.update(snap, realDt,
+        saveState.accessibility.autoFollowCamera, saveState.accessibility.reduceMotion, followYaw);
+      camYaw = cameraMotion.yaw;
       camPitch = Math.max(CAMERA.MIN_PITCH, Math.min(CAMERA.MAX_PITCH, camPitch + snap.pitchDelta));
 
       // Preserve discrete presses across render frames that have no fixed tick.
@@ -771,6 +857,7 @@ if (renderer) {
           {
             moveX: snap.moveX,
             moveY: snap.moveY,
+            moveBasisYaw,
             ...pendingEdges,
             jumpHeld: snap.jumpHeld,
             grappleHeld: snap.grappleHeld,
@@ -792,6 +879,7 @@ if (renderer) {
     const alpha = Math.max(0, Math.min(1, accumulator / PHYSICS.FIXED_DT));
     updateVisuals(realDt, ui.topScreen === 'playing' ? gameDt : 0, ui.topScreen === 'playing' ? alpha : 1);
     updateCamera(realDt);
+    updateScreenHUD();
     renderer.render(scene, camera);
   });
 }

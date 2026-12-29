@@ -150,6 +150,7 @@ export const ACCESSIBILITY_DEFAULTS = Object.freeze({
   reduceFlashing: false,
   highContrastReticle: false,
   invertY: false,
+  autoFollowCamera: true,
   sensitivity: 1.0,        // 0.4..2.0
 });
 

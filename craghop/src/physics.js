@@ -7,7 +7,7 @@
  * Zero DOM or Three.js dependencies so Node.js tests run it deterministically!
  */
 
-import { PHYSICS } from './config.js';
+import { PHYSICS } from './config.js?v=2';
 
 const NEVER_TICK = -1e9;
 
@@ -458,11 +458,11 @@ export function stepSimulation(sim, input, camYaw = 0, dt = PHYSICS.FIXED_DT) {
   const cosY = Math.cos(camYaw);
   const camFwdX = -sinY;
   const camFwdZ = -cosY;
-  const camRightX = cosY;
-  const camRightZ = -sinY;
-
-  const wishX = (input.moveX || 0) * camRightX + -(input.moveY || 0) * camFwdX;
-  const wishZ = (input.moveX || 0) * camRightZ + -(input.moveY || 0) * camFwdZ;
+  const moveYaw = Number.isFinite(input.moveBasisYaw) ? input.moveBasisYaw : camYaw;
+  const moveSin = Math.sin(moveYaw);
+  const moveCos = Math.cos(moveYaw);
+  const wishX = (input.moveX || 0) * moveCos + (input.moveY || 0) * moveSin;
+  const wishZ = -(input.moveX || 0) * moveSin + (input.moveY || 0) * moveCos;
   const wishMag = Math.min(1, Math.hypot(wishX, wishZ));
   const nWishX = wishMag > 0.01 ? wishX / wishMag : 0;
   const nWishZ = wishMag > 0.01 ? wishZ / wishMag : 0;

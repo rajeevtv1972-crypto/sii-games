@@ -10,7 +10,7 @@ import {
   SAVE_BAK_KEY,
   SAVE_KEY,
   SAVE_VERSION,
-} from './config.js';
+} from './config.js?v=2';
 
 export function createDefaultSave() {
   return {
@@ -105,6 +105,7 @@ export function validateAndNormalize(raw) {
       reduceFlashing: Boolean(acc.reduceFlashing),
       highContrastReticle: Boolean(acc.highContrastReticle),
       invertY: Boolean(acc.invertY),
+      autoFollowCamera: acc.autoFollowCamera !== false,
       sensitivity: clampRange(acc.sensitivity, 0.4, 2.0, base.accessibility.sensitivity),
     },
     bindings,

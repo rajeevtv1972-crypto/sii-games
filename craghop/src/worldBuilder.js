@@ -340,6 +340,7 @@ export function buildLevelWorld(scene, level, assets) {
 
   const mats = assets.materials;
   const platformMeshes = new Map();
+  const cameraObstacles = [];
   const anchorMeshes = new Map();
   const mushroomMeshes = new Map();
   const checkpointMeshes = new Map();
@@ -363,6 +364,7 @@ export function buildLevelWorld(scene, level, assets) {
     mesh.position.set(pil.x, pil.y, pil.z);
     mesh.receiveShadow = true;
     worldGroup.add(mesh);
+    cameraObstacles.push(mesh);
     disposableGeos.push(geo);
   }
 
@@ -418,6 +420,7 @@ export function buildLevelWorld(scene, level, assets) {
     addPlatformDecor(group, p, mats, banners, shared);
     worldGroup.add(group);
     platformMeshes.set(p.id, { group, body, basePos: new THREE.Vector3(p.x, p.y, p.z) });
+    cameraObstacles.push(group);
   }
 
   // 3. Glowing Lotus / Brass grapple anchor buoys
@@ -466,6 +469,7 @@ export function buildLevelWorld(scene, level, assets) {
     g.add(stem, cap);
     worldGroup.add(g);
     mushroomMeshes.set(m.id, { group: g, bounceScale: 0 });
+    cameraObstacles.push(g);
   }
 
   // 5. Cairn Piton Checkpoints
@@ -548,6 +552,7 @@ export function buildLevelWorld(scene, level, assets) {
     worldGroup,
     pip,
     platformMeshes,
+    cameraObstacles,
     anchorMeshes,
     mushroomMeshes,
     checkpointMeshes,

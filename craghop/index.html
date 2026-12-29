@@ -93,7 +93,7 @@
       <div class="hint-chip"><kbd id="hint-jump">Space</kbd><span>Jump</span></div>
       <div class="hint-chip"><kbd id="hint-grapple">F</kbd><span>Tongue</span></div>
       <div class="hint-chip"><kbd id="hint-croak">C</kbd><span>Croak</span></div>
-      <div class="hint-chip"><kbd id="hint-cam">Drag / Q E</kbd><span>Orbit</span></div>
+      <div class="hint-chip"><kbd id="hint-cam">Drag / Q E</kbd><span>Orbit manually</span></div>
     </footer>
 
     <!-- Touch Controls (shown automatically on coarse pointer / narrow screens while playing) -->
@@ -166,6 +166,7 @@
             <h3>Comfort &amp; Camera</h3>
             <label class="slider-row"><span>Screen shake</span><input id="opt-shake" type="range" min="0" max="1" step="0.05" /></label>
             <label class="slider-row"><span>Orbit speed</span><input id="opt-sens" type="range" min="0.4" max="2" step="0.05" /></label>
+            <label class="check-row"><input id="opt-auto-camera" type="checkbox" /><span>Auto-follow camera</span></label>
             <label class="check-row"><input id="opt-invert-y" type="checkbox" /><span>Invert camera Y</span></label>
             <label class="check-row"><input id="opt-reduce-motion" type="checkbox" /><span>Reduce motion</span></label>
             <label class="check-row"><input id="opt-reduce-flash" type="checkbox" /><span>Reduce flashing</span></label>
@@ -225,6 +226,6 @@
       </div>
     </section>
 
-    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/main.js?v=2"></script>
   </body>
 </html>

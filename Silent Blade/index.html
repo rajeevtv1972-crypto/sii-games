@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Silent Blade | SII Games</title>
 <meta name="description" content="A six-stage stealth fortress challenge.">
 <link rel="canonical" href="https://sii-games.pages.dev/Silent%20Blade/">
@@ -4161,6 +4161,7 @@
 
       function togglePause() {
         if (gameState === STATE.PLAYING) {
+          clearHeldInputs();
           gameState = STATE.PAUSED;
           document.getElementById("pause-subtitle").textContent = `Stage ${levelDef.id} — ${levelDef.name}`;
           document.getElementById("btn-pause-sound").textContent = `Sound: ${sound.muted ? "Off" : "On"}`;
@@ -4273,13 +4274,22 @@
         keys[e.code] = false;
       });
 
-      window.addEventListener("blur", () => {
+      function clearHeldInputs() {
         for (const k in keys) keys[k] = false;
         touchInput.active = false;
         touchInput.dx = 0;
         touchInput.dy = 0;
+        touchInput.pointerId = null;
         joystickKnob.style.transform = "translate(0px, 0px)";
-      });
+        btnStrike.classList.remove("active");
+        btnStone.classList.remove("active");
+      }
+      function pauseOnInterruption() {
+        clearHeldInputs();
+        if (gameState === STATE.PLAYING) togglePause();
+      }
+      window.addEventListener("blur", pauseOnInterruption);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) pauseOnInterruption(); });
 
       // Detect touch device to reveal virtual joystick & buttons cleanly
       function enableTouchControls() {
@@ -4324,6 +4334,7 @@
 
       joystickZone.addEventListener("pointerup", endJoystick);
       joystickZone.addEventListener("pointercancel", endJoystick);
+      joystickZone.addEventListener("lostpointercapture", endJoystick);
 
       function updateJoystick(cx, cy) {
         const maxR = 44;

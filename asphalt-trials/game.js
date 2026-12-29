@@ -7,6 +7,7 @@ const controls=$('controls'),overlay=$('overlay'),pause=$('pause'),primary=$('pr
 if(window.parent!==window)$('games-link').hidden=true;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let car=P.create(),state='menu',inputKeys=new Set(),touches=new Map(),acc=0,last=0,prev={...car},lastHud=0,lastGate=car.gate,lastLap=car.lap;
+let sceneDirty=true;
 let tireMarks=[],particles=[],lastMark=0,markPoint=null,camX=car.x,camY=car.y;
 const BEST_KEY='sii_asphalt_trials_best_v1';let best=Infinity;
 function bestKey(){return BEST_KEY+(P.map.id==='forest'?'':'_'+P.map.id)+(P.LAP_COUNT===A.DEFAULT_LAPS?'':'_laps_'+P.LAP_COUNT);}
@@ -37,15 +38,16 @@ function updateHud(){
  $('elapsed').classList.toggle('armed',state==='play'&&!car.started);
 }
 function show(next,focus=true){
- state=next;resetInputs();acc=0;last=0;controls.inert=next!=='play';track.inert=next!=='play';pause.disabled=next!=='play';overlay.hidden=next==='play';
+ state=next;overlay.dataset.state=next;sceneDirty=true;resetInputs();acc=0;last=0;controls.inert=next!=='play';track.inert=next!=='play';pause.disabled=next!=='play';overlay.hidden=next==='play';
  updateHud();
  if(next==='play'){track.focus({preventScroll:true});return;}
  $('warning').hidden=true;const intro=next==='menu',finished=next==='finish';
  $('eyebrow').textContent=intro?P.map.name.toUpperCase()+' · DRY ASPHALT':finished?'OFFICIAL RESULT · '+lapLabel().toUpperCase():'RACE SUSPENDED';
  $('menu-title').textContent=intro?'Time trial.':finished?medal(car.time)+' · '+fmt(car.time):'Race paused.';
- $('menu-copy').textContent=intro?lapLabel()+'. Eight checkpoints per lap. Gas or brake starts the clock.':finished?car.laps.map((t,i)=>'Lap '+(i+1)+': '+fmt(t)).join('  ·  ')+'  ·  Best: '+fmt(best):(car.started?'Elapsed '+fmt(car.time)+'. Continue from the same position or start a new attempt.':'Timer is still armed. Press gas or brake after resuming.');
+ $('menu-copy').textContent=intro?lapLabel()+'. Eight checkpoints per lap. Gas or brake starts the clock.':finished?'Personal best: '+fmt(best)+' · Fastest lap: '+fmt(Math.min(...car.laps)):(car.started?'Elapsed '+fmt(car.time)+'. Continue from the same position or start a new attempt.':'Timer is still armed. Press gas or brake after resuming.');
  primary.innerHTML=(intro?'Start race':finished?'Race again':'Resume race')+' <span aria-hidden="true">↗</span>';
- restart.hidden=next!=='paused';$('choose-map').hidden=intro;$('circuit-options').hidden=!intro;$('medals').hidden=next==='paused';$('controls-hint').hidden=next==='finish';
+ restart.hidden=next!=='paused';$('choose-map').hidden=intro;$('circuit-options').hidden=!intro;$('medals').hidden=!intro;$('controls-hint').hidden=next==='finish';$('race-results').hidden=!finished;
+ if(finished){const list=$('lap-splits');list.replaceChildren(...car.laps.map((t,i)=>{const li=document.createElement('li'),label=document.createElement('span'),time=document.createElement('strong');label.textContent='Lap '+(i+1);time.textContent=fmt(t);li.append(label,time);return li}));}
  if(focus)primary.focus({preventScroll:true});
 }
 function resetRace(){car=P.create();prev={...car};lastGate=car.gate;lastLap=car.lap;tireMarks=[];particles=[];markPoint=null;lastMark=0;camX=car.x;camY=car.y;updateHud();}
@@ -210,7 +212,7 @@ function scenery(){
 }
 function resize(){
  const r=track.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));
- if(track.width!==w||track.height!==h){track.width=w;track.height=h;}
+ if(track.width!==w||track.height!==h){track.width=w;track.height=h;sceneDirty=true;}
 }
 if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(track);else window.addEventListener('resize',resize);
 resize();
@@ -294,7 +296,7 @@ function frame(t){
    }
    if(t-lastHud>=75){updateHud();lastHud=t;}
  }
- draw(state==='play'?clamp(acc/STEP,0,1):1,dt);requestAnimationFrame(frame);
+ if(state==='play'||sceneDirty){draw(state==='play'?clamp(acc/STEP,0,1):1,dt);sceneDirty=false;}requestAnimationFrame(frame);
 }
 selectCircuit('forest');$('map-select').disabled=false;$('lap-select').disabled=false;primary.disabled=false;show('menu');requestAnimationFrame(frame);
 })();

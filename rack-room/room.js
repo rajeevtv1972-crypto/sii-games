@@ -165,7 +165,9 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();nudge(e.key==="ArrowLeft"?-1:1);}
   if(e.code==="Space"){e.preventDefault();if(!e.repeat)fire();}
 });
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&mode==="playing")showMenu("paused");});
+function pauseOnInterruption(){if(mode==="playing")showMenu("paused");}
+window.addEventListener("blur",pauseOnInterruption);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseOnInterruption();});
 if(window.top===window.self)$("home").hidden=false;
 texture();new ResizeObserver(resize).observe(canvas);resize();showMenu("title");requestAnimationFrame(frame);
 })();

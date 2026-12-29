@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Drift | SII Games</title>
 <meta name="description" content="Steer, dodge and dash through hazards in this reflex arcade game.">
 <link rel="canonical" href="https://sii-games.pages.dev/solar-drift/">
@@ -615,10 +615,14 @@
     voidCore: '#141926',
   };
 
+  // Storage is optional: blocked storage must not prevent play.
+  const readStored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const writeStored = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+
   // --- Audio Engine (Web Audio procedural SFX) ---
   const AudioFX = (() => {
     let ctx = null;
-    let muted = localStorage.getItem('solar_drift_muted') === '1';
+    let muted = readStored('solar_drift_muted') === '1';
     let lastGrazeTime = 0;
 
     function ensure() {
@@ -681,7 +685,7 @@
       isMuted: () => muted,
       toggleMute() {
         muted = !muted;
-        localStorage.setItem('solar_drift_muted', muted ? '1' : '0');
+        writeStored('solar_drift_muted', muted ? '1' : '0');
         return muted;
       },
       unlock: ensure,
@@ -862,6 +866,7 @@
     }
   });
   window.addEventListener('pointerup', () => { pointer.down = false; });
+  window.addEventListener('pointercancel', () => { pointer.down = false; pointer.active = false; });
 
   touchDashBtn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
@@ -884,7 +889,7 @@
     if (code === 'KeyM') {
       updateMuteIcon(AudioFX.toggleMute());
     }
-    if (code === 'KeyP' || code === 'Escape') {
+    if (!e.repeat && (code === 'KeyP' || code === 'Escape')) {
       if (state === 'playing') setPause(true);
       else if (state === 'paused') setPause(false);
     }
@@ -927,7 +932,7 @@
 
   // --- Game State ---
   let state = 'title'; // 'title' | 'playing' | 'paused' | 'gameover'
-  let bestScore = parseInt(localStorage.getItem('solar_drift_best') || '0', 10) || 0;
+  let bestScore = parseInt(readStored('solar_drift_best') || '0', 10) || 0;
   let score = 0;
   let wave = 1;
   let elapsed = 0;
@@ -1010,7 +1015,13 @@
     waveBannerTimer = 2.1;
   }
 
+  function clearInput() { keys.clear(); pointer.down = false; pointer.active = false; dashQueued = false; }
+  function pauseOnInterruption() { clearInput(); if (state === 'playing') setPause(true); }
+  window.addEventListener('blur', pauseOnInterruption);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseOnInterruption(); });
+
   function setPause(paused) {
+    clearInput();
     state = paused ? 'paused' : 'playing';
     pauseOverlay.classList.toggle('hidden', !paused);
     pauseIcon.innerHTML = paused
@@ -1079,7 +1090,7 @@
     const isNew = score > bestScore;
     if (isNew) {
       bestScore = score;
-      localStorage.setItem('solar_drift_best', String(bestScore));
+      writeStored('solar_drift_best', String(bestScore));
     }
     refreshBestUI();
     finalScore.textContent = score.toLocaleString();

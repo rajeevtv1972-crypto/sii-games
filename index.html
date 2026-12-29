@@ -14,45 +14,47 @@
 <meta property="og:url" content="https://sii-games.pages.dev/">
 <meta name="twitter:card" content="summary">
 <title>SII Games — Play free browser games</title>
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=2">
 </head>
 <body>
 <div id="home" class="shell">
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header"><a class="brand" href="/" aria-label="SII Games home"><span class="brand-mark"><img src="/assets/sii-logo.svg" width="43" height="43" alt=""></span><span>SII<strong> Games</strong></span></a><nav class="site-nav" aria-label="Main navigation"><a href="/" aria-current="page">Games</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/contact">Help</a></nav></header>
 <main id="main-content" tabindex="-1">
-<div class="hero"><div class="hero-copy"><p class="arcade-kicker"><span aria-hidden="true"></span> THE BROWSER ARCADE</p><h1>Ready, set,<br><em>play.</em></h1><p>Seven handpicked games. From real-world inspired physics to fast-paced arcade challenges, jump right in.</p><div class="hero-chips"><span>Instant play</span><span>Mouse &amp; touch</span><span>No downloads</span></div></div><div class="hero-console" aria-hidden="true"><div class="console-top"><b>SII / 07</b><span>● READY</span></div><div class="console-screen"><span class="console-grid"></span><span class="console-orbit"></span><span class="console-diamond"></span><span class="console-cross c1">+</span><span class="console-cross c2">+</span><strong>GAME<br>ON.</strong></div><div class="console-bottom"><span>SELECT YOUR GAME</span><span>▰ ▰ ▰ ▰</span></div></div></div>
-<div class="library-heading"><div><p class="arcade-kicker">PLAY YOUR WAY</p><h2>Game collection</h2></div><span class="count">7 games</span></div>
-<div class="grid">
-<a class="game-card sii-sim-card" style="--sii-card-color:#7e9f77" href="#rack-room" id="card-rack-room" aria-label="Play Rack Room">
+<div class="hero"><div class="hero-copy"><p class="arcade-kicker"><span aria-hidden="true"></span> THE BROWSER ARCADE</p><h1>Ready, set,<br><em>play.</em></h1><p>Seven handpicked games. From real-world inspired physics to fast-paced arcade challenges, jump right in.</p><div class="hero-chips"><span>Instant play</span><span>Mouse &amp; touch</span><span>No downloads</span></div><a id="last-played" class="last-played" href="#home" hidden></a></div><div class="hero-console" aria-hidden="true"><div class="console-top"><b>SII / 07</b><span>● READY</span></div><div class="console-screen"><span class="console-grid"></span><span class="console-orbit"></span><span class="console-diamond"></span><span class="console-cross c1">+</span><span class="console-cross c2">+</span><strong>GAME<br>ON.</strong></div><div class="console-bottom"><span>SELECT YOUR GAME</span><span>▰ ▰ ▰ ▰</span></div></div></div>
+<div class="library-heading"><div><p class="arcade-kicker">PLAY YOUR WAY</p><h2>Game collection</h2></div><span class="count" aria-live="polite">7 games</span></div>
+<section class="library-controls" aria-label="Find a game"><label class="library-search"><span>Search games</span><input type="search" id="library-search" placeholder="Search by name or genre" autocomplete="off"></label><div class="library-filters" role="group" aria-label="Game categories"><button type="button" data-filter="all" aria-pressed="true">All games</button><button type="button" data-filter="simulation" aria-pressed="false">Simulation</button><button type="button" data-filter="arcade" aria-pressed="false">Arcade &amp; puzzles</button></div></section>
+<div class="grid" id="game-grid">
+<a class="game-card sii-sim-card" style="--sii-card-color:#7e9f77" href="#rack-room" id="card-rack-room" data-group="simulation" data-tags="billiards snooker pool precision" aria-label="Play Rack Room">
 <div class="cover sii-sim-cover" aria-hidden="true"><img src="/assets/rack-room-cover.webp" alt="" width="800" height="500" loading="lazy" decoding="async"><span class="sim-badge">NEW / PHYSICS</span><span class="cover-label">RACK ROOM</span></div>
 <div class="card-body"><div><p class="category">Precision physics · Pool</p><h2>Rack Room</h2><p>Chalk up, aim and clear the felt with momentum, bank shots and ball collisions.</p></div><span class="sii-neo-play"><span>Play Now <span aria-hidden="true">↗</span></span></span></div>
 </a>
-<a class="game-card sii-sim-card" style="--sii-card-color:#dca86f" href="#asphalt-trials" id="card-asphalt-trials" aria-label="Play Asphalt Trials">
+<a class="game-card sii-sim-card" style="--sii-card-color:#dca86f" href="#asphalt-trials" id="card-asphalt-trials" data-group="simulation" data-tags="rally racing car driving circuit time trial" aria-label="Play Asphalt Trials">
 <div class="cover sii-sim-cover" aria-hidden="true"><img src="/assets/asphalt-trials-cover.webp?v=2" alt="" width="800" height="500" loading="lazy" decoding="async"><span class="sim-badge">NEW / PHYSICS</span><span class="cover-label">ASPHALT TRIALS</span></div>
 <div class="card-body"><div><p class="category">Driving physics · 3 circuits</p><h2>Asphalt Trials</h2><p>Choose one of three circuits and 1–10 laps, manage tyre grip and chase your personal best.</p></div><span class="sii-neo-play"><span>Play Now <span aria-hidden="true">↗</span></span></span></div>
 </a>
-<a class="game-card sii-sim-card" style="--sii-card-color:#a3bace" href="#lunar-descent" id="card-lunar-descent" aria-label="Play Lunar Descent">
+<a class="game-card sii-sim-card" style="--sii-card-color:#a3bace" href="#lunar-descent" id="card-lunar-descent" data-group="simulation" data-tags="space moon lander flight gravity" aria-label="Play Lunar Descent">
 <div class="cover sii-sim-cover" aria-hidden="true"><img src="/assets/lunar-descent-cover.webp" alt="" width="800" height="500" loading="lazy" decoding="async"><span class="sim-badge">NEW / PHYSICS</span><span class="cover-label">LUNAR DESCENT</span></div>
 <div class="card-body"><div><p class="category">Flight physics · Precision landing</p><h2>Lunar Descent</h2><p>Control thrust, conserve fuel and bring the lander down safely.</p></div><span class="sii-neo-play"><span>Play Now <span aria-hidden="true">↗</span></span></span></div>
 </a>
-<a class="game-card sii-card-blue" href="#prism-sling" id="card-prism-sling" aria-label="Play Prism Sling">
+<a class="game-card sii-card-blue" href="#prism-sling" id="card-prism-sling" data-group="arcade" data-tags="physics puzzles sling orb" aria-label="Play Prism Sling">
 <div class="cover prism" aria-hidden="true"><span class="orbit"></span><span class="trail"></span><span class="orb"></span><span class="gem g1"></span><span class="gem g2"></span><span class="gem g3"></span><span class="cover-label">PRISM SLING</span></div>
 <div class="card-body"><div><p class="category">Physics puzzle · 24 levels</p><h2>Prism Sling</h2><p>Launch glowing orbs and shatter every prism.</p></div><span class="sii-neo-play"><span>Play Now <span aria-hidden="true">↗</span></span></span></div>
 </a>
-<a class="game-card sii-card-green" href="#solar-drift" id="card-solar-drift" aria-label="Play Solar Drift">
+<a class="game-card sii-card-green" href="#solar-drift" id="card-solar-drift" data-group="arcade" data-tags="reflex dodge dash" aria-label="Play Solar Drift">
 <div class="cover solar" aria-hidden="true"><span class="sun"></span><span class="beam"></span><span class="ship"></span><span class="hazard h1"></span><span class="hazard h2"></span><span class="hazard h3"></span><span class="cover-label">SOLAR DRIFT</span></div>
 <div class="card-body"><div><p class="category">Arcade · Reflex</p><h2>Solar Drift</h2><p>Steer, dodge and dash through hazards to chase a high score.</p></div><span class="sii-neo-play"><span>Play Now <span aria-hidden="true">↗</span></span></span></div>
 </a>
-<a class="game-card sii-card-red" href="#star-dodger" id="card-star-dodger" aria-label="Play Star Dodger">
+<a class="game-card sii-card-red" href="#star-dodger" id="card-star-dodger" data-group="arcade" data-tags="space shooter arcade asteroids" aria-label="Play Star Dodger">
 <div class="cover dodger" aria-hidden="true"><span class="dodger-rock dr1"></span><span class="dodger-rock dr2"></span><span class="dodger-rock dr3"></span><span class="dodger-shot"></span><span class="dodger-star"></span><span class="dodger-ship"></span><span class="cover-label">STAR DODGER</span></div>
 <div class="card-body"><div><p class="category">Arcade · Space shooter</p><h2>Star Dodger</h2><p>Dodge or blast asteroids, chain combos and collect power-ups.</p></div><span class="sii-neo-play"><span>Play Now <span aria-hidden="true">↗</span></span></span></div>
 </a>
-<a class="game-card sii-card-blue" href="#silent-blade" id="card-silent-blade" aria-label="Play Silent Blade">
+<a class="game-card sii-card-blue" href="#silent-blade" id="card-silent-blade" data-group="arcade" data-tags="stealth adventure stages" aria-label="Play Silent Blade">
 <div class="cover blade" aria-hidden="true"><span class="cover-label">SILENT BLADE</span></div>
 <div class="card-body"><div><p class="category">Stealth · 6 stages</p><h2>Silent Blade</h2><p>Sneak past guards, steal the key and escape the fortress.</p></div><span class="sii-neo-play"><span>Play Now <span aria-hidden="true">↗</span></span></span></div>
 </a>
 </div>
+<div id="empty-library" class="empty-library" hidden><p>No games match that search.</p><button type="button" id="clear-library">Show all games</button></div>
 <noscript><p>Direct game links: <a href="./prism-sling/play.html">Prism Sling</a> · <a href="./solar-drift/">Solar Drift</a> · <a href="./Star%20Dodger/">Star Dodger</a> · <a href="./Silent%20Blade/">Silent Blade</a> · <a href="./rack-room/">Rack Room</a> · <a href="./asphalt-trials/">Asphalt Trials</a> · <a href="./lunar-descent/">Lunar Descent</a></p></noscript>
 </main>
 <footer class="footer"><a class="footer-brand" href="/"><img src="/assets/sii-logo.svg" width="32" height="32" alt=""> SII Games</a><nav class="footer-links" aria-label="Footer navigation"><a href="/about">About</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/contact">Help &amp; Contact</a></nav><p class="copyright">&copy; 2026 SII Games. Third-party components and assets retain their respective licenses.</p></footer>
@@ -65,12 +67,34 @@
 (() => {
 const games = {'rack-room':{title:'Rack Room',url:'./rack-room/'},'asphalt-trials':{title:'Asphalt Trials',url:'./asphalt-trials/'},'lunar-descent':{title:'Lunar Descent',url:'./lunar-descent/'},'prism-sling':{title:'Prism Sling',url:'./prism-sling/play.html'},'solar-drift':{title:'Solar Drift',url:'./solar-drift/'},'star-dodger':{title:'Star Dodger',url:'./Star%20Dodger/'},'silent-blade':{title:'Silent Blade',url:'./Silent%20Blade/'}};
 const home=document.getElementById('home'),player=document.getElementById('player'),frame=document.getElementById('game-frame'),name=document.getElementById('game-name'),fullscreen=document.getElementById('fullscreen');
-let active='';
+let active='',filter='all';
+const cards=[...document.querySelectorAll('.game-card')],search=document.getElementById('library-search'),filters=[...document.querySelectorAll('[data-filter]')],count=document.querySelector('.count'),empty=document.getElementById('empty-library'),lastPlayed=document.getElementById('last-played');
+const LAST_KEY='sii_last_played_v1';
+function updateLibrary(){
+ const q=search.value.trim().toLowerCase();let shown=0;
+ for(const card of cards){
+  const matches=(filter==='all'||card.dataset.group===filter)&&(!q||(card.textContent+' '+card.dataset.tags).toLowerCase().includes(q));
+  card.hidden=!matches;if(matches)shown++;
+ }
+ count.textContent=shown===cards.length?cards.length+' games':shown+' of '+cards.length+' games';
+ empty.hidden=shown!==0;
+ for(const button of filters)button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
+}
+search.addEventListener('input',updateLibrary);
+for(const button of filters)button.addEventListener('click',()=>{filter=button.dataset.filter;updateLibrary();});
+document.getElementById('clear-library').addEventListener('click',()=>{filter='all';search.value='';updateLibrary();search.focus();});
+function setLastPlayed(key,persist=false){
+ if(!Object.hasOwn(games,key))return;
+ lastPlayed.href='#'+key;lastPlayed.textContent='Play again: '+games[key].title+' ↗';lastPlayed.hidden=false;
+ if(persist)try{localStorage.setItem(LAST_KEY,key)}catch{}
+}
+try{setLastPlayed(localStorage.getItem(LAST_KEY))}catch{}
+
 function route(){
  const key=location.hash.slice(1), game=Object.hasOwn(games,key)?games[key]:null;
  if(game){
   if(key===active)return;
-  active=key;home.hidden=true;player.hidden=false;document.body.style.overflow='hidden';
+  active=key;setLastPlayed(key,true);home.hidden=true;player.hidden=false;document.body.style.overflow='hidden';
   name.textContent=game.title;frame.title=game.title;frame.src=game.url;
   document.title=game.title+' | SII Games';
   frame.addEventListener('load',()=>{if(active===key)frame.focus();},{once:true});
@@ -78,7 +102,7 @@ function route(){
   const previous=active;active='';frame.removeAttribute('src');player.hidden=true;home.hidden=false;document.body.style.overflow='';
   document.title='SII Games — Play free browser games';
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
-  if(previous)document.getElementById('card-'+previous)?.focus();
+  if(previous){const card=document.getElementById('card-'+previous);if(card&&!card.hidden)card.focus();else lastPlayed.focus();}
  }
 }
 if(document.fullscreenEnabled&&player.requestFullscreen){

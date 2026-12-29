@@ -662,6 +662,9 @@
     }
   });
 
+  const pauseOnInterruption = () => { if (mode === 'playing' && !CrazyGamesBridge.adInProgress) openPause(); };
+  window.addEventListener('blur', pauseOnInterruption);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseOnInterruption(); });
   window.addEventListener('resize', () => renderer.resize());
 
   // CrazyGames ad & mute hooks

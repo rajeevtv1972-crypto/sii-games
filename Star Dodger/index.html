@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#050610">
   <title>Star Dodger | SII Games</title>
 <meta name="description" content="Dodge or blast asteroids, collect power-ups and chase your best score.">
@@ -3227,7 +3227,10 @@
       window.addEventListener('resize', handleResize);
       window.addEventListener('keydown', onKeyDown, { passive: false });
       window.addEventListener('keyup', onKeyUp);
-      window.addEventListener('blur', clearInputs);
+      window.addEventListener('blur', () => {
+        clearInputs();
+        if (state === GAME_STATE.PLAYING) pauseGame();
+      });
 
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && state === GAME_STATE.PLAYING) {

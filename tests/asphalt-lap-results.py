@@ -43,7 +43,8 @@ with sync_playwright() as w:
         expect(p.locator("#elapsed")).to_have_text("00:00.00")
         p.locator("[data-action=throttle]").tap()
         expect(p.locator("#eyebrow")).to_have_text("OFFICIAL RESULT · "+str(n)+(" LAP" if n==1 else " LAPS"),timeout=20000)
-        assert p.locator("#menu-copy").inner_text().count("Lap ")==n
+        expect(p.locator("#lap-splits li")).to_have_count(n)
+        expect(p.locator("#menu-copy")).to_contain_text("Fastest lap:")
         expect(p.locator("#lap")).to_have_text(f"{n} / {n}")
         record=p.evaluate(f"Number(localStorage.getItem('sii_asphalt_trials_best_v1_laps_{n}'))")
         assert record>0
@@ -59,5 +60,29 @@ with sync_playwright() as w:
     expect(p.locator("#best")).to_have_text("00:55.00")
     p.locator("#lap-select").select_option("3")
     expect(p.locator("#best")).not_to_have_text("—")
+    # Maximum race length on the coastal circuit, at narrow and short screen sizes.
+    p.set_viewport_size({"width":320,"height":640})
+    p.locator("#map-select").select_option("coast")
+    p.locator("#lap-select").select_option("10")
+    p.locator("#primary").tap()
+    p.locator("[data-action=throttle]").tap()
+    expect(p.locator("#eyebrow")).to_have_text("OFFICIAL RESULT · 10 LAPS",timeout=30000)
+    expect(p.locator("#lap-splits li")).to_have_count(10)
+    expect(p.locator("#lap")).to_have_text("10 / 10")
+    expect(p.locator("#lap-splits li").last).to_contain_text("Lap 10")
+    assert p.evaluate("Number(localStorage.getItem('sii_asphalt_trials_best_v1_coast_laps_10'))")>0
+    assert p.evaluate("localStorage.getItem('sii_asphalt_trials_best_v1')")=="55"
+    for width,height in [(320,640),(844,390)]:
+        p.set_viewport_size({"width":width,"height":height})
+        p.wait_for_timeout(150)
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        for sel in ["#primary","#choose-map"]:
+            button=p.locator(sel)
+            expect(button).to_be_visible()
+            assert button.evaluate("""b=>{const r=b.getBoundingClientRect(),m=document.querySelector('.menu').getBoundingClientRect();return r.top>=m.top-1&&r.bottom<=m.bottom+1&&r.right<=innerWidth}"""),(width,sel)
+        print("PASS ten-lap result actions",width,flush=True)
+    p.locator("#choose-map").tap()
+    expect(p.locator("#map-select")).to_have_value("coast")
+    expect(p.locator("#lap-select")).to_have_value("10")
     assert not errors,errors
     browser.close()

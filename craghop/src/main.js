@@ -11,19 +11,20 @@
  */
 
 import * as THREE from 'three';
-import { CAMERA, PHYSICS } from './config.js?v=2';
+import { CAMERA, PHYSICS } from './config.js?v=3';
 import { CameraMotion } from './camera-motion.js';
 import { formatKeyLabel, InputManager } from './input.js?v=2';
-import { loadSave, writeSave } from './save.js?v=2';
+import { loadSave, writeSave } from './save.js?v=3';
 import { createSummitSpireLevel } from './level.js';
 import { generateSeededSpire } from './procgen.js';
 import { todaySeedString } from './rng.js';
 import { createSimulation, resetSimulation, respawnAtCheckpoint, stepSimulation } from './physics.js?v=2';
-import { createProceduralMaterials } from './textures.js';
-import { createCloudSeaMaterial, createSkyDomeMaterial } from './shaders.js';
-import { buildLevelWorld } from './worldBuilder.js?v=2';
+import { createProceduralMaterials } from './textures.js?v=3';
+import { createCinematicPass } from './cinematic.js';
+import { createCloudSeaMaterial, createSkyDomeMaterial } from './shaders.js?v=3';
+import { buildLevelWorld } from './worldBuilder.js?v=3';
 import { AudioEngine } from './audio.js';
-import { GameUI } from './ui.js?v=2';
+import { GameUI } from './ui.js?v=3';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -75,7 +76,8 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
 sun.position.set(24, 38, 22);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+const mobileGraphics = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth,innerHeight)<600;
+sun.shadow.mapSize.set(mobileGraphics ? 1024 : 2048, mobileGraphics ? 1024 : 2048);
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.04;
 const sc = sun.shadow.camera;
@@ -92,12 +94,29 @@ scene.add(sun.target);
 const rim = new THREE.DirectionalLight(0xffcf99, 0.65);
 rim.position.set(-20, 12, -24);
 scene.add(rim);
+const lanternFill=new THREE.PointLight(0xffd095, 7, 8, 2);
+scene.add(lanternFill);
+const daySun=new THREE.Color(0xfff2dd), duskSun=new THREE.Color(0xffb087);
+const daySky=new THREE.Color(0xd7f1ff), duskSky=new THREE.Color(0xa7b2f2);
 
 // ------------------------------------------------------------------
 // 2. Save, Audio, Input, Assets, UI
 // ------------------------------------------------------------------
 const loaded = loadSave();
 const saveState = loaded.data;
+const cinematicPass=createCinematicPass(renderer);
+let previousCinematic=null;
+function applyGraphicsSettings(){
+  if(!renderer || previousCinematic===saveState.accessibility.cinematicGraphics)return;
+  previousCinematic=saveState.accessibility.cinematicGraphics;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1, previousCinematic && !mobileGraphics ? 1.5 : 1.15));
+  renderer.setSize(innerWidth,innerHeight);
+  cinematicPass?.resize();
+  lanternFill.visible=previousCinematic;
+  skyMat.uniforms.uCinematic.value=cinematicPass && previousCinematic ? 1 : 0;
+  cloudSeaMat.uniforms.uCinematic.value=skyMat.uniforms.uCinematic.value;
+}
+applyGraphicsSettings();
 let activeSeed = todaySeedString();
 
 const audio = new AudioEngine(saveState.audio);
@@ -215,6 +234,7 @@ const ui = new GameUI({
   onSettingsChange(partial) {
     Object.assign(saveState.audio, partial.audio);
     Object.assign(saveState.accessibility, partial.accessibility);
+    applyGraphicsSettings();
     audio.applySettings(saveState.audio);
     persistSave();
   },
@@ -276,6 +296,7 @@ Object.assign(window, {
     grapplePhase: sim?.grapple.phase,
     runTime: sim?.runTime,
     summitReached: sim?.summitReached,
+    graphics: { cinematic: saveState.accessibility.cinematicGraphics, postPass: !!cinematicPass && saveState.accessibility.cinematicGraphics, fov:camera.fov, sunlight:sun.intensity, lantern:lanternFill.intensity },
     camera: { yaw: camYaw, arm: cameraArm, faded: fadedObstacles.size, position: camera.position.toArray(), focus: camFocus.toArray(), pitch: camPitch },
   }),
 });
@@ -475,6 +496,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   if (renderer) renderer.setSize(window.innerWidth, window.innerHeight);
+  cinematicPass?.resize();
 });
 
 canvas.addEventListener('webglcontextlost', (e) => {
@@ -667,7 +689,14 @@ function updateVisuals(realDt, gameDt, alpha) {
 
   // Move directional light frustum smoothly with Pip (sharp shadows at every altitude!)
   sun.target.position.set(ix, iy, iz);
-  sun.position.set(ix + 24, iy + 36, iz + 20);
+  const azimuth=0.72+altProgress*0.52;
+  sun.position.set(ix+Math.cos(azimuth)*32,iy+36-altProgress*10,iz+Math.sin(azimuth)*32);
+  sun.color.lerpColors(daySun,duskSun,altProgress);
+  sun.intensity=2.6-altProgress*0.5;
+  hemi.color.lerpColors(daySky,duskSky,altProgress);
+  rim.intensity=0.55+altProgress*0.4;
+  lanternFill.position.set(ix,iy+1.25,iz);
+  lanternFill.intensity=(4+altProgress*8)*(0.6+0.4*stamRatio);
 
 }
 
@@ -703,6 +732,9 @@ function updateScreenHUD() {
 }
 
 function updateCamera(realDt) {
+  const extraFov=saveState.accessibility.reduceMotion || ui.topScreen!=='playing' ? 0 : Math.min(3.8,Math.hypot(sim.vel.x,sim.vel.z)*0.16);
+  const fov= camera.fov+(CAMERA.FOV+extraFov-camera.fov)*(1-Math.exp(-5*realDt));
+  if(Math.abs(fov-camera.fov)>0.005){camera.fov=fov;camera.updateProjectionMatrix();}
   if (ui.topScreen === 'title' || ui.topScreen === 'victory') {
     clearCameraFades();
     const orbitSpeed = saveState.accessibility.reduceMotion ? 0.04 : 0.14;
@@ -779,6 +811,7 @@ function updateCamera(realDt) {
   for (const [mesh, entry] of fadedObstacles) {
     if (!blockedObstacles.has(mesh)) {
       mesh.material = entry.original;
+      mesh.castShadow = entry.castShadow;
       entry.faded.dispose();
       fadedObstacles.delete(mesh);
     }
@@ -790,8 +823,9 @@ function updateCamera(realDt) {
     faded.transparent = true;
     faded.opacity = 0.13;
     faded.depthWrite = false;
-    fadedObstacles.set(mesh, { original, faded });
+    fadedObstacles.set(mesh, { original, faded, castShadow:mesh.castShadow });
     mesh.material = faded;
+    mesh.castShadow = false;
   }
 }
 
@@ -813,6 +847,7 @@ function cameraObstructions(origin, direction, distance) {
 function clearCameraFades() {
   for (const [mesh, entry] of fadedObstacles) {
     mesh.material = entry.original;
+    mesh.castShadow = entry.castShadow;
     entry.faded.dispose();
   }
   fadedObstacles.clear();
@@ -880,6 +915,7 @@ if (renderer) {
     updateVisuals(realDt, ui.topScreen === 'playing' ? gameDt : 0, ui.topScreen === 'playing' ? alpha : 1);
     updateCamera(realDt);
     updateScreenHUD();
-    renderer.render(scene, camera);
+    if(cinematicPass && saveState.accessibility.cinematicGraphics)cinematicPass.render(scene,camera,Math.max(0,Math.min(1,sim.pos.y/currentLevel.summit.height)));
+    else renderer.render(scene, camera);
   });
 }

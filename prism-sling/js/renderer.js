@@ -26,6 +26,36 @@
     return c;
   }
 
+  // Original procedural material maps, cached once. Canvas 2D PBR-inspired
+  // roughness/reflectance approximations, not a physical 3D shader.
+  function metalMap(size, brushed) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    let seed = 31277;
+    const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < size * size * .42; i++) {
+      const x = rand() * size, y = rand() * size;
+      ctx.fillStyle = i % 3 ? 'rgba(181,220,250,.085)' : 'rgba(1,5,15,.15)';
+      ctx.fillRect(x, y, brushed ? 2 + rand() * 27 : 1 + rand() * 2, .45 + rand() * .85);
+    }
+    if (!brushed) {
+      // Subtle diamond-plate seams, like anodized floor panels.
+      ctx.strokeStyle = '#789fc420'; ctx.lineWidth = .8;
+      for (let y = 12; y < size; y += 24) for (let x = 12; x < size; x += 24) {
+        ctx.beginPath();ctx.moveTo(x - 5,y);ctx.lineTo(x,y-2);ctx.lineTo(x+5,y);ctx.lineTo(x,y+2);ctx.closePath();ctx.stroke();
+      }
+    }
+    return c;
+  }
+  function makeGradeMap() {
+    const c=document.createElement('canvas');c.width=320;c.height=180;const g=c.getContext('2d');
+    const tint=g.createLinearGradient(0,0,320,180);
+    tint.addColorStop(0,'rgba(41,168,220,.035)');tint.addColorStop(.5,'rgba(11,26,47,0)');tint.addColorStop(1,'rgba(44,15,68,.15)');
+    g.fillStyle=tint;g.fillRect(0,0,320,180);
+    const vignette=g.createRadialGradient(160,90,50,160,90,185);
+    vignette.addColorStop(0,'rgba(2,8,20,0)');vignette.addColorStop(.75,'rgba(2,8,20,.05)');vignette.addColorStop(1,'rgba(2,8,20,.26)');g.fillStyle=vignette;g.fillRect(0,0,320,180);
+    return c;
+  }
   function createParticles() {
     return {
       sparks: [],
@@ -57,6 +87,14 @@
       this.flashAlpha = 0;
       this.flashColor = '#ffffff';
       this.fx = createParticles();
+      this.motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.reducedMotion=this.motionPreference.matches;
+      this.motionPreference.addEventListener('change',()=>{this.reducedMotion=this.motionPreference.matches;this.shakeMag=0;this.flashAlpha=0;this.cameraX=0;this.cameraY=0;});
+      this.cameraX=0;this.cameraY=0;this.fxTime=0;this.fxDt=0;
+      this.lightX=CONFIG.WIDTH*.4;this.lightY=CONFIG.HEIGHT*.42;
+      this.floorMaterial=this.ctx.createPattern(metalMap(144,false),'repeat');
+      this.brushMaterial=this.ctx.createPattern(metalMap(144,true),'repeat');
+      this.gradeMap=makeGradeMap();
 
       // Cached offscreen glow sprites (fast on 4GB Chromebooks!)
       this.glows = {
@@ -105,12 +143,13 @@
     }
 
     addShake(amount) {
-      this.shakeMag = Math.min(20, Math.max(this.shakeMag, amount));
+      if (!this.reducedMotion) this.shakeMag = Math.min(8, Math.max(this.shakeMag, amount));
     }
 
     addFlash(color, alpha) {
+      if (this.reducedMotion) return;
       this.flashColor = color;
-      this.flashAlpha = Math.max(this.flashAlpha, alpha);
+      this.flashAlpha = Math.min(.1,Math.max(this.flashAlpha, alpha));
     }
 
     clearLevelFX() {
@@ -119,6 +158,7 @@
       this.fx.texts = [];
       this.shakeMag = 0;
       this.flashAlpha = 0;
+      this.cameraX=0;this.cameraY=0;
     }
 
     spawnBurst(x, y, color, count, speedMin, speedMax, sizeMin, sizeMax, lifeMin, lifeMax, shape) {
@@ -256,6 +296,7 @@
     }
 
     updateFX(dt) {
+      this.fxTime+=dt;this.fxDt=dt;
       // Ambient dust
       for (let i = 0; i < this.fx.ambient.length; i++) {
         const a = this.fx.ambient[i];
@@ -293,7 +334,7 @@
         if (t.life <= 0) { this.fx.texts.splice(i, 1); }
       }
 
-      if (this.shakeMag > 0) this.shakeMag = Math.max(0, this.shakeMag - dt * 38);
+      if (this.shakeMag > 0) this.shakeMag = Math.max(0, this.shakeMag - dt * 24);
       if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 1.4);
     }
 
@@ -302,6 +343,75 @@
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = alpha;
       ctx.drawImage(sprite, x - size * 0.5, y - size * 0.5, size, size);
+      ctx.restore();
+    }
+
+    updateLight(state,ui) {
+      const active=state.orbs.find(o=>o.alive);
+      const px=active?active.x:ui.aim?.active?ui.aim.pullX:state.launcher.x;
+      const py=active?active.y:ui.aim?.active?ui.aim.pullY:state.launcher.y;
+      // Dynamic world-space key lamp. Hold steady on reduced motion.
+      const ease=this.reducedMotion?1:1-Math.exp(-Math.max(this.fxDt,1/240)*15);
+      this.lightX+=(px-this.lightX)*ease;this.lightY+=(py-this.lightY)*ease;
+      const canMove=!this.reducedMotion&&!!active&&!ui.aim?.active&&!ui.overlayOpen;
+      if (canMove) {
+        const f=1-Math.exp(-this.fxDt*9);
+        this.cameraX+=(Math.max(-4,Math.min(4,(CONFIG.WIDTH*.5-active.x)*.007))-this.cameraX)*f;
+        this.cameraY+=(Math.max(-3,Math.min(3,(CONFIG.HEIGHT*.5-active.y)*.007))-this.cameraY)*f;
+      } else this.cameraX=this.cameraY=0;
+      return canMove;
+    }
+
+    drawLightPools(ctx,state) {
+      const p=CONFIG.ARENA_PAD;
+      ctx.save();ctx.beginPath();ctx.rect(p,p,CONFIG.WIDTH-2*p,CONFIG.HEIGHT-2*p);ctx.clip();
+      // Broad directional overhead illumination plus moving in-scene light from charged orbs.
+      let g=ctx.createRadialGradient(CONFIG.WIDTH*.3,CONFIG.HEIGHT*.19,35,CONFIG.WIDTH*.3,CONFIG.HEIGHT*.19,620);
+      g.addColorStop(0,'rgba(146,190,239,.13)');g.addColorStop(.52,'rgba(76,111,174,.06)');g.addColorStop(1,'rgba(76,111,174,0)');
+      ctx.fillStyle=g;ctx.fillRect(p,p,CONFIG.WIDTH-2*p,CONFIG.HEIGHT-2*p);
+      g=ctx.createRadialGradient(this.lightX,this.lightY,5,this.lightX,this.lightY,265);
+      g.addColorStop(0,'rgba(44,225,255,.22)');g.addColorStop(.48,'rgba(31,165,241,.10)');g.addColorStop(1,'rgba(31,165,241,0)');
+      ctx.fillStyle=g;ctx.fillRect(this.lightX-265,this.lightY-265,530,530);
+      for(let i=1;i<Math.min(4,state.orbs.length);i++){
+        const o=state.orbs[i];if(o.alive)this.drawGlow(ctx,o.isSplitChild?this.glows.green:this.glows.cyan,o.x,o.y,245,.20);
+      }
+      // Warm/cool accent pools anchored to active gameplay geometry.
+      for(const q of state.prisms)if(q.alive)this.drawGlow(ctx,q.hp>=2?this.glows.purple:this.glows.cyan,q.x,q.y,q.r*6.2,.13);
+      ctx.restore();
+    }
+
+    drawProjectedShadows(ctx,state) {
+      const p=CONFIG.ARENA_PAD;
+      ctx.save();ctx.beginPath();ctx.rect(p,p,CONFIG.WIDTH-2*p,CONFIG.HEIGHT-2*p);ctx.clip();
+      const offset=(x,y,extent)=>{
+        const dx=x-this.lightX,dy=y-this.lightY,dist=Math.hypot(dx,dy)||1;
+        const reach=4+Math.min(12,dist*.022)+extent*.04;
+        return [dx/dist*reach,dy/dist*reach];
+      };
+      // Draw the shadows at the actual moved object positions. No collision geometry changes.
+      const box=w=>{
+        const [sx,sy]=offset(w.x,w.y,Math.min(w.w,w.h));
+        ctx.save();ctx.translate(w.x+sx,w.y+sy);ctx.rotate(w.angle||0);
+        // Layered soft edges instead of expensive full-canvas blur passes.
+        ctx.fillStyle='rgba(1,5,13,.12)';ctx.fillRect(-w.w*.5-5,-w.h*.5-5,w.w+10,w.h+10);
+        ctx.fillStyle='rgba(1,5,13,.32)';ctx.fillRect(-w.w*.5-2,-w.h*.5-2,w.w+4,w.h+4);ctx.restore();
+      };
+      for(const w of state.walls)box(w);
+      for(const w of state.gates)box({x:w.cx,y:w.cy,w:w.w,h:w.h,angle:w.angle});
+      for(const w of state.glass)if(w.alive)box(w);
+      const disc=o=>{
+        const [sx,sy]=offset(o.x,o.y,o.r);
+        ctx.save();ctx.translate(o.x+sx,o.y+sy);
+        const a=Math.atan2(sy,sx);ctx.rotate(a);ctx.scale(1.35,.85);
+        const rad=o.r+7,g=ctx.createRadialGradient(0,0,o.r*.28,0,0,rad);
+        g.addColorStop(0,'rgba(1,5,13,.55)');g.addColorStop(.48,'rgba(1,5,13,.38)');g.addColorStop(1,'rgba(1,5,13,0)');
+        ctx.fillStyle=g;ctx.fillRect(-rad,-rad,rad*2,rad*2);ctx.restore();
+      };
+      for(const q of state.prisms)if(q.alive)disc(q);
+      for(const q of state.bumpers)disc(q);
+      for(const q of state.bombs)if(q.alive)disc(q);
+      for(const q of state.wells)disc(q);
+      for(const q of state.splitters)if(!q.used)disc(q);
       ctx.restore();
     }
 
@@ -321,13 +431,16 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, this.viewW, this.viewH);
 
-      // Apply world transform + camera shake
-      const shakeX = this.shakeMag > 0.1 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
-      const shakeY = this.shakeMag > 0.1 ? (Math.random() - 0.5) * this.shakeMag * 2 : 0;
+      // Cinematic drift/recoil is visual only, and held perfectly still while aiming.
+      const canMove=this.updateLight(state,ui);
+      const shakeX=canMove?Math.sin(this.fxTime*27)*this.shakeMag*.43+this.cameraX:0;
+      const shakeY=canMove?Math.sin(this.fxTime*32+1.7)*this.shakeMag*.34+this.cameraY:0;
       ctx.translate(this.offsetX + shakeX * this.scale, this.offsetY + shakeY * this.scale);
       ctx.scale(this.scale, this.scale);
 
       this.drawBackgroundGrid(ctx, state.time);
+      this.drawLightPools(ctx,state);
+      this.drawProjectedShadows(ctx,state);
       this.drawArenaFrame(ctx, state.time);
 
       // Field rings (wells & bomb preview ranges)
@@ -377,7 +490,7 @@
       }
 
       // Screen flash overlay
-      if (this.flashAlpha > 0.005) {
+      if (!this.reducedMotion && this.flashAlpha > 0.005) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = this.flashAlpha;
@@ -386,6 +499,8 @@
         ctx.restore();
       }
 
+      // Final restrained color-grade pass in viewport space, never applied to DOM controls.
+      ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.drawImage(this.gradeMap,0,0,this.viewW,this.viewH);
       ctx.restore();
     }
 
@@ -399,13 +514,19 @@
       ctx.rect(pad, pad, w, h);
       ctx.clip();
 
-      // Subtle arena interior darkening
-      ctx.fillStyle = 'rgba(7, 10, 22, 0.42)';
-      ctx.fillRect(pad, pad, w, h);
+      // Brushed composite floor with original cached reflectance/roughness detail.
+      const floor=ctx.createLinearGradient(pad,pad,pad+w,pad+h);
+      floor.addColorStop(0,'#24314c');floor.addColorStop(.43,'#141e35');floor.addColorStop(1,'#11172c');
+      ctx.fillStyle=floor;ctx.fillRect(pad,pad,w,h);
+      ctx.save();ctx.globalAlpha=.37;ctx.fillStyle=this.floorMaterial;ctx.fillRect(pad,pad,w,h);ctx.restore();
+      ctx.strokeStyle='rgba(126,169,212,.09)';ctx.lineWidth=1;
+      for(let x=pad+144;x<pad+w;x+=144){ctx.beginPath();ctx.moveTo(x,pad);ctx.lineTo(x,pad+h);ctx.stroke();}
+      for(let y=pad+144;y<pad+h;y+=144){ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(pad+w,y);ctx.stroke();}
+
 
       // Crisp blueprint grid
       const step = 48;
-      const ox = (t * 6) % step;
+      const ox = 0;
       ctx.strokeStyle = C.grid;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -443,10 +564,13 @@
       ctx.lineWidth = 8;
       ctx.strokeRect(p, p, w, h);
 
-      // Crisp inner rim
-      ctx.strokeStyle = '#5c83d6';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(p, p, w, h);
+      // Anodized, chamfered rim with a lit face and darker inset lip.
+      const rail=ctx.createLinearGradient(p,p,p+w,p+h);
+      rail.addColorStop(0,'#3c6c9e');rail.addColorStop(.35,'#203e68');
+      rail.addColorStop(.72,'#33567d');rail.addColorStop(1,'#182746');
+      ctx.strokeStyle=rail;ctx.lineWidth=7;ctx.strokeRect(p,p,w,h);
+      ctx.strokeStyle='#162d4d';ctx.lineWidth=2;ctx.strokeRect(p+4,p+4,w-8,h-8);
+      ctx.strokeStyle='#78a4db';ctx.lineWidth=1.6;ctx.strokeRect(p-2,p-2,w+4,h+4);
 
       // Glowing corner brackets
       const pulse = 0.72 + Math.sin(t * 2.2) * 0.22;
@@ -512,12 +636,17 @@
           ctx.lineWidth = 7;
           ctx.strokeRect(-hw, -hh, w.w, w.h);
 
-          // Solid dark metallic neon slab
-          const grad = ctx.createLinearGradient(-hw, -hh, hw, hh);
-          grad.addColorStop(0, '#222f58');
-          grad.addColorStop(1, '#121a33');
-          ctx.fillStyle = grad;
-          ctx.fillRect(-hw, -hh, w.w, w.h);
+          // Anodized metal slab: tint, brushed roughness and a dynamic specular band.
+          const ang=w.angle||0,c=Math.cos(ang),n=Math.sin(ang),dx=this.lightX-w.x,dy=this.lightY-w.y;
+          const lx=dx*c+dy*n,ly=-dx*n+dy*c,d=Math.hypot(lx,ly)||1;
+          const gx=lx/d*hw,gy=ly/d*hh,grad=ctx.createLinearGradient(gx,gy,-gx,-gy);
+          grad.addColorStop(0,'#5a7493');grad.addColorStop(.24,'#394d73');grad.addColorStop(.5,'#283c60');grad.addColorStop(1,'#142038');
+          ctx.fillStyle=grad;ctx.fillRect(-hw,-hh,w.w,w.h);
+          ctx.save();ctx.globalAlpha=.62;ctx.fillStyle=this.brushMaterial;ctx.fillRect(-hw,-hh,w.w,w.h);ctx.restore();
+          const spec=ctx.createRadialGradient(gx*.65,gy*.65,0,gx*.65,gy*.65,Math.max(hw,hh)*1.5+5);
+          spec.addColorStop(0,'rgba(123,238,255,.27)');spec.addColorStop(.44,'rgba(123,238,255,.08)');spec.addColorStop(1,'rgba(123,238,255,0)');
+          ctx.fillStyle=spec;ctx.fillRect(-hw,-hh,w.w,w.h);
+
 
           ctx.strokeStyle = C.wallHighlight;
           ctx.lineWidth = 2.2;
@@ -568,8 +697,12 @@
         const strong = g.hp >= 2;
         const base = strong ? C.glassStrong : C.glass;
 
-        ctx.fillStyle = g.hitFlash > 0.2 ? 'rgba(255,255,255,0.55)' : (strong ? 'rgba(255, 126, 71, 0.28)' : 'rgba(255, 179, 71, 0.22)');
-        ctx.fillRect(-hw, -hh, g.w, g.h);
+        const glassGrad=ctx.createLinearGradient(-hw,-hh,hw,hh);
+        glassGrad.addColorStop(0,strong?'rgba(255,126,71,.54)':'rgba(255,225,153,.44)');
+        glassGrad.addColorStop(.37,'rgba(255,210,130,.10)');glassGrad.addColorStop(.8,'rgba(255,174,77,.28)');glassGrad.addColorStop(1,'rgba(255,225,170,.42)');
+        ctx.fillStyle=(!this.reducedMotion&&g.hitFlash>0.2)?'rgba(255,255,255,.55)':glassGrad;
+        ctx.fillRect(-hw,-hh,g.w,g.h);
+        ctx.fillStyle='rgba(255,248,205,.08)';ctx.fillRect(-hw+3,-hh+3,Math.max(0,g.w-6),Math.max(0,g.h*.28-3));
 
         ctx.strokeStyle = base;
         ctx.lineWidth = strong ? 3.2 : 2.2;
@@ -605,7 +738,9 @@
         const r = b.r * (1 + b.kick * 0.24 + Math.sin(t * 4 + i) * 0.03);
         this.drawGlow(ctx, this.glows.green, b.x, b.y, r * 3.2, 0.36 + b.kick * 0.3);
         ctx.save();
-        ctx.fillStyle = '#0d2b25';
+        const dx=this.lightX-b.x,dy=this.lightY-b.y,d=Math.hypot(dx,dy)||1;
+        const g=ctx.createRadialGradient(b.x+dx/d*r*.5,b.y+dy/d*r*.5,1,b.x,b.y,r);
+        g.addColorStop(0,'#7cd2ad');g.addColorStop(.42,'#326356');g.addColorStop(1,'#102a26');ctx.fillStyle=g;
         ctx.strokeStyle = b.kick > 0.2 ? '#e9fff6' : C.bumper;
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -880,13 +1015,13 @@
         const pulse = 1 + Math.sin(t * 3.6 + p.pulsePhase) * 0.055;
         const r = p.r * pulse;
         const glow = strong ? this.glows.purple : this.glows.cyan;
-        const col = p.hitFlash > 0.2 ? '#ffffff' : (strong ? '#9ba8ff' : C.prismPrimary);
+        const col = !this.reducedMotion&&p.hitFlash > 0.2 ? '#ffffff' : (strong ? '#9ba8ff' : C.prismPrimary);
 
         this.drawGlow(ctx, glow, p.x, p.y, r * 4.2, 0.56);
 
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.rotate(t * 0.75 + p.pulsePhase * 0.3);
+        const rotation=t*.75+p.pulsePhase*.3;ctx.rotate(rotation);
 
         // Armored outer ring for 2-HP prism
         if (strong) {
@@ -908,12 +1043,26 @@
         }
         ctx.closePath();
 
-        const grad = ctx.createLinearGradient(-r, -r, r, r);
-        grad.addColorStop(0, '#eaffff');
-        grad.addColorStop(0.45, col);
-        grad.addColorStop(1, strong ? '#3b4dff' : '#008eb0');
-        ctx.fillStyle = grad;
-        ctx.fill();
+        // Faceted dielectric crystal: reflectance intensity changes with the nearest moving lamp.
+        const dx=this.lightX-p.x,dy=this.lightY-p.y;
+        const angle=Math.atan2(dy,dx)-rotation,lx=Math.cos(angle)*r,ly=Math.sin(angle)*r;
+        const grad=ctx.createLinearGradient(lx,ly,-lx,-ly);
+        grad.addColorStop(0,'#efffff');grad.addColorStop(.25,col);grad.addColorStop(.75,strong?'#545bd9':'#048298');
+        grad.addColorStop(1,strong?'#292b76':'#07485d');ctx.fillStyle=grad;ctx.fill();
+        // Explicit translucent facets suggest depth while keeping exact gameplay silhouette.
+        for(let k=0;k<sides;k++){
+          const a=(k*Math.PI*2)/sides-Math.PI*.5,bb=((k+1)*Math.PI*2)/sides-Math.PI*.5;
+          const light=Math.cos((a+bb)*.5-angle);
+          ctx.fillStyle=light>0?'rgba(246,255,255,'+(.07+light*.22)+')':'rgba(4,20,53,'+(.04-light*.18)+')';
+          ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.lineTo(Math.cos(bb)*r,Math.sin(bb)*r);ctx.closePath();ctx.fill();
+        }
+        // Rebuild outline after individual facets.
+        ctx.beginPath();
+        for(let k=0;k<sides;k++){
+          const a=(k*Math.PI*2)/sides-Math.PI*.5;const x=Math.cos(a)*r,y=Math.sin(a)*r;
+          if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+        }
+        ctx.closePath();
 
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2.4;
@@ -1054,10 +1203,10 @@
         // Glow + crisp white-hot core
         this.drawGlow(ctx, o.isSplitChild ? this.glows.split : this.glows.cyan, o.x, o.y, 64, 0.78);
         ctx.save();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
-        ctx.fill();
+        const dx=this.lightX-o.x,dy=this.lightY-o.y,d=Math.hypot(dx,dy)||1;
+        const g=ctx.createRadialGradient(o.x+dx/d*o.r*.42,o.y+dy/d*o.r*.42,.1,o.x,o.y,o.r);
+        g.addColorStop(0,'#fff');g.addColorStop(.64,'#e0ffff');g.addColorStop(.9,o.isSplitChild?'#7affac':'#63dfff');g.addColorStop(1,'#296b91');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();
         ctx.restore();
       }
     }

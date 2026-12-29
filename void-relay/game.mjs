@@ -12,7 +12,7 @@ function savePrefs(){try{const current=readPrefs();prefs.best=Math.max(current.b
 window.addEventListener('storage',e=>{if(e.key===KEY){prefs.best=Math.max(prefs.best,readPrefs().best);updateHUD();}});
 let game=createGame(1,'standard'),screen='menu',last=0,acc=0,dirty=true,priorX=game.player.x,priorY=game.player.y;
 let dashPending=false,joyPointer=null,joyX=0,joyY=0,padDash=false,padStart=false,padBack=false,padNeutral=true;
-let waveBanner=0,trauma=0,flash=0,trailTimer=0;
+let waveBanner=0,trauma=0,flash=0,trailTimer=0,dashKick=0,cameraX=0,cameraY=0;
 const keys=new Set(), particles=[], hudCache={};
 const actions={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown']};
 const motionCodes=new Set(Object.values(actions).flat());
@@ -51,7 +51,7 @@ function setSettings(){
   root.classList.toggle('reduced',prefs.reduced);
   $('sound').setAttribute('aria-pressed',String(prefs.sound));$('sound-label').textContent=prefs.sound?'On':'Off';
   $('motion').setAttribute('aria-pressed',String(prefs.reduced));$('motion-label').textContent=prefs.reduced?'Reduced':'Full';
-  if(prefs.reduced){particles.length=0;trauma=0;flash=0;}dirty=true;
+  if(prefs.reduced){particles.length=0;trauma=0;flash=0;dashKick=0;cameraX=cameraY=0;}dirty=true;
 }
 function clearInputs(){
   keys.clear();dashPending=false;joyX=joyY=0;padNeutral=true;
@@ -67,7 +67,7 @@ function setScreen(next){
   overlay.setAttribute('aria-label',next==='menu'?'Mission briefing':next==='paused'?'Pause menu':'Mission result');
   menuScreen.hidden=next!=='menu';pauseScreen.hidden=next!=='paused';resultScreen.hidden=next!=='won'&&next!=='lost';
   buttons.pause.disabled=next!=='running';buttons.dash.disabled=next!=='running';
-  clearInputs();acc=0;last=0;dirty=true;
+  clearInputs();acc=0;last=0;cameraX=cameraY=dashKick=0;dirty=true;
   if(next!=='running')$('wave-banner').hidden=true;
   const target=({menu:buttons.start,running:canvas,paused:buttons.resume,won:buttons.restart,lost:buttons.restart})[next];
   target?.focus({preventScroll:true});
@@ -147,11 +147,83 @@ function input(pad){
   const mag=Math.hypot(x,y);if(mag>1){x/=mag;y/=mag;}
   const dash=dashPending;dashPending=false;return {x,y,dash};
 }
-const bg=document.createElement('canvas');bg.width=WIDTH;bg.height=HEIGHT;
+// Render-only material/lighting helpers. Canvas 2D approximates metallic BRDF cues
+// with a brushed microtexture, directional specular gradient, and contact shadows.
+// Texture, light-falloff sprites and color grade are baked once; no GPU readback,
+// per-frame texture allocations, extra render targets, or physics changes.
+function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+const TAU=Math.PI*2;
+const grain=surface(96,96),gctx=grain.getContext('2d');
+let noiseSeed=0x52b4c819;
+function noise(){noiseSeed=(Math.imul(noiseSeed,1664525)+1013904223)>>>0;return noiseSeed/4294967296;}
+for(let y=0;y<96;y++){
+  const light=noise()>.5;
+  gctx.fillStyle=light?'rgba(196,222,232,.075)':'rgba(0,6,14,.10)';
+  gctx.fillRect(0,y,96,1);
+}
+for(let i=0;i<520;i++){
+  gctx.fillStyle=noise()>.55?'rgba(232,242,250,.12)':'rgba(3,7,13,.16)';
+  gctx.fillRect(Math.floor(noise()*96),Math.floor(noise()*96),1+Math.floor(noise()*5),1);
+}
+const bodyGrain=ctx.createPattern(grain,'repeat');
+function finishMaterial(){if(bodyGrain){ctx.fillStyle=bodyGrain;ctx.fill();}}
+function metal(top,mid,bottom,r,angle,shine){
+  const dx=Math.cos(angle)*r,dy=Math.sin(angle)*r;
+  const m=ctx.createLinearGradient(dx,dy,-dx,-dy);
+  m.addColorStop(0,top);m.addColorStop(.18,mid);m.addColorStop(.44,shine);m.addColorStop(.62,mid);m.addColorStop(1,bottom);
+  return m;
+}
+function lightSprite(rgb){const light=surface(128,128),c=light.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba('+rgb+',.60)');g.addColorStop(.28,'rgba('+rgb+',.23)');g.addColorStop(.62,'rgba('+rgb+',.07)');g.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=g;c.fillRect(0,0,128,128);return light;
+}
+const lights={reactor:lightSprite('75,199,182'),chaser:lightSprite('210,86,68'),runner:lightSprite('233,151,53'),brute:lightSprite('172,99,211'),shard:lightSprite('103,232,187')};
+function lamp(sprite,x,y,r,alpha){ctx.globalAlpha=alpha;ctx.drawImage(sprite,x-r,y-r,r*2,r*2);}
+function illumination(px,py){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  lamp(lights.reactor,px,py,194+(game.player.dashRemaining>0?34:0),.78);
+  if(!prefs.reduced){
+    // Cap the secondary lights regardless of entity count to keep phones responsive.
+    let emitters=0;for(const e of game.enemies){if(e.warn<=0&&emitters++<12)lamp(lights[e.kind]||lights.chaser,e.x,e.y,e.r*3.8,.48);}
+    let shards=0;for(const shard of game.shards){if(shards++>=10)break;lamp(lights.shard,shard.x,shard.y,24,.50);}
+    for(const pulse of game.pulses||[]){const ttl=Math.max(0,Math.min(1,pulse.ttl/(pulse.maxTtl||.34)));lamp(lights.reactor,pulse.x,pulse.y,Math.max(16,pulse.r),ttl*.19);}
+  }
+  ctx.restore();
+}
+function contactShadow(x,y,r,lx,ly,cast=true){
+  // Real-time, light-directed projection on the arena plane + dense local contact.
+  // The shape is an ellipse approximation, not a 3D shadow map.
+  const vx=x-lx,vy=y-ly,dist=Math.hypot(vx,vy),angle=dist>1?Math.atan2(vy,vx):Math.PI/4;
+  const reach=cast?Math.max(0,1-dist/230):0,length=3+reach*r*1.02,ux=Math.cos(angle),uy=Math.sin(angle);
+  ctx.fillStyle='rgba(1,5,10,.22)';ctx.beginPath();ctx.ellipse(x+ux*length,y+uy*length,r*(1.08+.65*reach),r*.68,angle,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(0,4,9,.30)';ctx.beginPath();ctx.ellipse(x+1,y+2,r*1.03,r*.78,0,0,TAU);ctx.fill();
+}
+const grade=surface(WIDTH,HEIGHT),gc=grade.getContext('2d');
+const split=gc.createLinearGradient(0,0,WIDTH,HEIGHT);
+split.addColorStop(0,'rgba(58,122,137,.065)');split.addColorStop(.48,'rgba(0,0,0,0)');split.addColorStop(1,'rgba(136,71,105,.085)');
+gc.fillStyle=split;gc.fillRect(0,0,WIDTH,HEIGHT);
+const vignette=gc.createRadialGradient(WIDTH/2,HEIGHT/2,145,WIDTH/2,HEIGHT/2,580);
+vignette.addColorStop(0,'rgba(8,15,22,0)');vignette.addColorStop(.73,'rgba(8,15,22,.025)');vignette.addColorStop(1,'rgba(8,15,22,.30)');
+gc.fillStyle=vignette;gc.fillRect(0,0,WIDTH,HEIGHT);
+const bg=surface(WIDTH,HEIGHT);
 const b=bg.getContext('2d',{alpha:false});
 function background(){
   const grad=b.createRadialGradient(WIDTH/2,HEIGHT/2,80,WIDTH/2,HEIGHT/2,600);grad.addColorStop(0,'#142a35');grad.addColorStop(.6,'#101b28');grad.addColorStop(1,'#070e18');
   b.fillStyle=grad;b.fillRect(0,0,WIDTH,HEIGHT);
+  // Anodized plates, beveled joints, recessed fasteners and subtle weathering.
+  const tileW=160,tileH=120;
+  for(let row=0;row<Math.ceil(HEIGHT/tileH);row++)for(let col=0;col<Math.ceil(WIDTH/tileW);col++){
+    const x=col*tileW,y=row*tileH;
+    const shade=b.createLinearGradient(x,y,x+tileW,y+tileH);
+    shade.addColorStop(0,'rgba(111,159,171,.075)');shade.addColorStop(.35,'rgba(70,121,134,.025)');shade.addColorStop(1,'rgba(0,5,11,.11)');
+    b.fillStyle=shade;b.fillRect(x+1,y+1,tileW-2,tileH-2);
+    b.fillStyle='rgba(113,164,174,.16)';b.fillRect(x+2,y+2,tileW-4,1);b.fillRect(x+2,y+2,1,tileH-4);
+    b.fillStyle='rgba(0,4,10,.42)';b.fillRect(x+2,y+tileH-2,tileW-4,1);b.fillRect(x+tileW-2,y+2,1,tileH-4);
+    for(const [dx,dy] of [[9,9],[tileW-9,9],[9,tileH-9],[tileW-9,tileH-9]]){
+      b.fillStyle='#07111b';b.beginPath();b.arc(x+dx,y+dy,2.2,0,TAU);b.fill();
+      b.strokeStyle='#43616a';b.lineWidth=.8;b.beginPath();b.arc(x+dx,y+dy,1.5,Math.PI,TAU);b.stroke();
+    }
+  }
+  const tile=b.createPattern(grain,'repeat');if(tile){b.globalAlpha=.48;b.fillStyle=tile;b.fillRect(0,0,WIDTH,HEIGHT);b.globalAlpha=1;}
   b.strokeStyle='#3c687421';b.lineWidth=1;
   for(let x=0;x<=WIDTH;x+=32){b.beginPath();b.moveTo(x+.5,0);b.lineTo(x+.5,HEIGHT);b.stroke();}
   for(let y=0;y<=HEIGHT;y+=32){b.beginPath();b.moveTo(0,y+.5);b.lineTo(WIDTH,y+.5);b.stroke();}
@@ -193,7 +265,11 @@ function drawEnemy(e){
   const heading=Math.atan2(game.player.y-e.y,game.player.x-e.x);
   ctx.rotate(heading);
   polygon(0,0,r+5,st[2],Math.PI/st[2]);ctx.fillStyle=st[0]+'22';ctx.fill();
-  polygon(0,0,r,st[2],Math.PI/st[2]);ctx.fillStyle='#26313d';ctx.fill();ctx.strokeStyle=st[0];ctx.lineWidth=2.4;ctx.stroke();
+  // Reflect the moving reactor in local coordinates, attenuated by distance.
+  const proximity=Math.max(0,1-Math.hypot(game.player.x-e.x,game.player.y-e.y)/260);
+  const ambientAngle=-heading-.7,lightAngle=Math.atan2(Math.sin(ambientAngle),Math.cos(ambientAngle))*(1-proximity);
+  polygon(0,0,r,st[2],Math.PI/st[2]);ctx.fillStyle=metal('#5e727d','#26313d','#101923',r,lightAngle,'#506470');ctx.fill();finishMaterial();ctx.strokeStyle=st[0];ctx.lineWidth=2.4;ctx.stroke();
+  ctx.strokeStyle='rgba(210,238,245,.32)';ctx.lineWidth=.8;polygon(0,0,r*.82,st[2],Math.PI/st[2]);ctx.stroke();
   polygon(0,0,r*.65,st[2],Math.PI/st[2]);ctx.fillStyle=st[0]+'68';ctx.fill();ctx.strokeStyle=st[0]+'77';ctx.lineWidth=1.2;ctx.stroke();
   ctx.fillStyle=st[1];ctx.fillRect(1,-r*.25,r*.60,r*.50);ctx.restore();
   if(e.maxHp>1){ctx.fillStyle='#071014';ctx.fillRect(e.x-r,e.y-r-7,r*2,3);ctx.fillStyle=st[1];ctx.fillRect(e.x-r,e.y-r-7,Math.max(0,r*2*e.hp/e.maxHp),3);}
@@ -201,7 +277,7 @@ function drawEnemy(e){
 function drawShard(s){
   const r=Math.max(4,s.r||5);
   polygon(s.x,s.y,r+3,4,Math.PI/2);ctx.fillStyle='#78f6d52b';ctx.fill();
-  polygon(s.x,s.y,r,4,Math.PI/2);ctx.fillStyle='#84edc7';ctx.fill();ctx.strokeStyle='#d4ffef';ctx.lineWidth=1;ctx.stroke();
+  polygon(s.x,s.y,r,4,Math.PI/2);const crystal=ctx.createLinearGradient(s.x-r,s.y-r,s.x+r,s.y+r);crystal.addColorStop(0,'#e6fff5');crystal.addColorStop(.38,'#8af4d3');crystal.addColorStop(1,'#258c88');ctx.fillStyle=crystal;ctx.fill();ctx.strokeStyle='#d4ffef';ctx.lineWidth=1;ctx.stroke();
   ctx.fillStyle='#ecfff6';ctx.fillRect(s.x-1,s.y-r*.55,2,r*.7);
 }
 function drawPulse(p){
@@ -221,8 +297,9 @@ function drawPlayer(px,py){
   const glow=ctx.createRadialGradient(px,py,2,px,py,r+22);glow.addColorStop(0,'#72ffd838');glow.addColorStop(1,'#72ffd800');ctx.fillStyle=glow;circle(px,py,r+22);ctx.fill();
   if(p.invuln>0){ctx.strokeStyle='#d9fff0';ctx.lineWidth=2;ctx.setLineDash([4,4]);circle(px,py,r+5);ctx.stroke();ctx.setLineDash([]);}
   ctx.save();ctx.translate(px,py);ctx.rotate(heading);
-  ctx.fillStyle='#253d47';ctx.strokeStyle='#8aecca';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(r*1.12,0);ctx.lineTo(-r*.48,-r*.90);ctx.lineTo(-r*1.02,-r*.45);ctx.lineTo(-r*.67,0);ctx.lineTo(-r*1.02,r*.45);ctx.lineTo(-r*.48,r*.90);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=metal('#a3bac1','#37545e','#14232e',r*1.3,-heading-.8,'#7c98a3');ctx.strokeStyle='#8aecca';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(r*1.12,0);ctx.lineTo(-r*.48,-r*.90);ctx.lineTo(-r*1.02,-r*.45);ctx.lineTo(-r*.67,0);ctx.lineTo(-r*1.02,r*.45);ctx.lineTo(-r*.48,r*.90);ctx.closePath();ctx.fill();finishMaterial();ctx.stroke();
+  ctx.strokeStyle='rgba(230,255,246,.56)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(r*.94,0);ctx.lineTo(-r*.46,-r*.73);ctx.lineTo(-r*.89,-r*.39);ctx.stroke();
   ctx.fillStyle='#51e9c1';ctx.beginPath();ctx.moveTo(r*.65,0);ctx.lineTo(-r*.27,-r*.43);ctx.lineTo(-r*.27,r*.43);ctx.closePath();ctx.fill();
   ctx.fillStyle='#e6fff4';ctx.fillRect(-r*.3,-2,r*.38,4);
   if(p.dashRemaining>0){ctx.strokeStyle='#c0ffdd';ctx.lineWidth=3;ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(-r*.8,0);ctx.lineTo(-r*2.9,0);ctx.stroke();}
@@ -237,7 +314,7 @@ function emit(x,y,color,count,speed=100){
 }
 function feel(e){
   if(e.type==='pulse'){emit(e.x,e.y,'#80e6c8',4,66);tone('pulse');}
-  if(e.type==='dash'){emit(e.x,e.y,'#a5ffdd',10,175);trauma=Math.max(trauma,.2);tone('dash');}
+  if(e.type==='dash'){emit(e.x,e.y,'#a5ffdd',10,175);trauma=Math.max(trauma,.32);dashKick=prefs.reduced?0:1;tone('dash');}
   if(e.type==='hit'){emit(e.x,e.y,'#ffc0a0',15,150);trauma=Math.max(trauma,.64);flash=.13;tone('hit');status('Shield damaged. Keep moving!');}
   if(e.type==='kill'){emit(e.x,e.y,'#e99182',7,110);tone('kill');}
   if(e.type==='pickup'){emit(e.x,e.y,'#a4ffdd',4,80);tone('pickup');}
@@ -248,6 +325,14 @@ function feel(e){
 function advanceFx(dt){
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.ttl-=dt;if(p.ttl<=0){particles[i]=particles[particles.length-1];particles.pop();}}
   trauma=Math.max(0,trauma-dt*2);flash=Math.max(0,flash-dt);
+  dashKick=Math.max(0,dashKick-dt*4.8);
+  // Frame-rate-independent camera recoil/lead is purely visual. Keep the entire
+  // arena in view and cap movement to a few world pixels.
+  const player=game.player,a=1-Math.exp(-12*dt),strength=prefs.reduced?0:1;
+  const targetX=-Math.max(-5,Math.min(5,player.vx*.013))*strength*(.35+dashKick*.65);
+  const targetY=-Math.max(-5,Math.min(5,player.vy*.013))*strength*(.35+dashKick*.65);
+  cameraX+=(targetX-cameraX)*a;cameraY+=(targetY-cameraY)*a;
+  if(Math.abs(cameraX)<.015)cameraX=0;if(Math.abs(cameraY)<.015)cameraY=0;
   if(waveBanner>0){waveBanner-=dt;if(waveBanner<=0)$('wave-banner').hidden=true;}
   trailTimer-=dt;if(!prefs.reduced&&game.player.dashRemaining>0&&trailTimer<=0){trailTimer=.04;emit(game.player.x,game.player.y,'#75d8cb',2,25);}
 }
@@ -255,14 +340,21 @@ function render(alpha=1){
   const sx=canvas.width/WIDTH,sy=canvas.height/HEIGHT;ctx.setTransform(sx,0,0,sy,0,0);
   ctx.save();ctx.fillStyle='#071018';ctx.fillRect(0,0,WIDTH,HEIGHT);
   const shake=prefs.reduced?0:trauma*trauma*7;
-  ctx.translate(Math.sin(game.time*101)*shake,Math.sin(game.time*73)*shake);
+  const p=game.player,x=priorX+(p.x-priorX)*alpha,y=priorY+(p.y-priorY)*alpha;
+  ctx.translate((prefs.reduced?0:cameraX)+Math.sin(game.time*101)*shake,(prefs.reduced?0:cameraY)+Math.sin(game.time*73)*shake);
   ctx.drawImage(bg,0,0);
+  illumination(x,y);
+  contactShadow(x,y,p.r,x-35,y-45,false);
+  for(const e of game.enemies)if(e.warn<=0)contactShadow(e.x,e.y,e.r,x,y,!prefs.reduced);
+  for(const s of game.shards)contactShadow(s.x,s.y,Math.max(4,s.r||5)*.75,x,y,false);
   for(const p of game.pulses||[])drawPulse(p);
   for(const s of game.shards||[])drawShard(s);
   for(const e of game.enemies||[])drawEnemy(e);
   if(!prefs.reduced){for(const p of particles){ctx.globalAlpha=Math.min(1,p.ttl/p.life);ctx.fillStyle=p.color;ctx.fillRect(p.x-p.r,p.y-p.r,p.r*2,p.r*2);}ctx.globalAlpha=1;}
-  const p=game.player;const x=priorX+(p.x-priorX)*alpha,y=priorY+(p.y-priorY)*alpha;
   drawPlayer(x,y);ctx.restore();
+  // Final fixed screen-space color grade (teal shadows, aubergine warmth and
+  // optical vignette) stays independent of camera or HUD motion.
+  ctx.drawImage(grade,0,0);
   if(flash>0&&!prefs.reduced){ctx.globalAlpha=Math.min(.12,flash);ctx.fillStyle='#ff886e';ctx.fillRect(0,0,WIDTH,HEIGHT);ctx.globalAlpha=1;}
 }
 function frame(ts){

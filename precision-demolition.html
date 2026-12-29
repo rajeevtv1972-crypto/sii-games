@@ -64,6 +64,30 @@
     width: 100%;
     height: 100%;
     cursor: crosshair;
+    /* Canvas 2D output grade only; UI, geometry and simulation stay unchanged. */
+    filter: contrast(1.055) saturate(1.06) brightness(1.055);
+  }
+
+  /* A soft animated studio light and lens vignette, behind all interactive UI.
+     This is deliberately a non-physical screen-space atmospheric effect. */
+  #app::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(130% 86% at 48% 37%, transparent 52%, rgba(4,10,18,.28) 100%),
+      radial-gradient(64% 58% at 20% 8%, rgba(118,167,205,.12), transparent 90%),
+      radial-gradient(48% 44% at 87% 45%, rgba(242,179,101,.07), transparent 88%);
+    background-size: 100% 100%, 128% 120%, 125% 115%;
+    background-position: center, left top, right center;
+    animation: precision-studio-light 16s ease-in-out infinite alternate;
+  }
+  @keyframes precision-studio-light {
+    to { background-position: center, right top, left center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #app::after { animation: none; }
   }
 
   /* ---- TOP TACTICAL BAR ---- */
@@ -3249,9 +3273,32 @@
       [690, 225, 100], [790, 145, 80], [870, 200, 130], [995, 125, 85],
       [1080, 195, 110], [1190, 165, 120],
     ];
-    for (const [bx, bh, bw] of blocks) {
-      ctx.fillRect(bx, GROUND_Y - bh, bw, bh);
+    // Decor-only depth: softly moving sky light and cast silhouettes on the
+    // distant background. These do not represent interactive stage blocks.
+    const motion = drawCitySilhouette.motion ||= window.matchMedia('(prefers-reduced-motion: reduce)');
+    const drift = motion.matches ? 0 : Math.sin(performance.now()/12500);
+    ctx.fillStyle = 'rgba(5,9,14,0.16)';
+    for (const [bx, bh, bw] of blocks) ctx.fillRect(bx+7+drift*3,GROUND_Y-bh+8,bw,bh-8);
+    // Cache all façade material relief; the ambient shadow offset remains live.
+    if(!drawCitySilhouette.art){
+      const art=document.createElement('canvas');art.width=1500;art.height=300;
+      const g=art.getContext('2d');g.translate(100,300-GROUND_Y);
+      for(const [bx,bh,bw] of blocks){
+        const top=GROUND_Y-bh,facade=g.createLinearGradient(bx,top,bx+bw,top+bh);
+        facade.addColorStop(0,'rgba(29,41,53,0.76)');
+        facade.addColorStop(0.38,'rgba(16,24,33,0.74)');
+        facade.addColorStop(1,'rgba(8,13,20,0.82)');
+        g.fillStyle=facade;g.fillRect(bx,top,bw,bh);
+        g.fillStyle='rgba(137,171,194,0.08)';g.fillRect(bx,top,bw,1.4);
+        for(let y=top+18;y<GROUND_Y-14;y+=25)for(let x=bx+12;x<bx+bw-12;x+=19){
+          if((Math.floor(x+y)%7)<2)continue;
+          g.fillStyle=(Math.floor(x*3+y)%11===0)?'rgba(222,181,119,0.16)':'rgba(95,143,170,0.07)';
+          g.fillRect(x,y,5,9);
+        }
+      }
+      drawCitySilhouette.art=art;
     }
+    ctx.drawImage(drawCitySilhouette.art,-100,GROUND_Y-300);
     // Faint distant crane boom silhouette
     ctx.strokeStyle = 'rgba(20, 26, 34, 0.8)';
     ctx.lineWidth = 2;

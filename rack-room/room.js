@@ -7,7 +7,13 @@ const canvas=$("table"),ctx=canvas.getContext("2d"),menu=$("menu"),power=$("powe
 const bg=document.createElement("canvas");bg.width=W;bg.height=H;const bc=bg.getContext("2d");
 let balls=P.rack(),shots=MAX_SHOTS,angle=0,mode="title",inShot=false,scratch=false,dirty=true,previous=0,accum=0,portrait=false,view={s:1,ox:0,oy:0,dpr:1},activePointer=null;
 let best=null;try{const parsed=Number(localStorage.getItem(KEY));if(Number.isInteger(parsed)&&parsed>0&&parsed<=MAX_SHOTS)best=parsed;}catch{}
-let sinkMarks=[];const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let sinkMarks=[];
+const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+let reduced=motionPreference.matches;
+const lamp={x:490,y:120},camera={energy:0,phase:0,ax:0,ay:0};
+motionPreference.addEventListener("change",()=>{reduced=motionPreference.matches;camera.energy=0;dirty=true;});
+function impact(amount,dir=angle){if(!reduced){camera.energy=Math.min(1,Math.max(camera.energy,amount));camera.ax=Math.cos(dir);camera.ay=Math.sin(dir);}}
+
 const round=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r);};
 function texture(){
   let grad=bc.createLinearGradient(0,0,0,H);grad.addColorStop(0,"#62503d");grad.addColorStop(.04,"#2c211b");grad.addColorStop(.52,"#35271d");grad.addColorStop(1,"#1a1511");
@@ -15,16 +21,24 @@ function texture(){
   round(bc,21,14,W-42,H-28,23);bc.save();bc.clip();
   let seed=9123;const rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
   for(let i=0;i<330;i++){const y=rand()*H;bc.strokeStyle=i%2?"rgba(229,181,117,.05)":"rgba(7,3,0,.13)";bc.lineWidth=.5+rand()*1.5;bc.beginPath();bc.moveTo(0,y);bc.bezierCurveTo(220,y+rand()*6,710,y-rand()*8,W,y+rand()*4);bc.stroke();}
+  // Anisotropic oak pores, tiny glancing highlights, and a polished edge. Baked once.
+  for(let i=0;i<1100;i++){const x=rand()*W,y=rand()*H;bc.fillStyle=i%3?"#12090327":"#d2ad7638";bc.fillRect(x,y,1+rand()*19,.35+rand()*.6);}
   bc.restore();bc.strokeStyle="#aa895c";bc.lineWidth=2;round(bc,26,19,W-52,H-38,17);bc.stroke();
-  grad=bc.createLinearGradient(LEFT,TOP,RIGHT,BOTTOM);grad.addColorStop(0,"#35684e");grad.addColorStop(.5,"#244e3c");grad.addColorStop(1,"#163c2f");
+  grad=bc.createLinearGradient(LEFT,TOP,RIGHT,BOTTOM);grad.addColorStop(0,"#43815c");grad.addColorStop(.48,"#2a6042");grad.addColorStop(1,"#1b4733");
   round(bc,LEFT-11,TOP-11,RIGHT-LEFT+22,BOTTOM-TOP+22,18);bc.fillStyle=grad;bc.fill();
   bc.save();round(bc,LEFT,TOP,RIGHT-LEFT,BOTTOM-TOP,12);bc.clip();
-  for(let i=0;i<24000;i++){const x=LEFT+rand()*(RIGHT-LEFT),y=TOP+rand()*(BOTTOM-TOP);bc.fillStyle=i%3?"rgba(220,235,210,.04)":"rgba(0,0,0,.075)";bc.fillRect(x,y,1.4,.7);}
+  for(let i=0;i<36000;i++){const x=LEFT+rand()*(RIGHT-LEFT),y=TOP+rand()*(BOTTOM-TOP);bc.fillStyle=i%3?"rgba(231,255,217,.085)":"rgba(0,0,0,.11)";bc.fillRect(x,y,.6+rand()*2,.45+rand()*.7);}
+  const nap=bc.createLinearGradient(0,TOP,RIGHT,BOTTOM);nap.addColorStop(0,"#bbd8a91c");nap.addColorStop(.5,"#091a1110");nap.addColorStop(1,"#c4d8a929");bc.fillStyle=nap;bc.fillRect(LEFT,TOP,RIGHT-LEFT,BOTTOM-TOP);
+  // Subtle occlusion on the felt under each cushion.
+  for(const [x,y,w,h,ex,ey] of [[LEFT,TOP,RIGHT-LEFT,24,0,24],[LEFT,BOTTOM-24,RIGHT-LEFT,24,0,-24],[LEFT,TOP,22,BOTTOM-TOP,22,0],[RIGHT-22,TOP,22,BOTTOM-TOP,-22,0]]){
+    const startX=x+(ex<0?w:0),startY=y+(ey<0?h:0),g=bc.createLinearGradient(startX,startY,startX+ex,startY+ey);
+    g.addColorStop(0,"#04150d66");g.addColorStop(1,"#04150d00");bc.fillStyle=g;bc.fillRect(x,y,w,h);
+  }
   bc.restore();
   bc.fillStyle="#37634b";bc.strokeStyle="#739478";bc.lineWidth=1;
   const rail=(x1,y1,x2,y2,vertical=false)=>{
     const g=bc.createLinearGradient(x1,y1,vertical?x1+11:x1,vertical?y1:y1+11);
-    g.addColorStop(0,"#213f2d");g.addColorStop(.5,"#446e52");g.addColorStop(1,"#203e2b");
+    g.addColorStop(0,"#1b3c29");g.addColorStop(.24,"#739575");g.addColorStop(.52,"#426d4c");g.addColorStop(1,"#173927");
     bc.fillStyle=g;round(bc,x1,y1,x2-x1,y2-y1,3);bc.fill();
     bc.strokeStyle="#73947866";bc.stroke();
   };
@@ -50,26 +64,58 @@ function resize(){
   const logicalW=portrait?H:W,logicalH=portrait?W:H,s=Math.min(rect.width/logicalW,rect.height/logicalH);
   view={s,ox:(rect.width-logicalW*s)/2,oy:(rect.height-logicalH*s)/2,dpr};dirty=true;
 }
+function lightCloth(){
+  ctx.save();round(ctx,LEFT,TOP,RIGHT-LEFT,BOTTOM-TOP,12);ctx.clip();
+  // Lighting is computed in table coordinates every rendered frame.
+  let g=ctx.createRadialGradient(lamp.x,lamp.y+60,18,lamp.x,lamp.y+60,410);
+  g.addColorStop(0,"#ffe7a62c");g.addColorStop(.43,"#d7e4ac13");g.addColorStop(1,"#152c2700");ctx.fillStyle=g;ctx.fillRect(LEFT,TOP,RIGHT-LEFT,BOTTOM-TOP);
+  g=ctx.createRadialGradient(730,410,10,730,410,380);g.addColorStop(0,"#78ddd014");g.addColorStop(1,"#78ddd000");ctx.fillStyle=g;ctx.fillRect(LEFT,TOP,RIGHT-LEFT,BOTTOM-TOP);
+  ctx.restore();
+}
+function ballShadow(x,y){
+  // Contact and directional soft shadow projected away from the overhead pool.
+  const dx=x-lamp.x,dy=y-lamp.y,dist=Math.hypot(dx,dy)||1;
+  const stretch=3+Math.min(7,dist*.018),sx=dx/dist*stretch,sy=dy/dist*stretch;
+  ctx.save();ctx.translate(x+sx,y+sy);ctx.rotate(Math.atan2(dy,dx));ctx.scale(1.5,.85);
+  const g=ctx.createRadialGradient(0,0,1,0,0,R+6);g.addColorStop(0,"#0210098c");g.addColorStop(.54,"#02100970");g.addColorStop(1,"#02100900");
+  ctx.fillStyle=g;ctx.fillRect(-R-6,-R-6,2*(R+6),2*(R+6));ctx.restore();
+  ctx.beginPath();ctx.ellipse(x,y+1,R*.9,R*.86,0,0,Math.PI*2);ctx.fillStyle="#020d0851";ctx.fill();
+}
 function ballDraw(b,x,y){
-  ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.ellipse(2,4,R+1,R*.88,0,0,Math.PI*2);ctx.fillStyle="#07150b72";ctx.fill();
+  ctx.save();ctx.translate(x,y);
+  const dx=lamp.x-x,dy=lamp.y-y,d=Math.hypot(dx,dy)||1,hx=dx/d*R*.48,hy=dy/d*R*.48;
   ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);
-  const g=ctx.createRadialGradient(-3.5,-4.5,.2,0,0,R);
-  g.addColorStop(0,b.num===0?"#ffffff":b.color);g.addColorStop(.61,b.color);g.addColorStop(1,"#0c1511");
+  const g=ctx.createRadialGradient(hx,hy,.2,0,0,R);
+  g.addColorStop(0,b.num===0?"#ffffff":b.color);g.addColorStop(.55,b.color);g.addColorStop(.88,"#182c22");g.addColorStop(1,"#14211c");
   ctx.fillStyle=g;ctx.fill();ctx.save();ctx.clip();
   if(b.num===9){ctx.fillStyle="#ded9c7";ctx.fillRect(-R,-R,2*R,R*.62);ctx.fillRect(-R,R*.38,2*R,R*.62);}
-  const gl=ctx.createRadialGradient(-3.7,-4.5,.1,-3.7,-4.5,7);gl.addColorStop(0,"#fff8");gl.addColorStop(1,"#fff0");ctx.fillStyle=gl;ctx.fillRect(-R,-R,2*R,2*R);
+  const gl=ctx.createRadialGradient(hx,hy,.15,hx,hy,7.4);gl.addColorStop(0,"#fffce9d9");gl.addColorStop(.4,"#fffce960");gl.addColorStop(1,"#fffce900");ctx.fillStyle=gl;ctx.fillRect(-R,-R,2*R,2*R);
+  // Glazed resin catches both overhead softbox reflection and green felt bounce.
+  ctx.beginPath();ctx.ellipse(hx,hy,2.4,1.15,Math.atan2(dy,dx)+Math.PI/2,0,Math.PI*2);ctx.fillStyle="#fff9dfb8";ctx.fill();
+  const bounce=ctx.createLinearGradient(0,-R,0,R);bounce.addColorStop(0,"#061c1900");bounce.addColorStop(.7,"#061c1900");bounce.addColorStop(1,"#9ce1b744");ctx.fillStyle=bounce;ctx.fillRect(-R,-R,2*R,2*R);
   ctx.restore();
   if(b.num){ctx.fillStyle="#f0eadd";ctx.beginPath();ctx.arc(1,1,4.9,0,Math.PI*2);ctx.fill();if(portrait)ctx.rotate(-Math.PI/2);
     ctx.fillStyle="#202622";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 7px Arial";ctx.fillText(String(b.num),portrait?-1:1,portrait?1:1.4);}
   ctx.restore();
+}
+function gradeTable(){
+  // Final color grade after materials and moving objects, without tinting the HUD.
+  ctx.save();round(ctx,15,8,W-30,H-16,28);ctx.clip();
+  let grade=ctx.createLinearGradient(0,0,W,H);grade.addColorStop(0,"#ffe3a910");grade.addColorStop(.48,"#c9d9ad00");grade.addColorStop(1,"#153e4925");ctx.fillStyle=grade;ctx.fillRect(0,0,W,H);
+  const v=ctx.createRadialGradient(W*.5,H*.48,H*.36,W*.5,H*.5,W*.58);v.addColorStop(0,"#030d1300");v.addColorStop(.73,"#030d1310");v.addColorStop(1,"#030d1352");ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.restore();
 }
 function draw(alpha){
   dirty=false;
   ctx.setTransform(view.dpr,0,0,view.dpr,0,0);ctx.clearRect(0,0,canvas.width/view.dpr,canvas.height/view.dpr);
   ctx.translate(view.ox,view.oy);ctx.scale(view.s,view.s);
   if(portrait){ctx.translate(H,0);ctx.rotate(Math.PI/2);}
-  ctx.drawImage(bg,0,0);
+  // Tiny damped impact camera travels only while aiming is disabled (never alters aim conversion).
+  if(inShot&&mode==="playing"&&!reduced&&camera.energy>.01){const recoil=Math.sin(camera.phase*21)*camera.energy*2.8;ctx.translate(camera.ax*recoil,camera.ay*recoil);}
+  ctx.drawImage(bg,0,0);lightCloth();
   const c=balls[0];
+  ctx.save();round(ctx,LEFT,TOP,RIGHT-LEFT,BOTTOM-TOP,12);ctx.clip();
+  for(const b of balls)if(!b.down)ballShadow(inShot?b.px+(b.x-b.px)*alpha:b.x,inShot?b.py+(b.y-b.py)*alpha:b.y);
+  ctx.restore();
   if(mode==="playing"&&!inShot&&!c.down){
     const r=P.ray(balls,angle);
     ctx.save();ctx.lineWidth=1.5;ctx.setLineDash([7,8]);ctx.strokeStyle="#f6f1cbaf";ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(r.x,r.y);ctx.stroke();ctx.setLineDash([]);
@@ -82,6 +128,7 @@ function draw(alpha){
   }
   for(const b of balls)if(!b.down)ballDraw(b,inShot?b.px+(b.x-b.px)*alpha:b.x,inShot?b.py+(b.y-b.py)*alpha:b.y);
   if(!reduced)for(const mark of sinkMarks){ctx.strokeStyle="rgba(221,193,133,"+(mark.age/.35*.75)+")";ctx.lineWidth=2;ctx.beginPath();ctx.arc(mark.x,mark.y,25+(1-mark.age/.35)*10,0,Math.PI*2);ctx.stroke();}
+  gradeTable();
 }
 function hud(){
   const count=balls.filter(b=>b.num&&b.down).length;
@@ -108,22 +155,24 @@ function resume(){
   mode="playing";menu.close();previous=0;accum=0;hud();canvas.focus({preventScroll:true});
 }
 function start(){
-  balls=P.rack();shots=MAX_SHOTS;angle=0;inShot=false;scratch=false;sinkMarks=[];power.value="85";$("power-value").textContent="85%";
+  balls=P.rack();shots=MAX_SHOTS;angle=0;inShot=false;scratch=false;sinkMarks=[];camera.energy=0;lamp.x=490;lamp.y=120;power.value="85";$("power-value").textContent="85%";
   status.textContent="Aim the cue, then strike to break the rack.";resume();
 }
 function fire(){
   if(mode!=="playing"||inShot||shots<=0||!P.shoot(balls,angle,Number(power.value)))return;
-  shots--;inShot=true;scratch=false;status.textContent="Balls in motion";activePointer=null;hud();
+  impact(.6*Number(power.value)/100);shots--;inShot=true;scratch=false;status.textContent="Balls in motion";activePointer=null;hud();
 }
 function event(e){
+  if(e.type==="rail"||e.type==="collision"){if(e.speed>180)impact(Math.min(.5,e.speed/1500),Math.atan2(e.y-lamp.y,e.x-lamp.x));return;}
   if(e.type!=="pocket")return;
+  impact(.32,Math.atan2(e.y-lamp.y,e.x-lamp.x));
   if(!reduced)sinkMarks.push({x:e.x,y:e.y,age:.35});
   if(e.num===0){scratch=true;shots=Math.max(0,shots-1);status.textContent="Scratch · extra shot deducted";}
   else if(!scratch)status.textContent="Ball "+e.num+" potted";
   hud();
 }
 function finish(){
-  inShot=false;
+  inShot=false;camera.energy=0;
   if(scratch)P.respot(balls);
   const cleared=balls.filter(b=>b.num).every(b=>b.down);
   if(cleared){const score=MAX_SHOTS-shots;if(best===null||score<best){best=score;try{localStorage.setItem(KEY,String(best));}catch{}}status.textContent="Rack cleared";showMenu("won");return;}
@@ -134,6 +183,11 @@ function frame(ts){
   const dt=previous?Math.min(.1,(ts-previous)/1000):0;previous=ts;
   if(mode==="playing"){
     if(inShot){
+      camera.phase+=dt;camera.energy*=Math.exp(-dt*11);
+      const target=balls[0].down?{x:W*.5,y:H*.5}:balls[0],ease=1-Math.exp(-dt*2.3);
+      lamp.x+=(Math.max(205,Math.min(795,target.x*.54+W*.23))-lamp.x)*ease;
+      lamp.y+=(Math.max(90,Math.min(255,target.y*.35+45))-lamp.y)*ease;
+
       accum=Math.min(accum+dt,12*STEP);
       while(accum>=STEP&&mode==="playing"&&inShot){P.step(balls,event);accum-=STEP;if(!P.moving(balls)){accum=0;finish();}}
       dirty=true;

@@ -1849,7 +1849,50 @@
   }
 
   // --- Renderer ---
-  function drawBackground() {
+  // Canvas 2D cinematic materials: original deterministic surface grain, reflected
+      // light & self-shadow gradients. No pixel readback or new gameplay state.
+      const cinemaReduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const cinemaGrain = (() => {
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 64;
+        const g = tile.getContext('2d');
+        let seed = 61931;
+        for (let i = 0; i < 1500; i++) {
+          seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+          const x = seed & 63, y = (seed >>> 12) & 63;
+          g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,.11)' : 'rgba(0,0,0,.15)';
+          g.fillRect(x, y, i % 9 === 0 ? 2 : 1, 1);
+        }
+        return ctx.createPattern(tile,'repeat');
+      })();
+      function cinemaMaterial(radius, angle, base, light, dark) {
+        const x = Math.cos(angle)*radius*.72, y = Math.sin(angle)*radius*.72;
+        const g = ctx.createLinearGradient(x,y,-x,-y);
+        g.addColorStop(0,light); g.addColorStop(.38,base); g.addColorStop(1,dark);
+        ctx.fillStyle = g; ctx.fill();
+        // Clip the material grain to the current mesh silhouette.
+        ctx.save(); ctx.clip(); ctx.fillStyle = cinemaGrain;
+        ctx.fillRect(-radius*1.5,-radius*1.5,radius*3,radius*3); ctx.restore();
+      }
+      let cinemaGrade = null, cinemaGradeW = 0, cinemaGradeH = 0;
+      function drawCinemaGrade() {
+        const w = W, h = H;
+        if (w !== cinemaGradeW || h !== cinemaGradeH) {
+          const layer = document.createElement('canvas');
+          layer.width=192; layer.height= Math.max(64, Math.round(192*h/Math.max(1,w)));
+          layer.height=Math.min(384,layer.height);
+          const c=layer.getContext('2d');
+          const t = c.createLinearGradient(0,0,layer.width,layer.height);
+          t.addColorStop(0, 'rgba(45,87,140,.085)'); t.addColorStop(.56,'rgba(0,0,0,0)'); t.addColorStop(1,'rgba(125,57,21,.14)');
+          c.fillStyle=t; c.fillRect(0,0,layer.width,layer.height);
+          const v=c.createRadialGradient(layer.width*.5,layer.height*.5,Math.min(layer.width,layer.height)*.24,layer.width*.5,layer.height*.5,Math.hypot(layer.width,layer.height)*.54);
+          v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(.7,'rgba(4,8,15,.06)'); v.addColorStop(1,'rgba(4,8,15,.33)');
+          c.fillStyle=v; c.fillRect(0,0,layer.width,layer.height);
+          cinemaGrade=layer; cinemaGradeW=w; cinemaGradeH=h;
+        }
+        ctx.drawImage(cinemaGrade,0,0,w,h);
+      }
+      function drawBackground() {
     // Rich twilight sky gradient
     const bg = ctx.createRadialGradient(
       W * 0.5 + (player.x - W * 0.5) * -0.06,
@@ -1864,6 +1907,12 @@
     bg.addColorStop(1, '#0b0e17');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
+
+    // Solar reflection follows the glider; dash raises the local emissive pool.
+    const lamp=ctx.createRadialGradient(player.x,player.y,3,player.x,player.y,Math.min(265,Math.max(W,H)*.45));
+    lamp.addColorStop(0,player.dashTime>0?'rgba(92,224,200,.19)':'rgba(246,188,103,.12)');
+    lamp.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=lamp;ctx.fillRect(0,0,W,H);
 
     // Subtle astrolabe celestial rings in center
     ctx.save();
@@ -1905,8 +1954,8 @@
     ctx.restore();
 
     // Parallax dust stars
-    const pxOff = (player.x / W - 0.5) * -28;
-    const pyOff = (player.y / H - 0.5) * -28;
+    const pxOff = cinemaReduced.matches ? 0 : (player.x / W - 0.5) * -38;
+    const pyOff = cinemaReduced.matches ? 0 : (player.y / H - 0.5) * -38;
     for (const d of dust) {
       const x = (d.x * W + pxOff * d.layer + W) % W;
       const y = (d.y * H + pyOff * d.layer + H) % H;
@@ -2007,6 +2056,7 @@
     for (const h of hazards) {
       ctx.save();
       ctx.translate(h.x, h.y);
+      const lightAngle=Math.atan2(player.y-h.y,player.x-h.x)-h.rot;
 
       if (h.type === 'prism') {
         // Teal EMP crystal
@@ -2032,7 +2082,7 @@
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.closePath();
-        ctx.fill();
+        cinemaMaterial(h.r*1.4,lightAngle,'rgba(24,84,80,.86)','#92ffdd','#0c252b');
         ctx.stroke();
 
         ctx.fillStyle = COLORS.ivory;
@@ -2065,7 +2115,7 @@
         ctx.lineTo(-h.r * 0.45, 0);
         ctx.lineTo(-h.r * 0.9, h.r * 0.78);
         ctx.closePath();
-        ctx.fill();
+        cinemaMaterial(h.r*1.4,lightAngle,'#4b3037','#f4a68c','#190f20');
         ctx.stroke();
 
         ctx.fillStyle = COLORS.ivory;
@@ -2086,7 +2136,7 @@
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.closePath();
-        ctx.fill();
+        cinemaMaterial(h.r*1.4,lightAngle,'#5c3828','#ffc276','#1b1422');
         ctx.stroke();
 
         // Inner glowing split seam
@@ -2113,7 +2163,7 @@
           if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
         }
         ctx.closePath();
-        ctx.fill();
+        cinemaMaterial(h.r*1.4,lightAngle,'#413038','#c88769','#171b2d');
         ctx.stroke();
 
         // Subtle molten facet core
@@ -2209,7 +2259,7 @@
     ctx.lineTo(-7, 0);
     ctx.lineTo(-13, wingY);
     ctx.closePath();
-    ctx.fill();
+    cinemaMaterial(22,-2.1-player.angle,player.dashTime>0?'#329b95':'#bb9670','#fff5d9','#514334');
     ctx.stroke();
 
     // Brass dorsal ridge
@@ -2285,8 +2335,11 @@
 
   function render() {
     ctx.save();
-    ctx.translate(shakeX, shakeY);
     drawBackground();
+    if (!cinemaReduced.matches && shakeMag > .1) {
+      const intensity=Math.min(5,shakeMag*.38);
+      ctx.translate(Math.sin(bgTime*67)*intensity,Math.sin(bgTime*89)*intensity);
+    }
     drawBeams();
     drawOrbs();
     drawHazards();
@@ -2294,8 +2347,10 @@
     drawFX();
     ctx.restore();
 
+    drawCinemaGrade();
+
     // Subtle warm flash overlay
-    if (flashAlpha > 0.004) {
+    if (flashAlpha > 0.004 && !cinemaReduced.matches) {
       ctx.save();
       ctx.fillStyle = flashColor;
       ctx.globalAlpha = flashAlpha;
@@ -2303,15 +2358,7 @@
       ctx.restore();
     }
 
-    // Soft cinema vignette
-    const vig = ctx.createRadialGradient(
-      W * 0.5, H * 0.5, Math.min(W, H) * 0.36,
-      W * 0.5, H * 0.5, Math.hypot(W, H) * 0.58
-    );
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(6,8,14,0.48)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, W, H);
+
   }
 
   // --- Main Loop ---

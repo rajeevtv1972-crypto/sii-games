@@ -2724,6 +2724,49 @@
       /* ============================================================
          RENDERING (NEON CANVAS 2D)
          ============================================================ */
+      // Canvas 2D cinematic materials: original deterministic surface grain, reflected
+      // light & self-shadow gradients. No pixel readback or new gameplay state.
+      const cinemaReduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const cinemaGrain = (() => {
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 64;
+        const g = tile.getContext('2d');
+        let seed = 61931;
+        for (let i = 0; i < 1500; i++) {
+          seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+          const x = seed & 63, y = (seed >>> 12) & 63;
+          g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,.11)' : 'rgba(0,0,0,.15)';
+          g.fillRect(x, y, i % 9 === 0 ? 2 : 1, 1);
+        }
+        return ctx.createPattern(tile,'repeat');
+      })();
+      function cinemaMaterial(radius, angle, base, light, dark) {
+        const x = Math.cos(angle)*radius*.72, y = Math.sin(angle)*radius*.72;
+        const g = ctx.createLinearGradient(x,y,-x,-y);
+        g.addColorStop(0,light); g.addColorStop(.38,base); g.addColorStop(1,dark);
+        ctx.fillStyle = g; ctx.fill();
+        // Clip the material grain to the current mesh silhouette.
+        ctx.save(); ctx.clip(); ctx.fillStyle = cinemaGrain;
+        ctx.fillRect(-radius*1.5,-radius*1.5,radius*3,radius*3); ctx.restore();
+      }
+      let cinemaGrade = null, cinemaGradeW = 0, cinemaGradeH = 0;
+      function drawCinemaGrade() {
+        const w = width, h = height;
+        if (w !== cinemaGradeW || h !== cinemaGradeH) {
+          const layer = document.createElement('canvas');
+          layer.width=192; layer.height= Math.max(64, Math.round(192*h/Math.max(1,w)));
+          layer.height=Math.min(384,layer.height);
+          const c=layer.getContext('2d');
+          const t = c.createLinearGradient(0,0,layer.width,layer.height);
+          t.addColorStop(0, 'rgba(21,113,178,.1)'); t.addColorStop(.56,'rgba(0,0,0,0)'); t.addColorStop(1,'rgba(105,44,156,.13)');
+          c.fillStyle=t; c.fillRect(0,0,layer.width,layer.height);
+          const v=c.createRadialGradient(layer.width*.5,layer.height*.5,Math.min(layer.width,layer.height)*.24,layer.width*.5,layer.height*.5,Math.hypot(layer.width,layer.height)*.54);
+          v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(.7,'rgba(4,8,15,.06)'); v.addColorStop(1,'rgba(4,8,15,.33)');
+          c.fillStyle=v; c.fillRect(0,0,layer.width,layer.height);
+          cinemaGrade=layer; cinemaGradeW=w; cinemaGradeH=h;
+        }
+        ctx.drawImage(cinemaGrade,0,0,w,h);
+      }
       function drawBackground() {
         // Deep space vertical gradient with subtle nebula glow
         const grad = ctx.createLinearGradient(0, 0, 0, height);
@@ -2746,20 +2789,30 @@
         ctx.fillStyle = n2;
         ctx.fillRect(0, 0, width, height);
 
+        // Broad light pool from the craft, plus depth-dependent camera parallax.
+        const px = player.x, py = player.y;
+        if (state === GAME_STATE.PLAYING || state === GAME_STATE.PAUSED) {
+          const lamp=ctx.createRadialGradient(px,py,4,px,py,Math.min(300,Math.max(width,height)*.39));
+          lamp.addColorStop(0,player.shieldActive?'rgba(60,230,170,.16)':'rgba(45,190,255,.13)');
+          lamp.addColorStop(1,'rgba(0,0,0,0)');
+          ctx.fillStyle=lamp;ctx.fillRect(0,0,width,height);
+        }
+        const parallax = cinemaReduced.matches ? 0 : (px-width*.5)*-.035;
         // Parallax starfield
         for (let i = 0; i < bgStars.length; i++) {
           const s = bgStars[i];
           const twinkle = 0.68 + 0.32 * Math.sin(s.twinklePhase);
+          const sx=((s.x+parallax*s.depth)%width+width)%width;
           ctx.globalAlpha = s.alpha * twinkle;
           ctx.fillStyle = s.color;
 
           // Subtle motion streak for nearest stars at higher levels
           if (state === GAME_STATE.PLAYING && level >= 3 && s.depth > 0.72) {
             const streak = Math.min(18, 4 + level * 1.8);
-            ctx.fillRect(s.x - s.size * 0.45, s.y - streak * 0.5, s.size * 0.9, streak);
+            ctx.fillRect(sx - s.size * 0.45, s.y - streak * 0.5, s.size * 0.9, streak);
           } else {
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            ctx.arc(sx, s.y, s.size, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -2838,8 +2891,10 @@
         }
         ctx.closePath();
 
-        ctx.fillStyle = a.hitFlash > 0 ? '#ffffff' : a.palette.fill;
-        ctx.fill();
+        // Rock relief tracks its rotation relative to the moving ship light.
+        const lightAngle = Math.atan2(player.y-a.y,player.x-a.x)-a.angle;
+        if(a.hitFlash>0){ctx.fillStyle='#ffffff';ctx.fill();}
+        else cinemaMaterial(a.radius,lightAngle,a.palette.fill,a.palette.rim,'#090e22');
         ctx.lineWidth = 2.4;
         ctx.strokeStyle = a.hitFlash > 0 ? '#ffffff' : a.palette.rim;
         ctx.stroke();
@@ -2852,7 +2907,10 @@
           const c = a.craters[i];
           ctx.beginPath();
           ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-          ctx.fill();
+          const lx=Math.cos(lightAngle)*c.r, ly=Math.sin(lightAngle)*c.r;
+          const cavity=ctx.createLinearGradient(c.x+lx,c.y+ly,c.x-lx,c.y-ly);
+          cavity.addColorStop(0,'rgba(3,7,18,.7)');cavity.addColorStop(.62,'rgba(7,14,26,.4)');cavity.addColorStop(1,'rgba(220,244,255,.14)');
+          ctx.fillStyle=cavity;ctx.fill();
           ctx.globalAlpha = 0.35;
           ctx.stroke();
           ctx.globalAlpha = 1;
@@ -3093,8 +3151,7 @@
         ctx.lineTo(-r * 0.88, r * 0.78);
         ctx.closePath();
 
-        ctx.fillStyle = '#072236';
-        ctx.fill();
+        cinemaMaterial(r*1.3,-2.25-player.tilt,'#163b55','#82e3ee','#091325');
         ctx.lineWidth = 2.5;
         ctx.strokeStyle = '#2cf6ff';
         ctx.stroke();
@@ -3102,8 +3159,7 @@
         // Glowing cockpit canopy
         ctx.beginPath();
         ctx.ellipse(0, -r * 0.22, r * 0.24, r * 0.44, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#d9fcff';
-        ctx.fill();
+        cinemaMaterial(r,-2.35-player.tilt,'#60b8d7','#edffff','#164069');
         ctx.strokeStyle = '#2cf6ff';
         ctx.lineWidth = 1.5;
         ctx.stroke();
@@ -3157,13 +3213,12 @@
       function render() {
         ctx.save();
 
-        // Screen shake transform
-        if (shakeTime > 0) {
-          const intensity = shakeMagnitude * Math.min(1, shakeTime * 4);
-          ctx.translate(rand(-intensity, intensity), rand(-intensity, intensity));
-        }
-
+        // Background stays fixed at viewport bounds; only scene camera shakes.
         drawBackground();
+        if (shakeTime > 0 && !cinemaReduced.matches) {
+          const intensity = Math.min(6,shakeMagnitude*.5) * Math.pow(Math.min(1,shakeTime*4),2);
+          ctx.translate(Math.sin(worldTime*65)*intensity,Math.sin(worldTime*91)*intensity);
+        }
 
         // Lasers, collectibles & hazards
         for (let i = 0; i < lasers.length; i++) drawLaser(lasers[i]);
@@ -3179,8 +3234,11 @@
 
         drawParticlesAndEffects();
 
+        ctx.restore();
+        drawCinemaGrade();
+        ctx.save();
         // Subtle impact screen flash
-        if (flashAlpha > 0) {
+        if (flashAlpha > 0 && !cinemaReduced.matches) {
           ctx.fillStyle = flashColor;
           ctx.globalAlpha = flashAlpha;
           ctx.fillRect(-20, -20, width + 40, height + 40);

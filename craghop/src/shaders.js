@@ -16,6 +16,7 @@ export function createSkyDomeMaterial() {
     uniforms: {
       uTime: { value: 0 },
       uProgress: { value: 0 },
+      uCinematic: { value: 0 },
       uSunDir: { value: new THREE.Vector3(0.55, 0.42, -0.72).normalize() },
       uBaseTop: { value: new THREE.Color(0x2e7e9d) },
       uBaseMid: { value: new THREE.Color(0x90ccd3) },
@@ -37,6 +38,7 @@ export function createSkyDomeMaterial() {
       varying vec3 vWorldDir;
       uniform float uTime;
       uniform float uProgress;
+      uniform float uCinematic;
       uniform vec3 uSunDir;
       uniform vec3 uBaseTop;
       uniform vec3 uBaseMid;
@@ -90,6 +92,7 @@ export function createSkyDomeMaterial() {
           col = mix(col, cloudTint, wisps * 0.36);
         }
 
+        col = mix(col,pow(max(col,vec3(0.0)),vec3(1.45))*0.74,uCinematic);
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -104,6 +107,7 @@ export function createCloudSeaMaterial() {
     uniforms: {
       uTime: { value: 0 },
       uProgress: { value: 0 },
+      uCinematic: { value: 0 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -124,6 +128,7 @@ export function createCloudSeaMaterial() {
       varying vec3 vWorldPos;
       uniform float uTime;
       uniform float uProgress;
+      uniform float uCinematic;
 
       float hash21(vec2 p) {
         p = fract(p * vec2(234.34, 435.345));
@@ -155,6 +160,7 @@ export function createCloudSeaMaterial() {
         float dist = length(vWorldPos.xz);
         float radialFade = 1.0 - smoothstep(105.0, 210.0, dist);
         float alpha = smoothstep(0.18, 0.65, billow) * radialFade * 0.88;
+        col = mix(col,pow(max(col,vec3(0.0)),vec3(1.4))*0.77,uCinematic);
         gl_FragColor = vec4(col, alpha);
       }
     `,

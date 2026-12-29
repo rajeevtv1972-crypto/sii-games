@@ -2279,6 +2279,68 @@
       }
 
       // Bake neumorphic soft-UI floors, recessed shadow wells, carpets, and raised walls once per level
+      // Canvas 2D cinematic materials: original deterministic surface grain, reflected
+      // light & self-shadow gradients. No pixel readback or new gameplay state.
+      const cinemaReduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const cinemaGrain = (() => {
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 64;
+        const g = tile.getContext('2d');
+        let seed = 61931;
+        for (let i = 0; i < 1000; i++) {
+          seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+          const x = seed & 63, y = (seed >>> 12) & 63;
+          g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,.055)' : 'rgba(0,0,0,.08)';
+          g.fillRect(x, y, i % 9 === 0 ? 2 : 1, 1);
+        }
+        return ctx.createPattern(tile,'repeat');
+      })();
+      function cinemaMaterial(radius, angle, base, light, dark) {
+        const x = Math.cos(angle)*radius*.72, y = Math.sin(angle)*radius*.72;
+        const g = ctx.createLinearGradient(x,y,-x,-y);
+        g.addColorStop(0,light); g.addColorStop(.38,base); g.addColorStop(1,dark);
+        ctx.fillStyle = g; ctx.fill();
+        // Clip the material grain to the current mesh silhouette.
+        ctx.save(); ctx.clip(); ctx.fillStyle = cinemaGrain;
+        ctx.fillRect(-radius*1.5,-radius*1.5,radius*3,radius*3); ctx.restore();
+      }
+      let cinemaGrade = null, cinemaGradeW = 0, cinemaGradeH = 0;
+      function drawCinemaGrade() {
+        const w = viewW, h = viewH;
+        if (w !== cinemaGradeW || h !== cinemaGradeH) {
+          const layer = document.createElement('canvas');
+          layer.width=192; layer.height= Math.max(64, Math.round(192*h/Math.max(1,w)));
+          layer.height=Math.min(384,layer.height);
+          const c=layer.getContext('2d');
+          const t = c.createLinearGradient(0,0,layer.width,layer.height);
+          t.addColorStop(0, 'rgba(52,91,150,.13)'); t.addColorStop(.56,'rgba(0,0,0,0)'); t.addColorStop(1,'rgba(135,69,29,.09)');
+          c.fillStyle=t; c.fillRect(0,0,layer.width,layer.height);
+          const v=c.createRadialGradient(layer.width*.5,layer.height*.5,Math.min(layer.width,layer.height)*.24,layer.width*.5,layer.height*.5,Math.hypot(layer.width,layer.height)*.54);
+          v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(.7,'rgba(4,8,15,.06)'); v.addColorStop(1,'rgba(4,8,15,.33)');
+          c.fillStyle=v; c.fillRect(0,0,layer.width,layer.height);
+          cinemaGrade=layer; cinemaGradeW=w; cinemaGradeH=h;
+        }
+        ctx.drawImage(cinemaGrade,0,0,w,h);
+      }
+      // Nearest-lantern shading is presentation only; stealth/vision rules stay unchanged.
+      function cinemaLamp(x,y) {
+        let nearest = null, best = 180*180;
+        for (const p of lanternPositions) {
+          const d=(p.x-x)**2+(p.y-y)**2;
+          if (d<best) {best=d;nearest=p;}
+        }
+        return nearest;
+      }
+      function cinemaActorShadow(x,y,rx,ry) {
+        const p=cinemaLamp(x,y), a=p?Math.atan2(y-p.y,x-p.x):Math.PI*.35;
+        const length=p?Math.max(5,14-Math.hypot(x-p.x,y-p.y)*.045):5;
+        const sx=Math.cos(a)*length,sy=Math.sin(a)*length;
+        ctx.save();
+        const g=ctx.createRadialGradient(sx,sy,0,sx,sy,rx*1.65);
+        g.addColorStop(0,'rgba(2,5,10,.58)');g.addColorStop(.6,'rgba(2,5,10,.28)');g.addColorStop(1,'rgba(2,5,10,0)');
+        ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(sx,sy,rx*1.65,ry*1.4,a,0,Math.PI*2);ctx.fill();
+        ctx.restore();
+      }
       function bakeStaticMap() {
         staticCanvas.width = worldW;
         staticCanvas.height = worldH;
@@ -2391,6 +2453,11 @@
               }
             }
 
+            // Original mineral grain / textile relief, baked once per floor tile.
+            if (!isSolidTile(t)) {
+              s.save(); roundRectPath(s,px+3,py+3,TILE-6,TILE-6,7);s.clip();
+              s.fillStyle=cinemaGrain;s.fillRect(px+3,py+3,TILE-6,TILE-6);s.restore();
+            }
             // Soft ambient wall shadow underneath north walls
             if (!isSolidTile(t) && ty > 0 && isSolidAt(tx, ty - 1)) {
               const grad = s.createLinearGradient(0, py, 0, py + 16);
@@ -2461,6 +2528,9 @@
             roundRectPath(s, px + 1, py + 1, TILE - 2, TILE - 2, r);
             s.fill();
 
+            // Rock grain and chiselled highlight follow the extruded wall face.
+            s.save();roundRectPath(s,px+2,py+2,TILE-4,TILE-4,r);s.clip();
+            s.fillStyle=cinemaGrain;s.fillRect(px+2,py+2,TILE-4,TILE-4);s.restore();
             // Soft south skirt for crisp tabletop height
             if (southOpen) {
               s.fillStyle = COLOR.wallFace;
@@ -3161,12 +3231,13 @@
 
         if (gameState === STATE.MENU) {
           // Gentle scenic pan across the moonlit courtyard on start screen
-          focusX = worldW * 0.5 + Math.sin(globalTime * 0.18) * Math.min(180, worldW * 0.16);
-          focusY = worldH * 0.5 + Math.cos(globalTime * 0.13) * Math.min(90, worldH * 0.12);
+          focusX = worldW * 0.5 + (cinemaReduced.matches ? 0 : Math.sin(globalTime * 0.18) * Math.min(180, worldW * 0.16));
+          focusY = worldH * 0.5 + (cinemaReduced.matches ? 0 : Math.cos(globalTime * 0.13) * Math.min(90, worldH * 0.12));
         } else {
           // Subtle look-ahead in facing direction
-          focusX += Math.cos(player.facing) * 34;
-          focusY += Math.sin(player.facing) * 34;
+          const lead=cinemaReduced.matches?0:(player.moving?42:18);
+          focusX += Math.cos(player.facing) * lead;
+          focusY += Math.sin(player.facing) * lead;
         }
 
         const halfViewW = (viewW / cam.zoom) * 0.5;
@@ -3361,11 +3432,11 @@
         for (let i = 0; i < lanternPositions.length; i++) {
           const p = lanternPositions[i];
           const flick = 0.88 + Math.sin(globalTime * 8.5 + i * 2.1) * 0.08 + Math.cos(globalTime * 15 + i) * 0.04;
-          const r = 68 * flick;
+          const r = 104 * flick;
 
           const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, r);
           grad.addColorStop(0, "rgba(255, 196, 110, 0.36)");
-          grad.addColorStop(0.4, "rgba(255, 150, 68, 0.14)");
+          grad.addColorStop(0.4, "rgba(255, 150, 68, 0.21)");
           grad.addColorStop(1, "rgba(255, 120, 40, 0)");
           ctx.fillStyle = grad;
           ctx.beginPath();
@@ -3564,7 +3635,8 @@
           return;
         }
 
-        // Ground shadow
+        // Directional soft cast shadow on floor responds to nearest lamp.
+        cinemaActorShadow(e.x,e.y,14,10);
         ctx.fillStyle = "rgba(2, 5, 12, 0.48)";
         ctx.beginPath();
         ctx.ellipse(0, 5, 14, 10, 0, 0, Math.PI * 2);
@@ -3623,10 +3695,11 @@
         }
 
         // Shoulders / Cloak
-        ctx.fillStyle = e.isTarget ? COLOR.targetCloak : COLOR.guardArmor;
         ctx.beginPath();
         ctx.ellipse(-1 + bob * 0.2, 0, 10, 13.5, 0, 0, Math.PI * 2);
-        ctx.fill();
+        const lamp=cinemaLamp(e.x,e.y);
+        const lightAngle=(lamp?Math.atan2(lamp.y-e.y,lamp.x-e.x):-2.3)-e.facing;
+        cinemaMaterial(15,lightAngle,e.isTarget?COLOR.targetCloak:COLOR.guardArmor,e.isTarget?'#91734f':'#8ca3b9','#121927');
         ctx.strokeStyle = e.isTarget ? COLOR.targetGold : "rgba(175, 200, 235, 0.45)";
         ctx.lineWidth = 1.6;
         ctx.stroke();
@@ -3740,7 +3813,8 @@
 
         ctx.translate(player.x, player.y);
 
-        // Ground shadow
+        // Directional soft cast shadow on floor responds to nearest lamp.
+        cinemaActorShadow(player.x,player.y,13,9);
         ctx.fillStyle = "rgba(2, 5, 12, 0.52)";
         ctx.beginPath();
         ctx.ellipse(0, 4, player.sneaking ? 11 : 13, player.sneaking ? 8.5 : 10, 0, 0, Math.PI * 2);
@@ -3773,10 +3847,11 @@
         ctx.stroke();
 
         // Cloak shoulders (sleeker emerald-teal silhouette)
-        ctx.fillStyle = COLOR.playerCloak;
         ctx.beginPath();
         ctx.ellipse(-1 + bob * 0.25, 0, 9.2, 12, 0, 0, Math.PI * 2);
-        ctx.fill();
+        const lamp=cinemaLamp(player.x,player.y);
+        const lightAngle=(lamp?Math.atan2(lamp.y-player.y,lamp.x-player.x):-2.3)-player.facing;
+        cinemaMaterial(14,lightAngle,COLOR.playerCloak,'#56bfae','#153039');
         ctx.strokeStyle = COLOR.playerTrim;
         ctx.lineWidth = 2.0;
         ctx.stroke();
@@ -3931,8 +4006,9 @@
         ctx.fillRect(0, 0, viewW, viewH);
 
         // Camera transform with micro screen shake
-        const shakeX = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 2 : 0;
-        const shakeY = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake * 2 : 0;
+        const cameraImpact=cinemaReduced.matches?0:Math.min(5,cam.shake*.55);
+        const shakeX = Math.sin(globalTime*61)*cameraImpact;
+        const shakeY = Math.sin(globalTime*83)*cameraImpact;
 
         ctx.save();
         ctx.translate(viewW * 0.5 + shakeX, viewH * 0.5 + shakeY);
@@ -4046,18 +4122,7 @@
         ctx.fillStyle = moonGrad;
         ctx.fillRect(0, 0, viewW, viewH);
 
-        const vig = ctx.createRadialGradient(
-          viewW * 0.5,
-          viewH * 0.5,
-          Math.min(viewW, viewH) * 0.36,
-          viewW * 0.5,
-          viewH * 0.5,
-          Math.max(viewW, viewH) * 0.78
-        );
-        vig.addColorStop(0, "rgba(0,0,0,0)");
-        vig.addColorStop(1, "rgba(9, 13, 22, 0.42)");
-        ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, viewW, viewH);
+        drawCinemaGrade();
 
         // Off-screen Target/Exit directional arrow
         drawObjectiveCompass();

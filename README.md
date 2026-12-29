@@ -17,6 +17,12 @@ A free browser arcade with eleven games. Arcade collection: Prism Sling (24 phys
 - Asphalt Trials: `asphalt-trials/index.html`
 - Lunar Descent: `lunar-descent/index.html`
 
+## Graphics
+
+- Craghop (Three.js / WebGL 2): original albedo, normal, roughness and selected metallic maps; altitude-reactive sunlight with real-time shadow maps, lantern lighting and a bounded single-pass ACES color grade. **Settings → Cinematic graphics** disables the extra light and grade for lower-end devices. Auto-follow camera and reduced motion remain configurable.
+- Ten Canvas 2D games: original procedural material detail, engine-appropriate highlights, light pools and screen-space/cast-shadow approximations, restrained camera feedback and scene-only color grades. These are PBR-inspired 2D rendering effects, not full 3D PBR. Precision Collapse changes only decorative scene rendering; its simulation and existing camera controls are unchanged.
+- `python craghop/tests/graphics-browser.py` checks WebGL texture maps, real shadow casters, the grade pass, camera field of view, and saved graphics settings at four desktop/mobile sizes. It uses software WebGL for reproducibility, not a physical phone performance certification.
+
 ## Local development
 
 ```sh

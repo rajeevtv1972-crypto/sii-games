@@ -255,15 +255,61 @@ function makeRadialTexture(inner, outer) {
   return tex;
 }
 
+// Build linear data textures once, with wrapping at the height-field seams.
+function materialMaps(set, seed, rough, strength, metalAccent = false) {
+  const color = set.map.image, n = color.width, repeat = set.map.repeat.x;
+  const ctx = color.getContext('2d', {willReadFrequently: true});
+  const pixels = ctx.getImageData(0, 0, n, n);
+  const prior = set.bumpMap?.image.getContext('2d').getImageData(0, 0, n, n).data;
+  const height = new Float32Array(n * n);
+  const normal = makeCanvas(n), roughness = makeCanvas(n), metalness = makeCanvas(n);
+  const nc = normal.getContext('2d'), rc = roughness.getContext('2d'), mc = metalness.getContext('2d');
+  const ni = nc.createImageData(n,n), ri = rc.createImageData(n,n), mi = mc.createImageData(n,n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const k=y*n+x, i=k*4;
+    const grain = seededNoise(x,y,seed) - 0.5;
+    const fine = Math.sin(x*0.64 + Math.sin(y*0.26)*2.1)*Math.sin(y*0.53)*0.5;
+    const lum = prior ? prior[i]/255 : (pixels.data[i]+pixels.data[i+1]+pixels.data[i+2])/765;
+    height[k] = lum*strength + grain*0.032 + fine*0.025;
+    const grit = 1 + grain*0.14 + fine*0.08;
+    for(let c=0;c<3;c++) pixels.data[i+c] *= grit;
+    const warm = metalAccent && pixels.data[i] > pixels.data[i+2]*1.55 && pixels.data[i+1] > pixels.data[i+2]*1.25 && pixels.data[i]>150;
+    const r = Math.round(255*Math.max(0.28,Math.min(0.99, (warm?0.42:rough)+grain*0.16+fine*0.07)));
+    ri.data.set([r,r,r,255],i);
+    const m = warm ? 185 : 4;
+    mi.data.set([m,m,m,255],i);
+  }
+  const h=(x,y)=>height[((y+n)%n)*n+(x+n)%n];
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++){
+    const dx=(h(x-1,y)-h(x+1,y))*3.0, dy=(h(x,y+1)-h(x,y-1))*3.0;
+    const len=Math.hypot(dx,dy,1);
+    ni.data.set([128+127*dx/len,128+127*dy/len,128+127/len,255],(y*n+x)*4);
+  }
+  ctx.putImageData(pixels,0,0);set.map.needsUpdate=true;
+  nc.putImageData(ni,0,0);rc.putImageData(ri,0,0);mc.putImageData(mi,0,0);
+  const maps={normalMap:configureTexture(normal,false,repeat),roughnessMap:configureTexture(roughness,false,repeat)};
+  if(metalAccent)maps.metalnessMap=configureTexture(metalness,false,repeat);
+  return maps;
+}
+
 export function createProceduralMaterials() {
   const limestone = makeLimestoneTextures();
   const grass = makeGrassTextures();
   const shale = makeShaleTextures();
   const basalt = makeBasaltTextures();
   const wood = makeWoodTextures();
+  const pbr = [materialMaps(limestone,13,0.86,0.75),materialMaps(grass,17,0.92,0.3),materialMaps(shale,19,0.9,0.85),materialMaps(basalt,23,0.76,0.48,true),materialMaps(wood,29,0.78,0.56,true)];
+  const materialNames=["limestone","grass","shale","basalt","wood"];
+  const dataTextures=Object.fromEntries(pbr.flatMap((m,i)=>Object.entries(m).map(([k,v])=>[materialNames[i]+k[0].toUpperCase()+k.slice(1),v])));
+  const skinColor=makeCanvas(128); const skinCtx=skinColor.getContext("2d");skinCtx.fillStyle="#8b8b8b";skinCtx.fillRect(0,0,128,128);
+  const skinBase=configureTexture(skinColor,true,3);
+  const skin=materialMaps({map:skinBase},31,0.46,0.15);skinBase.dispose();
 
   return {
     textures: {
+      ...dataTextures,
+      skinNormal: skin.normalMap,
+      skinRoughness: skin.roughnessMap,
       limestone: limestone.map,
       limestoneBump: limestone.bumpMap,
       grass: grass.map,
@@ -277,32 +323,36 @@ export function createProceduralMaterials() {
     materials: {
       limestone: new THREE.MeshStandardMaterial({
         map: limestone.map,
-        bumpMap: limestone.bumpMap,
-        bumpScale: 0.14,
-        roughness: 0.88,
+        ...pbr[0],
+        normalScale: new THREE.Vector2(0.82,0.82),
+        roughness: 1,
         metalness: 0.02,
       }),
       grassCap: new THREE.MeshStandardMaterial({
         map: grass.map,
-        roughness: 0.92,
+        ...pbr[1],
+        normalScale: new THREE.Vector2(0.65,0.65),
+        roughness: 1,
         metalness: 0.0,
       }),
       shale: new THREE.MeshStandardMaterial({
         map: shale.map,
-        bumpMap: shale.bumpMap,
-        bumpScale: 0.22,
-        roughness: 0.94,
+        ...pbr[2],
+        normalScale: new THREE.Vector2(0.9,0.9),
+        roughness: 1,
         metalness: 0.04,
       }),
       basalt: new THREE.MeshStandardMaterial({
         map: basalt.map,
-        roughness: 0.72,
-        metalness: 0.16,
+        ...pbr[3],
+        roughness: 1,
+        metalness: 1,
       }),
       wood: new THREE.MeshStandardMaterial({
         map: wood.map,
-        roughness: 0.78,
-        metalness: 0.06,
+        ...pbr[4],
+        roughness: 1,
+        metalness: 1,
       }),
       brass: new THREE.MeshStandardMaterial({
         color: 0xe8b64c,

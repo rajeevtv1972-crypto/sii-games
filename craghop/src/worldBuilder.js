@@ -17,7 +17,7 @@ function buildPipRig(textures) {
   const squash = new THREE.Group();
   root.add(squash);
 
-  const bodyMat = new THREE.MeshStandardMaterial({ color: PALETTE.frogBody, roughness: 0.48, metalness: 0.05 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: PALETTE.frogBody, normalMap:textures.skinNormal, roughnessMap:textures.skinRoughness, normalScale:new THREE.Vector2(0.32,0.32), roughness: 1, metalness: 0.05 });
   const bellyMat = new THREE.MeshStandardMaterial({ color: PALETTE.frogBelly, roughness: 0.72, metalness: 0.0 });
   const scarfMat = new THREE.MeshStandardMaterial({ color: PALETTE.frogScarf, roughness: 0.78, metalness: 0.0 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: PALETTE.frogEye, roughness: 0.25, metalness: 0.1 });
@@ -352,7 +352,7 @@ export function buildLevelWorld(scene, level, assets) {
     trunkGeo: new THREE.CylinderGeometry(0.18, 0.28, 1.3, 7),
     coneLowGeo: new THREE.ConeGeometry(1.15, 2.0, 8),
     coneTopGeo: new THREE.ConeGeometry(0.84, 1.65, 8),
-    foliageMat: new THREE.MeshStandardMaterial({ color: 0x3b8f62, roughness: 0.85 }),
+    foliageMat: new THREE.MeshStandardMaterial({ color: 0x84bd82, map:assets.textures.grass, normalMap:assets.textures.grassNormalMap, roughnessMap:assets.textures.grassRoughnessMap, normalScale:new THREE.Vector2(0.45,0.45), roughness: 1 }),
   };
   disposableGeos.push(shared.trunkGeo, shared.coneLowGeo, shared.coneTopGeo);
   disposableMats.push(shared.foliageMat);
@@ -363,6 +363,7 @@ export function buildLevelWorld(scene, level, assets) {
     const mesh = new THREE.Mesh(geo, mats.limestone);
     mesh.position.set(pil.x, pil.y, pil.z);
     mesh.receiveShadow = true;
+    mesh.castShadow = true;
     worldGroup.add(mesh);
     cameraObstacles.push(mesh);
     disposableGeos.push(geo);

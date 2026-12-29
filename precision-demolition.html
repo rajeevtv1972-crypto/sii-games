@@ -1,0 +1,4089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PRECISION DEMOLITION</title>
+<style>
+  :root {
+    --bg-0: #0d1015;
+    --bg-1: #12151a;
+    --bg-2: #1c222b;
+    --panel: rgba(13, 17, 23, 0.88);
+    --panel-strong: rgba(11, 14, 19, 0.96);
+    --border: rgba(148, 163, 184, 0.22);
+    --border-bright: rgba(148, 163, 184, 0.48);
+    --text: #e2e8f0;
+    --text-dim: #8b98a9;
+    --text-muted: #5a6676;
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.16);
+    --red: #ef4444;
+    --red-dim: rgba(239, 68, 68, 0.16);
+    --green: #10b981;
+    --green-dim: rgba(16, 185, 129, 0.14);
+    --w1: #ef4444;
+    --w2: #f59e0b;
+    --w3: #38bdf8;
+    --mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', 'SFMono-Regular', ui-monospace, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-1);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* ---- TOP TACTICAL BAR ---- */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 20;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 10px;
+    height: 10px;
+    background: var(--amber);
+    transform: rotate(45deg);
+    flex-shrink: 0;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+  }
+
+  .brand-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .brand-sep {
+    color: var(--text-muted);
+  }
+
+  .site-tag {
+    color: var(--amber);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .level-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .level-tab {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: border-color 0.12s, color 0.12s, background 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .level-tab:hover {
+    color: var(--text);
+    border-color: var(--border-bright);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .level-tab:focus-visible,
+  .tool-btn:focus-visible,
+  .icon-btn:focus-visible,
+  .cta-btn:focus-visible,
+  .modal-btn:focus-visible {
+    outline: 1px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  .level-tab.active {
+    color: #fff;
+    border-color: var(--amber);
+    background: var(--amber-dim);
+  }
+
+  .level-tab .cleared-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--green);
+    display: inline-block;
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 5px 8px;
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+
+  .icon-btn:hover {
+    color: var(--text);
+    border-color: var(--border-bright);
+  }
+
+  .icon-btn.active {
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.5);
+    background: var(--amber-dim);
+  }
+
+  .icon-btn.muted {
+    color: var(--red);
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+
+  /* ---- FLOATING BRIEFING & TELEMETRY ---- */
+  .telemetry {
+    position: fixed;
+    top: 58px;
+    right: 14px;
+    width: 218px;
+    background: rgba(13, 17, 23, 0.78);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    z-index: 10;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .tele-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 0;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .tele-k { color: var(--text-muted); }
+  .tele-v { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tele-v.ok { color: var(--green); }
+  .tele-v.warn { color: var(--amber); }
+  .tele-v.bad { color: var(--red); }
+
+  .briefing {
+    position: fixed;
+    top: 58px;
+    left: 14px;
+    max-width: 390px;
+    background: rgba(13, 17, 23, 0.78);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--amber);
+    padding: 7px 11px;
+    z-index: 10;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .brief-head {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--amber);
+    margin-bottom: 2px;
+  }
+
+  .brief-body {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.35;
+  }
+
+  /* ---- BOTTOM COMMAND DOCK ---- */
+  .dock {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--panel-strong);
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 20;
+    max-width: calc(100vw - 24px);
+    flex-wrap: nowrap;
+  }
+
+  .dock-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding-right: 10px;
+    border-right: 1px solid var(--border);
+  }
+
+  .dock-group:last-child {
+    padding-right: 0;
+    border-right: none;
+  }
+
+  .group-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .tool-btn {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+
+  .tool-btn:hover:not(:disabled) {
+    color: var(--text);
+    border-color: var(--border-bright);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .tool-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .tool-btn.selected {
+    color: #fff;
+    border-color: var(--amber);
+    background: var(--amber-dim);
+  }
+
+  .tool-btn.wave-btn.selected[data-wave="0"] {
+    border-color: var(--w1);
+    background: rgba(239, 68, 68, 0.16);
+  }
+  .tool-btn.wave-btn.selected[data-wave="1"] {
+    border-color: var(--w2);
+    background: rgba(245, 158, 11, 0.16);
+  }
+  .tool-btn.wave-btn.selected[data-wave="2"] {
+    border-color: var(--w3);
+    background: rgba(56, 189, 248, 0.16);
+  }
+
+  .kbd {
+    font-size: 9px;
+    padding: 1px 4px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: var(--text-muted);
+    background: rgba(0, 0, 0, 0.35);
+    line-height: 1.2;
+  }
+
+  .count-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wave-dot {
+    width: 7px;
+    height: 7px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* Charge SVG micro-icons */
+  .chg-icon {
+    width: 14px;
+    height: 14px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* Integrity bar */
+  .integrity-box {
+    min-width: 148px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .integrity-track {
+    position: relative;
+    height: 10px;
+    background: #0a0d12;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .integrity-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--green);
+    transition: width 0.12s linear, background-color 0.2s;
+  }
+
+  .integrity-thresh {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    left: 90%;
+    width: 2px;
+    background: #fff;
+    opacity: 0.75;
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+  }
+
+  .integrity-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Action CTA */
+  .cta-btn {
+    background: linear-gradient(180deg, #b91c1c 0%, #8f1616 100%);
+    border: 1px solid #ef4444;
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 0 18px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: filter 0.12s, transform 0.08s, box-shadow 0.15s;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+
+  .cta-btn:hover:not(:disabled) {
+    filter: brightness(1.14);
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
+  }
+
+  .cta-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .cta-btn:disabled {
+    background: #1f242c;
+    border-color: var(--border);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .cta-btn.armed {
+    animation: pulseArm 1.8s ease-in-out infinite;
+  }
+
+  @keyframes pulseArm {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.25); }
+    50% { box-shadow: 0 0 14px 2px rgba(239, 68, 68, 0.42); }
+  }
+
+  .sub-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .mini-btn {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    transition: all 0.12s;
+  }
+
+  .mini-btn:hover:not(:disabled) {
+    color: #fff;
+    border-color: var(--border-bright);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .mini-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* ---- RESULT MODAL ---- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 9, 13, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+
+  .overlay.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .report-card {
+    width: 440px;
+    max-width: calc(100vw - 32px);
+    background: #0e1218;
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    transform: translateY(8px);
+    transition: transform 0.14s ease;
+  }
+
+  .overlay.visible .report-card {
+    transform: translateY(0);
+  }
+
+  .report-banner {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .report-banner.pass {
+    border-top: 3px solid var(--green);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.12) 0%, transparent 100%);
+  }
+
+  .report-banner.fail {
+    border-top: 3px solid var(--red);
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.14) 0%, transparent 100%);
+  }
+
+  .report-status {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+
+  .report-banner.pass .report-status { color: var(--green); }
+  .report-banner.fail .report-status { color: var(--red); }
+
+  .report-sub {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+
+  .grade-badge {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .report-banner.pass .grade-badge {
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .report-banner.fail .grade-badge {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .report-body {
+    padding: 16px 18px;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .metric-cell {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.015);
+    padding: 8px 10px;
+  }
+
+  .metric-label {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .metric-value {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-value.ok { color: var(--green); }
+  .metric-value.bad { color: var(--red); }
+  .metric-value.neutral { color: var(--text); }
+
+  .metric-detail {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .report-note {
+    font-size: 11px;
+    color: var(--text-dim);
+    border-left: 2px solid var(--border-bright);
+    padding: 6px 10px;
+    background: rgba(0, 0, 0, 0.25);
+    margin-bottom: 14px;
+    line-height: 1.4;
+  }
+
+  .report-note.fail {
+    border-left-color: var(--red);
+  }
+
+  .report-note.pass {
+    border-left-color: var(--green);
+  }
+
+  .report-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .modal-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .modal-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .modal-btn.primary {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: var(--green);
+    color: #fff;
+  }
+
+  .modal-btn.primary:hover {
+    background: rgba(16, 185, 129, 0.3);
+  }
+
+  .modal-btn.warn {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: var(--amber);
+    color: #fff;
+  }
+
+  /* ---- HELP OVERLAY ---- */
+  .help-panel {
+    position: fixed;
+    top: 56px;
+    right: 14px;
+    width: 310px;
+    background: var(--panel-strong);
+    border: 1px solid var(--border-bright);
+    padding: 12px 14px;
+    z-index: 35;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    display: none;
+  }
+
+  .help-panel.visible {
+    display: block;
+  }
+
+  .help-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--amber);
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .help-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    padding: 3px 0;
+    color: var(--text-dim);
+    gap: 8px;
+  }
+
+  .help-row b {
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .error-banner {
+    position: fixed;
+    inset: 0;
+    background: #101318;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 100;
+    text-align: center;
+  }
+
+  .error-card {
+    max-width: 480px;
+    border: 1px solid var(--red);
+    background: #171b22;
+    padding: 20px;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 980px) {
+    .brand-title { font-size: 11px; }
+    .site-tag { display: none; }
+    .brand-sep { display: none; }
+    .briefing { max-width: 260px; }
+    .telemetry { width: 176px; }
+    .dock { gap: 6px; padding: 6px 8px; }
+    .dock-group { padding-right: 6px; }
+    .tool-btn { padding: 5px 7px; font-size: 10px; gap: 4px; }
+    .integrity-box { min-width: 112px; }
+    .cta-btn { padding: 0 12px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-title">PRECISION DEMOLITION</div>
+      <span class="brand-sep">//</span>
+      <div class="site-tag" id="siteTag">SITE 01 · WAREHOUSE SILO</div>
+    </div>
+
+    <nav class="level-tabs" aria-label="Level select">
+      <button class="level-tab active" data-level="0" id="lvlBtn0">01 SILO</button>
+      <button class="level-tab" data-level="1" id="lvlBtn1">02 OVERPASS</button>
+      <button class="level-tab" data-level="2" id="lvlBtn2">03 URBAN CORE</button>
+    </nav>
+
+    <div class="top-right">
+      <button class="icon-btn active" id="shakeBtn" title="Toggle camera shake">SHAKE: ON</button>
+      <button class="icon-btn" id="muteBtn" title="Toggle audio [M]">SFX: ON</button>
+      <button class="icon-btn" id="helpBtn" title="Controls & manual [?]">MANUAL</button>
+    </div>
+  </header>
+
+  <!-- SITE BRIEFING -->
+  <aside class="briefing" id="briefingBox">
+    <div class="brief-head" id="briefHead">DIRECTIVE · SITE 01</div>
+    <div class="brief-body" id="briefBody">Topple silo west away from the utility shed. Weakening lower west piers pivots the structure safely clear.</div>
+  </aside>
+
+  <!-- TELEMETRY -->
+  <aside class="telemetry">
+    <div class="tele-row"><span class="tele-k">PHASE</span><span class="tele-v warn" id="telePhase">PLANNING</span></div>
+    <div class="tele-row"><span class="tele-k">MAX ELEV</span><span class="tele-v" id="teleMaxElev">--</span></div>
+    <div class="tele-row"><span class="tele-k">CLEARANCE</span><span class="tele-v bad" id="teleClearance">--</span></div>
+    <div class="tele-row"><span class="tele-k">JOINTS</span><span class="tele-v" id="teleJoints">--</span></div>
+    <div class="tele-row"><span class="tele-k">CHARGES</span><span class="tele-v" id="teleCharges">0</span></div>
+    <div class="tele-row"><span class="tele-k">SETTLE</span><span class="tele-v" id="teleSettle">--</span></div>
+  </aside>
+
+  <!-- HELP MANUAL -->
+  <section class="help-panel" id="helpPanel" aria-label="Controls manual">
+    <div class="help-title">FIELD CONTROLS</div>
+    <div class="help-row"><b>LEFT CLICK</b><span>Attach charge to beam / joint</span></div>
+    <div class="help-row"><b>RIGHT CLICK</b><span>Remove placed charge</span></div>
+    <div class="help-row"><b>1 / 2</b><span>Standard / Shaped charge</span></div>
+    <div class="help-row"><b>Q / W / E</b><span>Wave 1 (0.0s) / 2 (0.4s) / 3 (0.8s)</span></div>
+    <div class="help-row"><b>WHEEL / A / D</b><span>Rotate shaped charge cut axis</span></div>
+    <div class="help-row"><b>SPACE</b><span>Detonate sequence / Next site</span></div>
+    <div class="help-row"><b>R</b><span>Reset building (keeps charges)</span></div>
+    <div class="help-row"><b>C</b><span>Clear all charges</span></div>
+    <div class="help-row"><b>M</b><span>Mute / unmute audio</span></div>
+  </section>
+
+  <!-- BOTTOM COMMAND DOCK -->
+  <footer class="dock">
+    <!-- Charge Type -->
+    <div class="dock-group">
+      <div class="group-label"><span>ORDNANCE</span><span>[1 / 2]</span></div>
+      <div class="btn-row">
+        <button class="tool-btn selected" id="btnStandard" data-type="standard" title="Standard radial charge [1]">
+          <svg class="chg-icon" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="4" width="12" height="8" fill="#2c333d" stroke="#f59e0b" stroke-width="1.2"/>
+            <path d="M8 1v2M8 13v2M1 8h1.5M13.5 8H15" stroke="#f59e0b" stroke-width="1.2"/>
+            <circle cx="8" cy="8" r="1.8" fill="#ef4444"/>
+          </svg>
+          <span>STD</span>
+          <span class="count-pill" id="countStandard">0</span>
+        </button>
+        <button class="tool-btn" id="btnShaped" data-type="shaped" title="Shaped directional cutting charge [2] · Wheel/A/D to rotate">
+          <svg class="chg-icon" viewBox="0 0 16 16" fill="none">
+            <polygon points="2,3 14,3 11,11 5,11" fill="#2c333d" stroke="#38bdf8" stroke-width="1.2"/>
+            <line x1="8" y1="11" x2="8" y2="15" stroke="#f59e0b" stroke-width="1.6"/>
+            <line x1="4" y1="13" x2="12" y2="13" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2 1"/>
+          </svg>
+          <span>SHP</span>
+          <span class="count-pill" id="countShaped">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Wave Sequence -->
+    <div class="dock-group">
+      <div class="group-label"><span>DETONATION WAVE</span><span>[Q / W / E]</span></div>
+      <div class="btn-row">
+        <button class="tool-btn wave-btn selected" data-wave="0" id="waveBtn0">
+          <span class="wave-dot" style="background: var(--w1);"></span>W1 <span class="kbd">0.0s</span>
+        </button>
+        <button class="tool-btn wave-btn" data-wave="1" id="waveBtn1">
+          <span class="wave-dot" style="background: var(--w2);"></span>W2 <span class="kbd">0.4s</span>
+        </button>
+        <button class="tool-btn wave-btn" data-wave="2" id="waveBtn2">
+          <span class="wave-dot" style="background: var(--w3);"></span>W3 <span class="kbd">0.8s</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Integrity Gauge -->
+    <div class="dock-group">
+      <div class="integrity-box">
+        <div class="group-label"><span>COLLATERAL INTEGRITY</span><span>MIN &gt;90%</span></div>
+        <div class="integrity-track">
+          <div class="integrity-fill" id="integrityFill"></div>
+          <div class="integrity-thresh" title="90% structural threshold"></div>
+        </div>
+        <div class="integrity-meta">
+          <span id="integrityText" style="color: var(--green);">100.0%</span>
+          <span id="integrityStatus" style="color: var(--text-muted); font-size: 9px; align-self: center;">NOMINAL</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="dock-group">
+      <div class="btn-row" style="height: 100%; align-items: stretch;">
+        <div class="sub-actions">
+          <button class="mini-btn" id="resetBtn" title="Reset site, keep charges [R]">RESET [R]</button>
+          <button class="mini-btn" id="clearBtn" title="Remove all charges [C]">CLEAR [C]</button>
+        </div>
+        <button class="cta-btn" id="detonateBtn" disabled>
+          <span id="detonateLabel">DETONATE</span>
+          <span class="kbd" style="color:#fff; border-color:rgba(255,255,255,0.45);">SPC</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- EVALUATION OVERLAY -->
+  <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultStatus">
+    <div class="report-card">
+      <div class="report-banner pass" id="resultBanner">
+        <div>
+          <div class="report-status" id="resultStatus">DEMOLITION APPROVED</div>
+          <div class="report-sub" id="resultSite">SITE 01 · WAREHOUSE SILO</div>
+        </div>
+        <div class="grade-badge" id="resultGrade">A</div>
+      </div>
+      <div class="report-body">
+        <div class="metric-grid">
+          <div class="metric-cell">
+            <div class="metric-label">CLEARANCE CHECK</div>
+            <div class="metric-value ok" id="resClearVal">4.2m / 8.5m</div>
+            <div class="metric-detail" id="resClearSub">ALL DEBRIS BELOW LIMIT</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">COLLATERAL INTEGRITY</div>
+            <div class="metric-value ok" id="resIntegVal">100.0%</div>
+            <div class="metric-detail" id="resIntegSub">THRESHOLD: &gt;90.0%</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">ORDNANCE DEPLOYED</div>
+            <div class="metric-value neutral" id="resChargeVal">2 / 5</div>
+            <div class="metric-detail" id="resChargeSub">1 STD · 1 SHP</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">JOINTS SEVERED</div>
+            <div class="metric-value neutral" id="resJointVal">6 / 18</div>
+            <div class="metric-detail" id="resJointSub">CONTROLLED COLLAPSE</div>
+          </div>
+        </div>
+        <div class="report-note pass" id="resNote">Clean directional collapse. Site ready for excavation.</div>
+        <div class="report-actions">
+          <button class="modal-btn" id="resClearBtn">CLEAR &amp; EDIT</button>
+          <button class="modal-btn warn" id="resRetryBtn">RETRY [R]</button>
+          <button class="modal-btn primary" id="resNextBtn">NEXT SITE [SPC]</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FALLBACK IF CDN FAILS -->
+  <div class="error-banner" id="errorBanner">
+    <div class="error-card">
+      <div style="color: var(--red); font-weight: 700; letter-spacing: 0.12em; margin-bottom: 8px;">PHYSICS ENGINE LOAD FAILURE</div>
+      <div style="color: var(--text-dim); font-size: 11px; line-height: 1.5;">
+        Matter.js could not be loaded from CDN. Verify internet connectivity and reload this page.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  if (!window.Matter) {
+    document.getElementById('errorBanner').style.display = 'flex';
+    return;
+  }
+
+  const { Engine, World, Bodies, Body, Constraint, Composite, Events, Vector } = Matter;
+
+  // =========================================================================
+  // CONSTANTS & COLLISION MATRIX (physics-tuning)
+  // =========================================================================
+  const WORLD_W = 1280;
+  const WORLD_H = 720;
+  const GROUND_Y = 610;
+  const PX_PER_METER = 16;
+  const FIXED_DT = 1 / 60;
+  const FIXED_MS = 1000 / 60;
+  const MAX_FRAME_DT = 0.05;
+  const MAX_BLAST_SPEED = 24;
+  const SETTLE_MAX_TIME = 5.0;
+  const SETTLE_STILL_HOLD = 0.65;
+
+  const CAT = {
+    GROUND:    1 << 0,
+    TARGET:    1 << 1,
+    PROTECTED: 1 << 2,
+    WALL:      1 << 3,
+  };
+
+  const WAVE_DELAYS = [0.0, 0.4, 0.8];
+  const WAVE_COLORS = ['#ef4444', '#f59e0b', '#38bdf8'];
+  const WAVE_LABELS = ['W1', 'W2', 'W3'];
+
+  const MAT_PARAMS = {
+    concrete: { density: 0.0042, friction: 0.72, frictionStatic: 0.85, restitution: 0.04, breakStretch: 6.5, blastResist: 1.0 },
+    steel:    { density: 0.0060, friction: 0.62, frictionStatic: 0.78, restitution: 0.06, breakStretch: 10.0, blastResist: 2.1 },
+    foundation: { density: 0.005, friction: 0.78, frictionStatic: 0.88, restitution: 0.03, breakStretch: 7.5, blastResist: 1.4 },
+  };
+  const STD_BLAST_R = 76;
+  const STD_STEEL_R = 46;
+  const STD_PROT_DMG_R = 104;
+
+  // =========================================================================
+  // DOM REFERENCES (event-driven HUD)
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const ui = {
+    siteTag: document.getElementById('siteTag'),
+    briefHead: document.getElementById('briefHead'),
+    briefBody: document.getElementById('briefBody'),
+    telePhase: document.getElementById('telePhase'),
+    teleMaxElev: document.getElementById('teleMaxElev'),
+    teleClearance: document.getElementById('teleClearance'),
+    teleJoints: document.getElementById('teleJoints'),
+    teleCharges: document.getElementById('teleCharges'),
+    teleSettle: document.getElementById('teleSettle'),
+    btnStandard: document.getElementById('btnStandard'),
+    btnShaped: document.getElementById('btnShaped'),
+    countStandard: document.getElementById('countStandard'),
+    countShaped: document.getElementById('countShaped'),
+    waveBtns: [0, 1, 2].map(i => document.getElementById('waveBtn' + i)),
+    lvlBtns: [0, 1, 2].map(i => document.getElementById('lvlBtn' + i)),
+    integrityFill: document.getElementById('integrityFill'),
+    integrityText: document.getElementById('integrityText'),
+    integrityStatus: document.getElementById('integrityStatus'),
+    detonateBtn: document.getElementById('detonateBtn'),
+    detonateLabel: document.getElementById('detonateLabel'),
+    resetBtn: document.getElementById('resetBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    muteBtn: document.getElementById('muteBtn'),
+    shakeBtn: document.getElementById('shakeBtn'),
+    helpBtn: document.getElementById('helpBtn'),
+    helpPanel: document.getElementById('helpPanel'),
+    overlay: document.getElementById('resultOverlay'),
+    resBanner: document.getElementById('resultBanner'),
+    resStatus: document.getElementById('resultStatus'),
+    resSite: document.getElementById('resultSite'),
+    resGrade: document.getElementById('resultGrade'),
+    resClearVal: document.getElementById('resClearVal'),
+    resClearSub: document.getElementById('resClearSub'),
+    resIntegVal: document.getElementById('resIntegVal'),
+    resIntegSub: document.getElementById('resIntegSub'),
+    resChargeVal: document.getElementById('resChargeVal'),
+    resChargeSub: document.getElementById('resChargeSub'),
+    resJointVal: document.getElementById('resJointVal'),
+    resJointSub: document.getElementById('resJointSub'),
+    resNote: document.getElementById('resNote'),
+    resClearBtn: document.getElementById('resClearBtn'),
+    resRetryBtn: document.getElementById('resRetryBtn'),
+    resNextBtn: document.getElementById('resNextBtn'),
+  };
+
+  // =========================================================================
+  // PROCEDURAL TEXTURES & SPRITES (offscreen canvases for crisp 60fps)
+  // =========================================================================
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function createConcretePattern(baseRgb, grainAmp, seamEvery, seed) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const g = c.getContext('2d');
+    const rng = makeRng(seed);
+    g.fillStyle = `rgb(${baseRgb[0]},${baseRgb[1]},${baseRgb[2]})`;
+    g.fillRect(0, 0, 128, 128);
+
+    // Subtle weathering blotches
+    for (let i = 0; i < 42; i++) {
+      const x = rng() * 128;
+      const y = rng() * 128;
+      const r = 10 + rng() * 26;
+      const v = rng() > 0.5 ? 255 : 0;
+      g.fillStyle = `rgba(${v},${v},${v},${0.02 + rng() * 0.035})`;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Fine aggregate grain
+    const img = g.getImageData(0, 0, 128, 128);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rng() - 0.5) * grainAmp;
+      d[i] = Math.max(0, Math.min(255, d[i] + n));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    g.putImageData(img, 0, 0);
+
+    // Formwork panel seams & tie-rod dots
+    if (seamEvery > 0) {
+      g.strokeStyle = 'rgba(0,0,0,0.16)';
+      g.lineWidth = 1;
+      for (let y = seamEvery; y < 128; y += seamEvery) {
+        g.beginPath();
+        g.moveTo(0, y + 0.5);
+        g.lineTo(128, y + 0.5);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(0,0,0,0.22)';
+      for (let x = 16; x < 128; x += 32) {
+        for (let y = 16; y < 128; y += seamEvery) {
+          g.fillRect(x, y, 2, 2);
+        }
+      }
+    }
+    return ctx.createPattern(c, 'repeat');
+  }
+
+  function createBrickPattern(seed) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 32;
+    const g = c.getContext('2d');
+    const rng = makeRng(seed);
+    g.fillStyle = '#242224';
+    g.fillRect(0, 0, 64, 32);
+    const bh = 8;
+    const bw = 16;
+    for (let row = 0; row < 4; row++) {
+      const off = (row % 2) * (bw / 2);
+      for (let col = -1; col < 5; col++) {
+        const shade = 44 + Math.floor(rng() * 18);
+        const warm = Math.floor(rng() * 8);
+        g.fillStyle = `rgb(${shade + warm},${shade + 1},${shade})`;
+        g.fillRect(col * bw + off + 1, row * bh + 1, bw - 2, bh - 2);
+      }
+    }
+    return ctx.createPattern(c, 'repeat');
+  }
+
+  function createHazardPattern() {
+    const c = document.createElement('canvas');
+    c.width = 24;
+    c.height = 24;
+    const g = c.getContext('2d');
+    g.fillStyle = '#181c22';
+    g.fillRect(0, 0, 24, 24);
+    g.strokeStyle = '#b45309';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(-6, 24); g.lineTo(24, -6);
+    g.moveTo(6, 30); g.lineTo(30, 6);
+    g.stroke();
+    return ctx.createPattern(c, 'repeat');
+  }
+
+  function createDustSprite() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+    grad.addColorStop(0, 'rgba(138, 144, 152, 0.92)');
+    grad.addColorStop(0.38, 'rgba(104, 110, 119, 0.68)');
+    grad.addColorStop(0.72, 'rgba(72, 78, 86, 0.28)');
+    grad.addColorStop(1, 'rgba(56, 62, 70, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(64, 64, 62, 0, Math.PI * 2);
+    g.fill();
+    // Subtle lobe texture so smoke looks organic
+    const rng = makeRng(77);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + rng() * 0.4;
+      const dist = 10 + rng() * 18;
+      const r = 18 + rng() * 14;
+      const lg = g.createRadialGradient(
+        64 + Math.cos(a) * dist, 64 + Math.sin(a) * dist, 2,
+        64 + Math.cos(a) * dist, 64 + Math.sin(a) * dist, r
+      );
+      lg.addColorStop(0, 'rgba(154,160,168,0.22)');
+      lg.addColorStop(1, 'rgba(90,96,104,0)');
+      g.fillStyle = lg;
+      g.beginPath();
+      g.arc(64 + Math.cos(a) * dist, 64 + Math.sin(a) * dist, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    return c;
+  }
+
+  const TEX = {
+    concrete: createConcretePattern([98, 106, 115], 26, 32, 101),
+    concreteDark: createConcretePattern([72, 79, 88], 24, 32, 202),
+    concreteLight: createConcretePattern([114, 121, 130], 20, 64, 303),
+    brick: createBrickPattern(404),
+    hazard: createHazardPattern(),
+    dust: createDustSprite(),
+  };
+
+  // =========================================================================
+  // WEB AUDIO PROCEDURAL SOUND ENGINE (audio-design bus layout)
+  // =========================================================================
+  const AudioSys = {
+    ctx: null,
+    master: null,
+    sfxBus: null,
+    uiBus: null,
+    ambBus: null,
+    noiseBuf: null,
+    muted: false,
+    unlocked: false,
+    lastImpactTime: 0,
+    lastSnapTime: 0,
+
+    unlock() {
+      if (this.unlocked) {
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        this.ctx = new AC();
+        const limiter = this.ctx.createDynamicsCompressor();
+        limiter.threshold.value = -3;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 12;
+        limiter.attack.value = 0.002;
+        limiter.release.value = 0.14;
+
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.85;
+        this.master.connect(limiter);
+        limiter.connect(this.ctx.destination);
+
+        this.sfxBus = this.ctx.createGain();
+        this.sfxBus.gain.value = 0.9;
+        this.sfxBus.connect(this.master);
+
+        this.uiBus = this.ctx.createGain();
+        this.uiBus.gain.value = 0.45;
+        this.uiBus.connect(this.master);
+
+        this.ambBus = this.ctx.createGain();
+        this.ambBus.gain.value = 0.08;
+        this.ambBus.connect(this.master);
+
+        // Pre-bake 2s white noise buffer
+        const len = this.ctx.sampleRate * 2;
+        this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = this.noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+        this._startAmbience();
+        this.unlocked = true;
+      } catch (_) {}
+    },
+
+    _startAmbience() {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      src.loop = true;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 165;
+      lp.Q.value = 0.8;
+      src.connect(lp);
+      lp.connect(this.ambBus);
+      src.start();
+    },
+
+    setMuted(m) {
+      this.muted = m;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.02);
+      }
+    },
+
+    playPlace(isShaped) {
+      this.unlock();
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const pitch = (isShaped ? 1.15 : 1.0) * (0.96 + Math.random() * 0.08);
+
+      // Metallic latch clank
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520 * pitch, t);
+      osc.frequency.exponentialRampToValueAtTime(140 * pitch, t + 0.065);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.28, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+      osc.connect(g); g.connect(this.uiBus);
+      osc.start(t); osc.stop(t + 0.08);
+
+      // Armed piezo chirp
+      const beep = this.ctx.createOscillator();
+      beep.type = 'sine';
+      beep.frequency.setValueAtTime(isShaped ? 1480 : 1120, t + 0.025);
+      const bg = this.ctx.createGain();
+      bg.gain.setValueAtTime(0.001, t);
+      bg.gain.linearRampToValueAtTime(0.09, t + 0.03);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+      beep.connect(bg); bg.connect(this.uiBus);
+      beep.start(t + 0.02); beep.stop(t + 0.1);
+    },
+
+    playRemove() {
+      this.unlock();
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, t);
+      osc.frequency.exponentialRampToValueAtTime(180, t + 0.05);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      osc.connect(g); g.connect(this.uiBus);
+      osc.start(t); osc.stop(t + 0.065);
+    },
+
+    playTick(waveIdx) {
+      this.unlock();
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'square';
+      const freqs = [660, 784, 920];
+      osc.frequency.setValueAtTime(freqs[waveIdx] || 660, t);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1800;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      osc.connect(lp); lp.connect(g); g.connect(this.uiBus);
+      osc.start(t); osc.stop(t + 0.06);
+    },
+
+    playDetonate(type) {
+      this.unlock();
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const varP = 0.92 + Math.random() * 0.16;
+
+      if (type === 'shaped') {
+        // High-velocity metallic shear crack
+        const crack = this.ctx.createBufferSource();
+        crack.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1900 * varP, t);
+        bp.frequency.exponentialRampToValueAtTime(340, t + 0.28);
+        bp.Q.value = 1.4;
+        const cg = this.ctx.createGain();
+        cg.gain.setValueAtTime(0.75, t);
+        cg.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        crack.connect(bp); bp.connect(cg); cg.connect(this.sfxBus);
+        crack.start(t); crack.stop(t + 0.38);
+
+        // Tight steel ring / snap
+        const ring = this.ctx.createOscillator();
+        ring.type = 'sawtooth';
+        ring.frequency.setValueAtTime(880 * varP, t);
+        ring.frequency.exponentialRampToValueAtTime(210, t + 0.14);
+        const rlp = this.ctx.createBiquadFilter();
+        rlp.type = 'lowpass';
+        rlp.frequency.value = 2400;
+        const rg = this.ctx.createGain();
+        rg.gain.setValueAtTime(0.22, t);
+        rg.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        ring.connect(rlp); rlp.connect(rg); rg.connect(this.sfxBus);
+        ring.start(t); ring.stop(t + 0.18);
+
+        // Punchy compact sub
+        const sub = this.ctx.createOscillator();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(125 * varP, t);
+        sub.frequency.exponentialRampToValueAtTime(34, t + 0.22);
+        const sg = this.ctx.createGain();
+        sg.gain.setValueAtTime(0.62, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        sub.connect(sg); sg.connect(this.sfxBus);
+        sub.start(t); sub.stop(t + 0.27);
+      } else {
+        // Concussive sub-bass thump
+        const sub = this.ctx.createOscillator();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(115 * varP, t);
+        sub.frequency.exponentialRampToValueAtTime(26, t + 0.52);
+        const sg = this.ctx.createGain();
+        sg.gain.setValueAtTime(0.95, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
+        sub.connect(sg); sg.connect(this.sfxBus);
+        sub.start(t); sub.stop(t + 0.65);
+
+        // Sharp muffled blast wave noise
+        const boom = this.ctx.createBufferSource();
+        boom.buffer = this.noiseBuf;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1400 * varP, t);
+        lp.frequency.exponentialRampToValueAtTime(110, t + 1.15);
+        const bg = this.ctx.createGain();
+        bg.gain.setValueAtTime(0.9, t);
+        bg.gain.exponentialRampToValueAtTime(0.001, t + 1.25);
+        boom.connect(lp); lp.connect(bg); bg.connect(this.sfxBus);
+        boom.start(t); boom.stop(t + 1.3);
+      }
+    },
+
+    playJointSnap(material) {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      if (t - this.lastSnapTime < 0.045) return;
+      this.lastSnapTime = t;
+
+      const osc = this.ctx.createOscillator();
+      osc.type = material === 'steel' ? 'square' : 'triangle';
+      const base = material === 'steel' ? 620 : 210;
+      osc.frequency.setValueAtTime(base * (0.85 + Math.random() * 0.35), t);
+      osc.frequency.exponentialRampToValueAtTime(75, t + 0.1);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'bandpass';
+      lp.frequency.value = material === 'steel' ? 950 : 320;
+      lp.Q.value = material === 'steel' ? 3.5 : 1.0;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(material === 'steel' ? 0.16 : 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      osc.connect(lp); lp.connect(g); g.connect(this.sfxBus);
+      osc.start(t); osc.stop(t + 0.12);
+    },
+
+    playImpact(intensity) {
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      if (t - this.lastImpactTime < 0.055) return;
+      this.lastImpactTime = t;
+
+      const vol = Math.min(0.45, Math.max(0.04, intensity * 0.045));
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 180 + Math.min(500, intensity * 55) + Math.random() * 90;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14 + Math.min(0.18, intensity * 0.02));
+      src.connect(lp); lp.connect(g); g.connect(this.sfxBus);
+      src.start(t, Math.random() * 0.5, 0.36);
+
+      // Heavy low concrete thud
+      if (intensity > 2.8) {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(72 + Math.random() * 24, t);
+        osc.frequency.exponentialRampToValueAtTime(28, t + 0.16);
+        const og = this.ctx.createGain();
+        og.gain.setValueAtTime(vol * 0.8, t);
+        og.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(og); og.connect(this.sfxBus);
+        osc.start(t); osc.stop(t + 0.19);
+      }
+    },
+
+    playResult(pass) {
+      this.unlock();
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const notes = pass ? [440, 554.37, 659.25] : [220, 174.61];
+      notes.forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = pass ? 'triangle' : 'sawtooth';
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = pass ? 2200 : 600;
+        osc.frequency.setValueAtTime(f, t + idx * 0.1);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, t + idx * 0.1);
+        g.gain.linearRampToValueAtTime(pass ? 0.14 : 0.1, t + idx * 0.1 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.1 + 0.36);
+        osc.connect(lp); lp.connect(g); g.connect(this.uiBus);
+        osc.start(t + idx * 0.1); osc.stop(t + idx * 0.1 + 0.38);
+      });
+    },
+  };
+
+  // =========================================================================
+  // LEVEL DEFINITIONS (3 DISTINCT ARCHITECTURAL PUZZLES)
+  // =========================================================================
+  function makeLevelBuilder(idx) {
+    // Helper factory capturing targetBlocks & jointSpecs before Matter bodies are created
+    const blocks = [];
+    const joints = [];
+    const protectedBldgs = [];
+    let nextId = 1;
+
+    function addBlock(opts) {
+      const b = {
+        id: 'b' + nextId++,
+        role: opts.role || 'column', // 'column' | 'slab' | 'pier' | 'beam' | 'cap'
+        material: opts.material || 'concrete', // 'concrete' | 'steel'
+        x: opts.x,
+        y: opts.y,
+        w: opts.w,
+        h: opts.h,
+        label: opts.label || null,
+        densityMul: opts.densityMul || 1.0,
+        variant: opts.variant || 'normal', // 'normal' | 'dark' | 'light'
+      };
+      blocks.push(b);
+      return b;
+    }
+
+    function addJoint(a, b, opts = {}) {
+      // a, b are block objects or null ('ground')
+      // ax, ay / bx, by in world coordinates where the physical pin sits
+      joints.push({
+        id: 'j' + nextId++,
+        a,
+        b,
+        wx: opts.wx,
+        wy: opts.wy,
+        material: opts.material || (a && a.material === 'steel' ? 'steel' : (b && b.material === 'steel' ? 'steel' : 'concrete')),
+        stiffness: opts.stiffness !== undefined ? opts.stiffness : 0.92,
+        damping: opts.damping !== undefined ? opts.damping : 0.25,
+        breakStretch: opts.breakStretch,
+        visual: opts.visual !== false,
+      });
+    }
+
+    function addDoublePin(a, b, x1, y1, x2, y2, opts = {}) {
+      addJoint(a, b, { ...opts, wx: x1, wy: y1, visual: true });
+      addJoint(a, b, { ...opts, wx: x2, wy: y2, visual: false });
+    }
+
+    if (idx === 0) {
+      // -------------------------------------------------------------------
+      // LEVEL 1: "WAREHOUSE SILO"
+      // Tall narrow concrete silo with protected utility shed tightly right.
+      // Teaches directional toppling (westward).
+      // -------------------------------------------------------------------
+      const clearanceY = GROUND_Y - 140; // 8.75m clearance height
+      const cx = 620;
+
+      // Protected Utility Shed (closely positioned to the right: gap = 74px from transfer deck)
+      protectedBldgs.push({
+        id: 'p_shed',
+        name: 'EAST SUBSTATION',
+        x: 836,
+        y: GROUND_Y - 56,
+        w: 164,
+        h: 112,
+        style: 'substation',
+        integrity: 100,
+      });
+
+      // Base Legs (74px tall, slightly slimmer & lower friction so severed silo topples decisively west!)
+      const leftLeg = addBlock({ x: cx - 42, y: GROUND_Y - 37, w: 24, h: 73, material: 'concrete', role: 'pier', variant: 'dark', label: 'W-PIER' });
+      const rightLeg = addBlock({ x: cx + 42, y: GROUND_Y - 37, w: 24, h: 73, material: 'concrete', role: 'pier', variant: 'dark', label: 'E-PIER' });
+      // Steel tie-beam between legs
+      const tie = addBlock({ x: cx, y: GROUND_Y - 40, w: 58, h: 10, material: 'steel', role: 'beam', label: 'TIE' });
+
+      addDoublePin(null, leftLeg, cx - 50, GROUND_Y, cx - 34, GROUND_Y, { material: 'foundation', breakStretch: 8 });
+      addDoublePin(null, rightLeg, cx + 34, GROUND_Y, cx + 50, GROUND_Y, { material: 'foundation', breakStretch: 8 });
+      addJoint(leftLeg, tie, { wx: cx - 29, wy: GROUND_Y - 40, material: 'steel', breakStretch: 5.5 });
+      addJoint(rightLeg, tie, { wx: cx + 29, wy: GROUND_Y - 40, material: 'steel', breakStretch: 5.5 });
+
+      // Transfer deck
+      const deck1 = addBlock({ x: cx, y: GROUND_Y - 84, w: 120, h: 20, material: 'concrete', role: 'slab', variant: 'dark', densityMul: 1.15 });
+      addDoublePin(leftLeg, deck1, cx - 50, GROUND_Y - 74, cx - 34, GROUND_Y - 74, { material: 'concrete', breakStretch: 6.5 });
+      addDoublePin(rightLeg, deck1, cx + 34, GROUND_Y - 74, cx + 50, GROUND_Y - 74, { material: 'concrete', breakStretch: 6.5 });
+
+      // 4 Silo Tiers above transfer deck (each: 2 concrete walls + 1 floor slab)
+      let curTop = GROUND_Y - 94;
+      let prevSlab = deck1;
+      for (let t = 0; t < 4; t++) {
+        const wallH = 56;
+        const slabH = 16;
+        const wLeft = addBlock({ x: cx - 44, y: curTop - wallH / 2, w: 22, h: wallH - 1, material: 'concrete', role: 'column', variant: 'normal' });
+        const wRight = addBlock({ x: cx + 44, y: curTop - wallH / 2, w: 22, h: wallH - 1, material: 'concrete', role: 'column', variant: 'normal' });
+        const slab = addBlock({ x: cx, y: curTop - wallH - slabH / 2, w: 112, h: slabH - 1, material: 'concrete', role: 'slab', variant: t === 3 ? 'light' : 'normal' });
+
+        // Connect walls to previous slab cleanly (explicit ref avoids brace index shift)
+        addDoublePin(prevSlab, wLeft, cx - 51, curTop, cx - 37, curTop, { material: 'concrete', breakStretch: 7.5 });
+        addDoublePin(prevSlab, wRight, cx + 37, curTop, cx + 51, curTop, { material: 'concrete', breakStretch: 7.5 });
+        addDoublePin(wLeft, slab, cx - 51, curTop - wallH, cx - 37, curTop - wallH, { material: 'concrete', breakStretch: 7.5 });
+        addDoublePin(wRight, slab, cx + 37, curTop - wallH, cx + 51, curTop - wallH, { material: 'concrete', breakStretch: 7.5 });
+
+        // Cross tie on tier 1 (visual & structural coherence)
+        if (t === 1) {
+          const brace = addBlock({ x: cx, y: curTop - wallH / 2, w: 64, h: 8, material: 'steel', role: 'beam' });
+          addJoint(wLeft, brace, { wx: cx - 32, wy: curTop - wallH / 2, material: 'steel', breakStretch: 6.5 });
+          addJoint(wRight, brace, { wx: cx + 32, wy: curTop - wallH / 2, material: 'steel', breakStretch: 6.5 });
+        }
+
+        prevSlab = slab;
+        curTop -= (wallH + slabH);
+      }
+
+      // Roof cap / silo hopper
+      const cap = addBlock({ x: cx, y: curTop - 11, w: 96, h: 20, material: 'steel', role: 'cap', label: 'CAP' });
+      addDoublePin(prevSlab, cap, cx - 34, curTop, cx + 34, curTop, { material: 'steel', breakStretch: 9 });
+
+      return {
+        index: 0,
+        code: '01',
+        name: 'WAREHOUSE SILO',
+        shortName: '01 SILO',
+        clearanceY,
+        budget: { standard: 3, shaped: 2 },
+        briefing: 'Topple silo west away from the east substation. Severing the west base pier pivots the tower safely clear.',
+        targetFootprint: { left: cx - 64, right: cx + 64 },
+        blocks,
+        joints,
+        protectedBldgs,
+      };
+    }
+
+    if (idx === 1) {
+      // -------------------------------------------------------------------
+      // LEVEL 2: "THE OVERPASS"
+      // Wide elevated concrete deck on 4 steel-reinforced piers, flanked
+      // tightly by protected buildings on BOTH sides.
+      // Teaches breaking the center span first to fold inward.
+      // -------------------------------------------------------------------
+      const clearanceY = GROUND_Y - 120; // 7.5m (deck top is ~12.7m)
+      const cx = 640;
+
+      protectedBldgs.push({
+        id: 'p_west',
+        name: 'WEST ARCHIVE',
+        x: 244,
+        y: GROUND_Y - 108,
+        w: 148,
+        h: 216,
+        style: 'office',
+        integrity: 100,
+      });
+      protectedBldgs.push({
+        id: 'p_east',
+        name: 'EAST TERMINAL',
+        x: 1036,
+        y: GROUND_Y - 108,
+        w: 148,
+        h: 216,
+        style: 'office',
+        integrity: 100,
+      });
+
+      const pierXs = [cx - 240, cx - 80, cx + 80, cx + 240];
+      const lowerH = 82;
+      const upperH = 82;
+      const deckY = GROUND_Y - lowerH - upperH - 13; // ~433
+      const lowerPiers = [];
+      const upperPiers = [];
+
+      pierXs.forEach((px, i) => {
+        const isInner = i === 1 || i === 2;
+        const lp = addBlock({
+          x: px,
+          y: GROUND_Y - lowerH / 2,
+          w: isInner ? 24 : 26,
+          h: lowerH - 1,
+          material: isInner ? 'steel' : 'concrete',
+          role: 'pier',
+          variant: 'dark',
+          label: isInner ? 'CORE-COL' : 'EXT-PIER',
+        });
+        const up = addBlock({
+          x: px,
+          y: GROUND_Y - lowerH - upperH / 2,
+          w: isInner ? 24 : 26,
+          h: upperH - 1,
+          material: 'concrete',
+          role: 'column',
+          variant: 'normal',
+        });
+        addDoublePin(null, lp, px - 10, GROUND_Y, px + 10, GROUND_Y, { material: 'foundation', breakStretch: 6.5 });
+        addDoublePin(lp, up, px - 9, GROUND_Y - lowerH, px + 9, GROUND_Y - lowerH, { material: 'steel', breakStretch: 7.5 });
+        lowerPiers.push(lp);
+        upperPiers.push(up);
+      });
+
+      // Center steel tie girder between inner piers
+      const centerGirder = addBlock({
+        x: cx,
+        y: GROUND_Y - lowerH,
+        w: 134,
+        h: 11,
+        material: 'steel',
+        role: 'beam',
+        label: 'GIRDER',
+      });
+      addJoint(lowerPiers[1], centerGirder, { wx: pierXs[1] + 12, wy: GROUND_Y - lowerH, material: 'steel' });
+      addJoint(lowerPiers[2], centerGirder, { wx: pierXs[2] - 12, wy: GROUND_Y - lowerH, material: 'steel' });
+
+      // 4 Segmented Concrete Deck Spans (total width 568px -> 40px gap to each flanking building!)
+      const spanW = 140;
+      const spanXs = [cx - 213, cx - 71, cx + 71, cx + 213];
+      const deckSpans = spanXs.map((sx, i) => {
+        const sp = addBlock({
+          x: sx,
+          y: deckY,
+          w: spanW - 1,
+          h: 24,
+          material: 'concrete',
+          role: 'slab',
+          variant: i === 1 || i === 2 ? 'light' : 'normal',
+          densityMul: 1.15,
+        });
+        return sp;
+      });
+
+      // Attach deck spans to piers
+      addDoublePin(upperPiers[0], deckSpans[0], pierXs[0] - 10, deckY + 12, pierXs[0] + 10, deckY + 12, { material: 'concrete', breakStretch: 9 });
+      addDoublePin(upperPiers[1], deckSpans[1], pierXs[1] - 10, deckY + 12, pierXs[1] + 10, deckY + 12, { material: 'steel', breakStretch: 10 });
+      addDoublePin(upperPiers[2], deckSpans[2], pierXs[2] - 10, deckY + 12, pierXs[2] + 10, deckY + 12, { material: 'steel', breakStretch: 10 });
+      addDoublePin(upperPiers[3], deckSpans[3], pierXs[3] - 10, deckY + 12, pierXs[3] + 10, deckY + 12, { material: 'concrete', breakStretch: 9 });
+
+      // Expansion joints between deck spans
+      addJoint(deckSpans[0], deckSpans[1], { wx: cx - 142, wy: deckY, material: 'concrete', breakStretch: 8.5 });
+      addDoublePin(deckSpans[1], deckSpans[2], cx, deckY - 7, cx, deckY + 7, { material: 'steel', breakStretch: 9.5 });
+      addJoint(deckSpans[2], deckSpans[3], { wx: cx + 142, wy: deckY, material: 'concrete', breakStretch: 8.5 });
+
+      // Low concrete parapet curbs on top of deck spans
+      deckSpans.forEach((sp, i) => {
+        const curb = addBlock({
+          x: spanXs[i],
+          y: deckY - 20,
+          w: spanW - 14,
+          h: 13,
+          material: 'concrete',
+          role: 'cap',
+          variant: 'dark',
+          densityMul: 0.7,
+        });
+        addDoublePin(sp, curb, spanXs[i] - 42, deckY - 12, spanXs[i] + 42, deckY - 12, { material: 'concrete', breakStretch: 10 });
+      });
+
+      return {
+        index: 1,
+        code: '02',
+        name: 'THE OVERPASS',
+        shortName: '02 OVERPASS',
+        clearanceY,
+        budget: { standard: 2, shaped: 5 },
+        briefing: 'Flanking buildings on both sides. Cut the central steel span and inner columns first (W1) to fold deck inward before dropping outer piers (W2).',
+        targetFootprint: { left: cx - 284, right: cx + 284 },
+        blocks,
+        joints,
+        protectedBldgs,
+      };
+    }
+
+    // -------------------------------------------------------------------
+    // LEVEL 3: "TIGHT URBAN CORE"
+    // Multi-story high-rise (6 stories + penthouse) sandwiched tightly
+    // between two protected historic structures (48px gap each side!).
+    // Requires staged timing: Wave 1 inner supports, Wave 2 outer columns.
+    // -------------------------------------------------------------------
+    const clearanceY = GROUND_Y - 144; // 9.0m (high-rise top is ~23.7m)
+    const cx = 640;
+
+    protectedBldgs.push({
+      id: 'p_hist_w',
+      name: 'WEST HERITAGE',
+      x: 374,
+      y: GROUND_Y - 132,
+      w: 152,
+      h: 264,
+      style: 'historic',
+      integrity: 100,
+    });
+    protectedBldgs.push({
+      id: 'p_hist_e',
+      name: 'EAST HERITAGE',
+      x: 906,
+      y: GROUND_Y - 132,
+      w: 152,
+      h: 264,
+      style: 'historic',
+      integrity: 100,
+    });
+
+    // High-rise footprint: x = 516..764 (248px wide -> 50px gap to each historic building!)
+    const colXs = [cx - 114, cx - 42, cx + 42, cx + 114]; // outer-L, inner-L, inner-R, outer-R
+    const baySpecs = [
+      { x: cx - 83, w: 82 },
+      { x: cx,      w: 84 },
+      { x: cx + 83, w: 82 },
+    ];
+    const stories = 6;
+    let curY = GROUND_Y;
+    let prevSlabs = null;
+
+    for (let s = 0; s < stories; s++) {
+      const colH = s === 0 ? 52 : 44;
+      const slabH = 14;
+      const cols = [];
+
+      colXs.forEach((px, ci) => {
+        const isInner = ci === 1 || ci === 2;
+        const cBlock = addBlock({
+          x: px,
+          y: curY - colH / 2,
+          w: isInner ? 18 : 18,
+          h: colH - 1,
+          material: (s < 3 || isInner) ? 'steel' : 'concrete',
+          role: 'column',
+          variant: s === 0 ? 'dark' : 'normal',
+          densityMul: isInner ? 1.15 : 1.0,
+          label: s === 0 ? (isInner ? 'CORE' : 'EXT') : null,
+        });
+        cols.push(cBlock);
+
+        // Pin to ground or floor slab below
+        if (s === 0) {
+          addDoublePin(null, cBlock, px - 6, curY, px + 6, curY, { material: 'foundation', breakStretch: 6.5 });
+        } else {
+          const hostSlab = ci === 0 ? prevSlabs[0] : (ci === 3 ? prevSlabs[2] : prevSlabs[1]);
+          addDoublePin(hostSlab, cBlock, px - 6, curY, px + 6, curY, {
+            material: cBlock.material,
+            breakStretch: isInner ? 6.0 : 6.5,
+          });
+        }
+      });
+
+      // Floor slabs (3 bays — heavier core funnels both sides inward!)
+      const slabY = curY - colH - slabH / 2;
+      const slabs = baySpecs.map((bs, bi) => {
+        return addBlock({
+          x: bs.x,
+          y: slabY,
+          w: bs.w - 1,
+          h: slabH - 1,
+          material: 'concrete',
+          role: 'slab',
+          variant: s === stories - 1 ? 'light' : (bi === 1 ? 'dark' : 'normal'),
+          densityMul: bi === 1 ? 1.45 : 0.78,
+        });
+      });
+
+      // Pin columns up into floor slabs
+      addDoublePin(cols[0], slabs[0], colXs[0] - 5, curY - colH, colXs[0] + 5, curY - colH, { material: cols[0].material, breakStretch: 6.5 });
+      addJoint(cols[1], slabs[0], { wx: colXs[1] - 4, wy: curY - colH, material: 'concrete', breakStretch: 4.5 });
+      addDoublePin(cols[1], slabs[1], colXs[1] - 3, curY - colH, colXs[1] + 5, curY - colH, { material: cols[1].material, breakStretch: 6.0 });
+      addDoublePin(cols[2], slabs[1], colXs[2] - 5, curY - colH, colXs[2] + 3, curY - colH, { material: cols[2].material, breakStretch: 6.0 });
+      addJoint(cols[2], slabs[2], { wx: colXs[2] + 4, wy: curY - colH, material: 'concrete', breakStretch: 4.5 });
+      addDoublePin(cols[3], slabs[2], colXs[3] - 5, curY - colH, colXs[3] + 5, curY - colH, { material: cols[3].material, breakStretch: 6.5 });
+
+      // Horizontal floor continuity joints (break under funnel tension!)
+      addJoint(slabs[0], slabs[1], { wx: cx - 42, wy: slabY, material: 'concrete', breakStretch: 4.5 });
+      addJoint(slabs[1], slabs[2], { wx: cx + 42, wy: slabY, material: 'concrete', breakStretch: 4.5 });
+
+      prevSlabs = slabs;
+      curY -= (colH + slabH);
+    }
+
+    // Mechanical penthouse crown
+    const pent = addBlock({
+      x: cx,
+      y: curY - 12,
+      w: 84,
+      h: 23,
+      material: 'steel',
+      role: 'cap',
+      variant: 'dark',
+      densityMul: 1.3,
+      label: 'CROWN',
+    });
+    addDoublePin(prevSlabs[1], pent, cx - 28, curY, cx + 28, curY, { material: 'steel', breakStretch: 11 });
+
+    return {
+      index: 2,
+      code: '03',
+      name: 'TIGHT URBAN CORE',
+      shortName: '03 URBAN CORE',
+      clearanceY,
+      budget: { standard: 4, shaped: 6 },
+      briefing: 'Tight alley between heritage facades. Stage your implosion: Wave 1 [Q] inner steel core columns, Wave 2 [W] outer columns, Wave 3 [E] upper pinch.',
+      targetFootprint: { left: cx - 124, right: cx + 124 },
+      blocks,
+      joints,
+      protectedBldgs,
+    };
+  }
+
+  // =========================================================================
+  // GAME STATE
+  // =========================================================================
+  const state = {
+    levelIndex: 0,
+    level: null,
+    clearedLevels: new Set(),
+
+    phase: 'planning', // 'planning' | 'detonating' | 'settling' | 'evaluated'
+    selectedType: 'standard',
+    selectedWave: 0,
+    shapedAngle: 0, // radians offset for manual rotation (auto-aligns when hovering joints/beams!)
+    manualAngleLocked: false,
+
+    engine: null,
+    world: null,
+    groundBody: null,
+    targetBodies: [],
+    protectedBodies: [],
+    joints: [],
+    bodyMap: new Map(),
+
+    charges: [], // { id, type, wave, wx, wy, bodyId, localX, localY, angle, fired, hostType }
+    nextChargeId: 1,
+
+    simTime: 0,
+    lastWaveTime: 0,
+    stillTimer: 0,
+    settleTimer: 0,
+    waveTicked: [false, false, false],
+    jointsBrokenCount: 0,
+    totalJointsCount: 0,
+    maxDebrisHeightM: 0,
+    minIntegrity: 100,
+
+    // VFX & camera feel (real-time decoupled from hit-stop!)
+    particles: [],
+    sparks: [],
+    rubble: [],
+    shockwaves: [],
+    flashes: [],
+    scorches: [],
+    shakeTrauma: 0,
+    shakeEnabled: true,
+    shakeTime: 0,
+    hitStopTimer: 0,
+    timeScale: 1.0,
+    hitStopId: 0,
+
+    // Ambient floating dust motes
+    motes: Array.from({ length: 28 }, () => ({
+      x: Math.random() * WORLD_W,
+      y: 60 + Math.random() * (GROUND_Y - 80),
+      vx: 6 + Math.random() * 10,
+      vy: (Math.random() - 0.5) * 4,
+      r: 0.9 + Math.random() * 1.4,
+      a: 0.08 + Math.random() * 0.14,
+    })),
+
+    // Viewport transform
+    view: { scale: 1, offX: 0, offY: 0, dpr: 1, cssW: 1280, cssH: 720 },
+    pointer: { x: -999, y: -999, inside: false, hover: null, hoverCharge: null },
+  };
+
+  // =========================================================================
+  // VIEWPORT & COORDINATE MAPPING
+  // =========================================================================
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+
+    // Reserve subtle space for top bar (46px) and bottom dock (86px)
+    const availH = Math.max(240, h - 134);
+    const scale = Math.min(w / WORLD_W, availH / (WORLD_H - 110));
+    const offX = (w - WORLD_W * scale) / 2;
+    const offY = 46 + (availH - (WORLD_H - 110) * scale) / 2 - 22 * scale;
+
+    state.view = { scale, offX, offY, dpr, cssW: w, cssH: h };
+  }
+
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - state.view.offX) / state.view.scale,
+      y: (sy - state.view.offY) / state.view.scale,
+    };
+  }
+
+  // =========================================================================
+  // PHYSICS WORLD BUILD / RESET
+  // =========================================================================
+  function buildLevel(idx, keepCharges = false) {
+    const savedCharges = keepCharges ? state.charges.map(c => ({
+      type: c.type,
+      wave: c.wave,
+      wx: c.wx,
+      wy: c.wy,
+      angle: c.angle,
+      hostBlockIndex: c.hostBlockIndex,
+      hostJointIndex: c.hostJointIndex,
+      localX: c.localX,
+      localY: c.localY,
+      hostType: c.hostType,
+    })) : [];
+
+    state.levelIndex = idx;
+    state.level = makeLevelBuilder(idx);
+
+    state.engine = Engine.create({
+      positionIterations: 12,
+      velocityIterations: 10,
+      constraintIterations: 6,
+      gravity: { x: 0, y: 1.0, scale: 0.001 },
+    });
+    state.world = state.engine.world;
+    state.targetBodies = [];
+    state.protectedBodies = [];
+    state.joints = [];
+    state.bodyMap.clear();
+
+    // Ground & side bounds
+    state.groundBody = Bodies.rectangle(WORLD_W / 2, GROUND_Y + 60, WORLD_W * 3, 120, {
+      isStatic: true,
+      friction: 0.92,
+      frictionStatic: 1.0,
+      restitution: 0.02,
+      collisionFilter: { category: CAT.GROUND, mask: CAT.TARGET | CAT.PROTECTED },
+    });
+    const wallL = Bodies.rectangle(-80, WORLD_H / 2, 160, WORLD_H * 2, {
+      isStatic: true,
+      collisionFilter: { category: CAT.WALL, mask: CAT.TARGET },
+    });
+    const wallR = Bodies.rectangle(WORLD_W + 80, WORLD_H / 2, 160, WORLD_H * 2, {
+      isStatic: true,
+      collisionFilter: { category: CAT.WALL, mask: CAT.TARGET },
+    });
+    World.add(state.world, [state.groundBody, wallL, wallR]);
+
+    // Protected buildings
+    state.level.protectedBldgs.forEach(pb => {
+      const b = Bodies.rectangle(pb.x, pb.y, pb.w, pb.h, {
+        isStatic: true,
+        friction: 0.85,
+        restitution: 0.08,
+        collisionFilter: { category: CAT.PROTECTED, mask: CAT.TARGET | CAT.GROUND },
+      });
+      b.gameData = {
+        kind: 'protected',
+        spec: pb,
+        integrity: 100,
+        damageFlash: 0,
+        cracks: [],
+      };
+      state.protectedBodies.push(b);
+      World.add(state.world, b);
+    });
+
+    // Target building blocks
+    const blockToBody = new Map();
+    state.level.blocks.forEach((spec, bIdx) => {
+      const mp = MAT_PARAMS[spec.material];
+      const b = Bodies.rectangle(spec.x, spec.y, spec.w, spec.h, {
+        density: mp.density * spec.densityMul,
+        friction: mp.friction,
+        frictionStatic: mp.frictionStatic,
+        frictionAir: 0.008,
+        restitution: mp.restitution,
+        chamfer: { radius: spec.material === 'steel' ? 0.5 : 1 },
+        collisionFilter: { category: CAT.TARGET, mask: CAT.GROUND | CAT.TARGET | CAT.PROTECTED | CAT.WALL },
+      });
+      b.gameData = {
+        kind: 'target',
+        spec,
+        index: bIdx,
+        stress: 0,
+        cracks: [],
+        brokenMarks: [],
+      };
+      blockToBody.set(spec, b);
+      state.bodyMap.set(spec.id, b);
+      state.targetBodies.push(b);
+      World.add(state.world, b);
+    });
+
+    // Breakable constraints (joints)
+    state.level.joints.forEach((js, jIdx) => {
+      const bodyA = js.a ? blockToBody.get(js.a) : state.groundBody;
+      const bodyB = js.b ? blockToBody.get(js.b) : state.groundBody;
+      if (!bodyA || !bodyB) return;
+
+      const pA = { x: js.wx - bodyA.position.x, y: js.wy - bodyA.position.y };
+      const pB = { x: js.wx - bodyB.position.x, y: js.wy - bodyB.position.y };
+      const mp = MAT_PARAMS[js.material] || MAT_PARAMS.concrete;
+      const c = Constraint.create({
+        bodyA,
+        bodyB,
+        pointA: pA,
+        pointB: pB,
+        length: 0,
+        stiffness: js.stiffness,
+        damping: js.damping,
+      });
+      World.add(state.world, c);
+
+      state.joints.push({
+        id: js.id,
+        index: jIdx,
+        constraint: c,
+        bodyA,
+        bodyB,
+        pointA: pA,
+        pointB: pB,
+        wx: js.wx,
+        wy: js.wy,
+        material: js.material,
+        breakStretch: js.breakStretch || mp.breakStretch,
+        visual: js.visual,
+        broken: false,
+        hp: js.material === 'steel' ? 2.0 : 1.0,
+      });
+    });
+
+    // Collision listener for collateral damage & impact audio
+    Events.on(state.engine, 'collisionStart', onCollisionStart);
+
+    // Reset phase & counters
+    state.phase = 'planning';
+    state.simTime = 0;
+    state.lastWaveTime = 0;
+    state.stillTimer = 0;
+    state.settleTimer = 0;
+    state.waveTicked = [false, false, false];
+    state.jointsBrokenCount = 0;
+    state.totalJointsCount = state.joints.filter(j => j.visual).length;
+    state.minIntegrity = 100;
+    state.particles = [];
+    state.sparks = [];
+    state.rubble = [];
+    state.shockwaves = [];
+    state.flashes = [];
+    state.scorches = [];
+    state.shakeTrauma = 0;
+    state.timeScale = 1.0;
+    state.hitStopTimer = 0;
+
+    // Restore saved charges if retrying
+    state.charges = [];
+    if (keepCharges && savedCharges.length) {
+      savedCharges.forEach(sc => {
+        const body = sc.hostBlockIndex >= 0 ? state.targetBodies[sc.hostBlockIndex] : null;
+        state.charges.push({
+          id: state.nextChargeId++,
+          type: sc.type,
+          wave: sc.wave,
+          wx: sc.wx,
+          wy: sc.wy,
+          angle: sc.angle,
+          hostBlockIndex: sc.hostBlockIndex,
+          hostJointIndex: sc.hostJointIndex,
+          localX: sc.localX,
+          localY: sc.localY,
+          hostType: sc.hostType,
+          fired: false,
+          attachedBody: body,
+        });
+      });
+    }
+
+    // Reset ordnance/wave selection cleanly when switching sites or clearing
+    if (!keepCharges) {
+      state.selectedType = 'standard';
+      state.selectedWave = 0;
+      state.manualAngleLocked = false;
+    }
+
+    // Update UI
+    ui.overlay.classList.remove('visible');
+    ui.lvlBtns.forEach((b, i) => {
+      b.classList.toggle('active', i === idx);
+      const label = ['01 SILO', '02 OVERPASS', '03 URBAN CORE'][i];
+      b.innerHTML = (state.clearedLevels.has(i) ? '<span class="cleared-dot"></span>' : '') + label;
+    });
+    ui.siteTag.textContent = `SITE ${state.level.code} · ${state.level.name}`;
+    ui.briefHead.textContent = `DIRECTIVE · SITE ${state.level.code}`;
+    ui.briefBody.textContent = state.level.briefing;
+
+    updateMaxHeight();
+    syncHUD();
+  }
+
+  // =========================================================================
+  // CHARGE COUNTS & HUD SYNC (event-driven)
+  // =========================================================================
+  function getRemainingCounts() {
+    let usedStd = 0, usedShp = 0;
+    for (const c of state.charges) {
+      if (c.type === 'standard') usedStd++;
+      else usedShp++;
+    }
+    return {
+      standard: state.level.budget.standard - usedStd,
+      shaped: state.level.budget.shaped - usedShp,
+    };
+  }
+
+  function syncHUD() {
+    const rem = getRemainingCounts();
+    ui.countStandard.textContent = rem.standard;
+    ui.countShaped.textContent = rem.shaped;
+
+    const planning = state.phase === 'planning';
+    ui.btnStandard.classList.toggle('selected', state.selectedType === 'standard');
+    ui.btnShaped.classList.toggle('selected', state.selectedType === 'shaped');
+    ui.btnStandard.disabled = !planning || (rem.standard <= 0 && state.selectedType !== 'standard');
+    ui.btnShaped.disabled = !planning || (rem.shaped <= 0 && state.selectedType !== 'shaped');
+
+    ui.waveBtns.forEach((btn, i) => {
+      btn.classList.toggle('selected', state.selectedWave === i);
+      btn.disabled = !planning;
+    });
+
+    ui.clearBtn.disabled = !planning || state.charges.length === 0;
+    ui.detonateBtn.disabled = !planning || state.charges.length === 0;
+    ui.detonateBtn.classList.toggle('armed', planning && state.charges.length > 0);
+    ui.detonateLabel.textContent = planning ? 'DETONATE' : (state.phase === 'detonating' ? 'FIRING' : 'SETTLING');
+
+    // Integrity bar
+    const integ = Math.max(0, Math.min(100, state.minIntegrity));
+    ui.integrityFill.style.width = integ.toFixed(1) + '%';
+    ui.integrityText.textContent = integ.toFixed(1) + '%';
+    if (integ > 90) {
+      ui.integrityFill.style.background = 'var(--green)';
+      ui.integrityText.style.color = 'var(--green)';
+      ui.integrityStatus.textContent = 'NOMINAL';
+      ui.integrityStatus.style.color = 'var(--green)';
+    } else if (integ > 70) {
+      ui.integrityFill.style.background = 'var(--amber)';
+      ui.integrityText.style.color = 'var(--amber)';
+      ui.integrityStatus.textContent = 'COMPROMISED';
+      ui.integrityStatus.style.color = 'var(--amber)';
+    } else {
+      ui.integrityFill.style.background = 'var(--red)';
+      ui.integrityText.style.color = 'var(--red)';
+      ui.integrityStatus.textContent = 'CRITICAL';
+      ui.integrityStatus.style.color = 'var(--red)';
+    }
+
+    // Telemetry
+    ui.telePhase.textContent = state.phase.toUpperCase();
+    ui.telePhase.className = 'tele-v ' + (
+      state.phase === 'planning' ? 'warn' :
+      state.phase === 'evaluated' ? (isLevelPassed() ? 'ok' : 'bad') : ''
+    );
+    const clearM = (GROUND_Y - state.level.clearanceY) / PX_PER_METER;
+    ui.teleClearance.textContent = clearM.toFixed(1) + 'm';
+    ui.teleMaxElev.textContent = state.maxDebrisHeightM.toFixed(1) + 'm';
+    ui.teleMaxElev.className = 'tele-v ' + (state.maxDebrisHeightM <= clearM + 0.12 ? 'ok' : 'bad');
+
+    const intactVisual = state.joints.filter(j => j.visual && !j.broken).length;
+    ui.teleJoints.textContent = `${intactVisual}/${state.totalJointsCount}`;
+    ui.teleCharges.textContent = `${state.charges.length} (${state.charges.filter(c => c.fired).length} fired)`;
+    if (state.phase === 'settling') {
+      ui.teleSettle.textContent = `${Math.max(0, SETTLE_MAX_TIME - state.settleTimer).toFixed(1)}s`;
+    } else if (state.phase === 'detonating') {
+      const nextUnfired = state.charges.filter(c => !c.fired).sort((a, b) => a.wave - b.wave)[0];
+      ui.teleSettle.textContent = nextUnfired ? `T-${Math.max(0, WAVE_DELAYS[nextUnfired.wave] - state.simTime).toFixed(2)}s` : 'ACTIVE';
+    } else {
+      ui.teleSettle.textContent = '--';
+    }
+  }
+
+  // =========================================================================
+  // COLLISION & STRUCTURAL DAMAGE
+  // =========================================================================
+  function onCollisionStart(evt) {
+    if (state.phase === 'planning') return;
+    if (state.simTime < 0.08) return; // ignore initial resting wake contacts
+
+    for (const pair of evt.pairs) {
+      const a = pair.bodyA;
+      const b = pair.bodyB;
+      const relVx = a.velocity.x - b.velocity.x;
+      const relVy = a.velocity.y - b.velocity.y;
+      const speed = Math.hypot(relVx, relVy);
+      if (speed < 1.15) continue;
+
+      const pt = pair.collision.supports[0] || {
+        x: (a.position.x + b.position.x) * 0.5,
+        y: (a.position.y + b.position.y) * 0.5,
+      };
+
+      const aProt = a.gameData && a.gameData.kind === 'protected';
+      const bProt = b.gameData && b.gameData.kind === 'protected';
+      const aTgt = a.gameData && a.gameData.kind === 'target';
+      const bTgt = b.gameData && b.gameData.kind === 'target';
+
+      if ((aProt && bTgt) || (bProt && aTgt)) {
+        const prot = aProt ? a : b;
+        const tgt = aTgt ? a : b;
+        // Impact energy proportional to mass * velocity
+        const rawDmg = (tgt.mass * speed * speed) * 0.14 + speed * 1.15;
+        if (rawDmg > 0.7) {
+          damageProtected(prot, rawDmg, pt.x, pt.y);
+          spawnConcreteDust(pt.x, pt.y, 3, 0.7);
+          AudioSys.playImpact(speed * 1.3);
+        }
+      } else if (speed > 2.2) {
+        // Target hitting ground or another block
+        AudioSys.playImpact(speed * 0.9);
+        if (speed > 3.6) {
+          spawnConcreteDust(pt.x, pt.y, 2, 0.55);
+          spawnRubbleChunks(pt.x, pt.y, 2, -relVx * 0.2, -Math.abs(speed) * 0.35);
+          addShake(Math.min(0.16, speed * 0.015));
+        }
+        // Subtle hairline cracks on hard impacts
+        if (speed > 6.0) {
+          [a, b].forEach(body => {
+            if (body.gameData && body.gameData.kind === 'target' && body.gameData.cracks.length < 3) {
+              body.gameData.cracks.push({
+                x: (Math.random() - 0.5) * body.gameData.spec.w * 0.5,
+                y: (Math.random() - 0.5) * body.gameData.spec.h * 0.5,
+                a: Math.random() * Math.PI,
+                len: 8 + Math.random() * 14,
+              });
+            }
+          });
+        }
+      }
+    }
+  }
+
+  function damageProtected(protBody, amount, hx, hy) {
+    const gd = protBody.gameData;
+    const dmg = Math.min(45, amount);
+    gd.integrity = Math.max(0, gd.integrity - dmg);
+    gd.damageFlash = 1.0;
+
+    if (gd.cracks.length < 18 && dmg > 1.2) {
+      gd.cracks.push({
+        x: Math.max(-gd.spec.w / 2 + 8, Math.min(gd.spec.w / 2 - 8, hx - protBody.position.x)),
+        y: Math.max(-gd.spec.h / 2 + 8, Math.min(gd.spec.h / 2 - 8, hy - protBody.position.y)),
+        a: Math.random() * Math.PI * 2,
+        len: 10 + Math.min(28, dmg * 1.6),
+      });
+    }
+
+    let minI = 100;
+    for (const pb of state.protectedBodies) {
+      if (pb.gameData.integrity < minI) minI = pb.gameData.integrity;
+    }
+    state.minIntegrity = minI;
+    addShake(Math.min(0.32, dmg * 0.025));
+    syncHUD();
+  }
+
+  // =========================================================================
+  // CHARGE PLACEMENT & SMART AUTO-ALIGNMENT
+  // =========================================================================
+  function getHoverTarget(wx, wy) {
+    if (state.phase !== 'planning') return null;
+
+    // 1. Check nearby existing charge for right-click / visual feedback
+    state.pointer.hoverCharge = null;
+    for (const ch of state.charges) {
+      if (Math.hypot(wx - ch.wx, wy - ch.wy) < 16) {
+        state.pointer.hoverCharge = ch;
+        break;
+      }
+    }
+
+    // 2. Check nearby structural joints (high priority snap!)
+    let bestJoint = null;
+    let bestJDist = 20;
+    for (const j of state.joints) {
+      if (!j.visual || j.broken) continue;
+      const d = Math.hypot(wx - j.wx, wy - j.wy);
+      if (d < bestJDist) {
+        bestJDist = d;
+        bestJoint = j;
+      }
+    }
+    if (bestJoint) {
+      const hostBlock = bestJoint.bodyB && bestJoint.bodyB.gameData && bestJoint.bodyB.gameData.kind === 'target'
+        ? bestJoint.bodyB
+        : bestJoint.bodyA;
+      // Default cut line for shaped charge: horizontal for vertical columns/piers, vertical for horizontal floor joints
+      let autoAngle = 0;
+      if (hostBlock && hostBlock.gameData) {
+        const s = hostBlock.gameData.spec;
+        if (bestJoint.bodyA && bestJoint.bodyA.gameData && bestJoint.bodyB && bestJoint.bodyB.gameData) {
+          const sa = bestJoint.bodyA.gameData.spec;
+          const sb = bestJoint.bodyB.gameData.spec;
+          if (sa.role === 'slab' && sb.role === 'slab') {
+            autoAngle = Math.PI / 2; // vertical cut through deck expansion joint
+          } else {
+            autoAngle = 0; // horizontal cut across pier/column joint
+          }
+        } else {
+          autoAngle = s.w > s.h * 1.4 ? Math.PI / 2 : 0;
+        }
+      }
+      return {
+        kind: 'joint',
+        joint: bestJoint,
+        body: hostBlock,
+        wx: bestJoint.wx,
+        wy: bestJoint.wy,
+        label: `JOINT · ${bestJoint.material.toUpperCase()}`,
+        autoAngle,
+      };
+    }
+
+    // 3. Check target building rigid blocks
+    for (const b of state.targetBodies) {
+      const s = b.gameData.spec;
+      if (
+        wx >= b.position.x - s.w / 2 - 4 &&
+        wx <= b.position.x + s.w / 2 + 4 &&
+        wy >= b.position.y - s.h / 2 - 4 &&
+        wy <= b.position.y + s.h / 2 + 4
+      ) {
+        const clampedX = Math.max(b.position.x - s.w / 2 + 4, Math.min(b.position.x + s.w / 2 - 4, wx));
+        const clampedY = Math.max(b.position.y - s.h / 2 + 4, Math.min(b.position.y + s.h / 2 - 4, wy));
+        const autoAngle = s.w > s.h * 1.4 ? Math.PI / 2 : 0;
+        return {
+          kind: 'block',
+          joint: null,
+          body: b,
+          wx: clampedX,
+          wy: clampedY,
+          label: `${s.label || s.role.toUpperCase()} · ${s.material.toUpperCase()}`,
+          autoAngle,
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function tryPlaceCharge(wx, wy) {
+    if (state.phase !== 'planning') return;
+    const rem = getRemainingCounts();
+    if (state.selectedType === 'standard' && rem.standard <= 0) return;
+    if (state.selectedType === 'shaped' && rem.shaped <= 0) return;
+
+    const target = getHoverTarget(wx, wy);
+    if (!target) return;
+
+    // Avoid exact duplicate stacking
+    if (state.charges.some(c => Math.hypot(c.wx - target.wx, c.wy - target.wy) < 12)) return;
+
+    const finalAngle = state.manualAngleLocked ? state.shapedAngle : target.autoAngle;
+    const hostBody = target.body;
+    const hostBlockIndex = hostBody ? hostBody.gameData.index : -1;
+
+    state.charges.push({
+      id: state.nextChargeId++,
+      type: state.selectedType,
+      wave: state.selectedWave,
+      wx: target.wx,
+      wy: target.wy,
+      angle: finalAngle,
+      hostBlockIndex,
+      hostJointIndex: target.joint ? target.joint.index : -1,
+      localX: hostBody ? target.wx - hostBody.position.x : 0,
+      localY: hostBody ? target.wy - hostBody.position.y : 0,
+      hostType: target.kind,
+      attachedBody: hostBody,
+      fired: false,
+    });
+
+    AudioSys.playPlace(state.selectedType === 'shaped');
+
+    // Auto-switch ordnance if current pool runs out and the other still has stock
+    const newRem = getRemainingCounts();
+    if (state.selectedType === 'standard' && newRem.standard <= 0 && newRem.shaped > 0) {
+      state.selectedType = 'shaped';
+    } else if (state.selectedType === 'shaped' && newRem.shaped <= 0 && newRem.standard > 0) {
+      state.selectedType = 'standard';
+    }
+
+    syncHUD();
+  }
+
+  function tryRemoveCharge(wx, wy) {
+    if (state.phase !== 'planning') return false;
+    let bestIdx = -1;
+    let bestD = 20;
+    for (let i = 0; i < state.charges.length; i++) {
+      const c = state.charges[i];
+      const d = Math.hypot(wx - c.wx, wy - c.wy);
+      if (d < bestD) {
+        bestD = d;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx >= 0) {
+      state.charges.splice(bestIdx, 1);
+      AudioSys.playRemove();
+      syncHUD();
+      return true;
+    }
+    return false;
+  }
+
+  // =========================================================================
+  // DETONATION ENGINE & BLAST PHYSICS
+  // =========================================================================
+  function startDetonation() {
+    if (state.phase !== 'planning' || state.charges.length === 0) return;
+    AudioSys.unlock();
+    state.phase = 'detonating';
+    state.simTime = 0;
+    state.stillTimer = 0;
+    state.settleTimer = 0;
+    state.waveTicked = [false, false, false];
+    const maxWave = Math.max(...state.charges.map(c => c.wave));
+    state.lastWaveTime = WAVE_DELAYS[maxWave];
+    syncHUD();
+  }
+
+  function getChargeWorldPos(ch) {
+    if (ch.attachedBody && !ch.fired) {
+      const b = ch.attachedBody;
+      const cos = Math.cos(b.angle);
+      const sin = Math.sin(b.angle);
+      return {
+        x: b.position.x + ch.localX * cos - ch.localY * sin,
+        y: b.position.y + ch.localX * sin + ch.localY * cos,
+        angle: ch.angle + b.angle,
+      };
+    }
+    return { x: ch.wx, y: ch.wy, angle: ch.angle };
+  }
+
+  function severJoint(j, isSteelCut = false) {
+    if (j.broken) return;
+    j.broken = true;
+    World.remove(state.world, j.constraint);
+    if (j.visual) state.jointsBrokenCount++;
+
+    // Record visual broken rebar/stub mark
+    if (j.bodyB && j.bodyB.gameData && j.bodyB.gameData.kind === 'target') {
+      j.bodyB.gameData.brokenMarks.push({ lx: j.pointB.x, ly: j.pointB.y, mat: j.material });
+    }
+    if (j.bodyA && j.bodyA.gameData && j.bodyA.gameData.kind === 'target') {
+      j.bodyA.gameData.brokenMarks.push({ lx: j.pointA.x, ly: j.pointA.y, mat: j.material });
+    }
+
+    const pos = {
+      x: j.bodyB.position.x + j.pointB.x * Math.cos(j.bodyB.angle) - j.pointB.y * Math.sin(j.bodyB.angle),
+      y: j.bodyB.position.y + j.pointB.x * Math.sin(j.bodyB.angle) + j.pointB.y * Math.cos(j.bodyB.angle),
+    };
+    if (isSteelCut || j.material === 'steel') {
+      spawnSparks(pos.x, pos.y, 14, 0, Math.PI * 2, 180);
+    } else {
+      spawnConcreteDust(pos.x, pos.y, 3, 0.6);
+    }
+    AudioSys.playJointSnap(j.material);
+  }
+
+  function applyVelocityImpulse(body, ix, iy, px, py) {
+    // Frame-rate independent impulse capped cleanly to avoid tunneling
+    const dvx = ix / body.mass;
+    const dvy = iy / body.mass;
+    let nvx = body.velocity.x + dvx;
+    let nvy = body.velocity.y + dvy;
+    const spd = Math.hypot(nvx, nvy);
+    if (spd > MAX_BLAST_SPEED) {
+      nvx = (nvx / spd) * MAX_BLAST_SPEED;
+      nvy = (nvy / spd) * MAX_BLAST_SPEED;
+    }
+    const rx = px - body.position.x;
+    const ry = py - body.position.y;
+    const torqueImpulse = rx * iy - ry * ix;
+    const nw = Math.max(-0.42, Math.min(0.42, body.angularVelocity + (torqueImpulse / body.inertia) * 0.48));
+    Body.setVelocity(body, { x: nvx, y: nvy });
+    Body.setAngularVelocity(body, nw);
+  }
+
+  function fireCharge(ch) {
+    const wp = getChargeWorldPos(ch);
+    ch.wx = wp.x;
+    ch.wy = wp.y;
+    ch.fired = true;
+
+    const isShaped = ch.type === 'shaped';
+    AudioSys.playDetonate(ch.type);
+
+    // Hit-stop & trauma (game-feel tiers)
+    triggerHitStop(isShaped ? 0.04 : 0.065, 0.16);
+    addShake(isShaped ? 0.42 : 0.68);
+
+    // Visual VFX
+    state.flashes.push({
+      x: wp.x, y: wp.y,
+      r: isShaped ? 62 : 115,
+      alpha: isShaped ? 0.85 : 0.95,
+      life: isShaped ? 0.09 : 0.13,
+      maxLife: isShaped ? 0.09 : 0.13,
+      color: isShaped ? '#ffd28a' : '#ffe8b8',
+    });
+    state.shockwaves.push({
+      x: wp.x, y: wp.y,
+      r: 8,
+      maxR: isShaped ? 72 : 138,
+      alpha: isShaped ? 0.55 : 0.72,
+      lineWidth: isShaped ? 2.5 : 4.5,
+      life: 0.34,
+      maxLife: 0.34,
+    });
+    state.scorches.push({ x: wp.x, y: wp.y, r: isShaped ? 12 : 24, alpha: 0.55 });
+
+    if (isShaped) {
+      // Directional linear cut along wp.angle
+      const tx = Math.cos(wp.angle);
+      const ty = Math.sin(wp.angle);
+      const nx = -ty; // jet normal direction
+      const ny = tx;
+      const cutHalfLen = 58;
+      const cutHalfThick = 28;
+
+      // Sever ANY joint (concrete OR steel!) inside the shaped cutting plane
+      for (const j of state.joints) {
+        if (j.broken) continue;
+        const jpos = {
+          x: j.bodyB.position.x + j.pointB.x * Math.cos(j.bodyB.angle) - j.pointB.y * Math.sin(j.bodyB.angle),
+          y: j.bodyB.position.y + j.pointB.x * Math.sin(j.bodyB.angle) + j.pointB.y * Math.cos(j.bodyB.angle),
+        };
+        const dx = jpos.x - wp.x;
+        const dy = jpos.y - wp.y;
+        const along = Math.abs(dx * tx + dy * ty);
+        const across = Math.abs(dx * nx + dy * ny);
+        if (along <= cutHalfLen && across <= cutHalfThick) {
+          severJoint(j, true);
+        }
+      }
+
+      // Low-scatter focused directional push (doesn't kick debris into neighbors!)
+      for (const b of state.targetBodies) {
+        const dx = b.position.x - wp.x;
+        const dy = b.position.y - wp.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 66) {
+          const factor = 1 - dist / 66;
+          const mag = 6.2 * factor * Math.min(20, b.mass);
+          // Slight outward-of-cut separation + gentle downward pull for clean drop
+          const side = (dx * nx + dy * ny) >= 0 ? 1 : -1;
+          applyVelocityImpulse(b, (nx * side * 0.22) * mag, (ny * side * 0.22 + 0.24) * mag, wp.x, wp.y);
+        }
+      }
+
+      // Dramatic directional spark jet
+      spawnSparks(wp.x, wp.y, 34, wp.angle, 0.34, 340);
+      spawnSparks(wp.x, wp.y, 24, wp.angle + Math.PI, 0.34, 290);
+      spawnConcreteDust(wp.x, wp.y, 10, 0.85);
+      spawnRubbleChunks(wp.x, wp.y, 6, 0, -40);
+    } else {
+      // Standard Radial Blast Charge (exact match to visual preview ring!)
+      const blastR = STD_BLAST_R;
+      const steelCutR = STD_STEEL_R;
+      const protDmgR = STD_PROT_DMG_R;
+
+      for (const j of state.joints) {
+        if (j.broken) continue;
+        const jpos = {
+          x: j.bodyB.position.x + j.pointB.x * Math.cos(j.bodyB.angle) - j.pointB.y * Math.sin(j.bodyB.angle),
+          y: j.bodyB.position.y + j.pointB.x * Math.sin(j.bodyB.angle) + j.pointB.y * Math.cos(j.bodyB.angle),
+        };
+        const dist = Math.hypot(jpos.x - wp.x, jpos.y - wp.y);
+        const effR = j.material === 'steel' ? steelCutR : blastR;
+        if (dist <= effR) {
+          severJoint(j, j.material === 'steel');
+        }
+      }
+
+      // Radial impulse to target pieces (pushes severed column cleanly free of stump!)
+      for (const b of state.targetBodies) {
+        const dx = b.position.x - wp.x;
+        const dy = b.position.y - wp.y;
+        const dist = Math.max(12, Math.hypot(dx, dy));
+        if (dist < blastR * 1.65) {
+          const falloff = Math.pow(1 - dist / (blastR * 1.65), 1.25);
+          const mag = falloff * 24.0 * Math.min(28, b.mass * 0.58);
+          applyVelocityImpulse(b, (dx / dist) * mag, (dy / dist) * mag, wp.x, wp.y);
+        }
+      }
+
+      // Direct blast overpressure on nearby protected buildings
+      for (const pb of state.protectedBodies) {
+        const s = pb.gameData.spec;
+        const closestX = Math.max(pb.position.x - s.w / 2, Math.min(pb.position.x + s.w / 2, wp.x));
+        const closestY = Math.max(pb.position.y - s.h / 2, Math.min(pb.position.y + s.h / 2, wp.y));
+        const dist = Math.hypot(wp.x - closestX, wp.y - closestY);
+        if (dist < protDmgR) {
+          const dmg = Math.pow(1 - dist / protDmgR, 1.45) * 32;
+          damageProtected(pb, dmg, closestX, closestY);
+        }
+      }
+
+      // Heavy billowing concrete dust + flying rubble + sparks
+      spawnConcreteDust(wp.x, wp.y, 26, 1.35);
+      spawnRubbleChunks(wp.x, wp.y, 18, 0, -110);
+      spawnSparks(wp.x, wp.y, 18, 0, Math.PI * 2, 230);
+    }
+  }
+
+  function updateJointStress() {
+    for (const j of state.joints) {
+      if (j.broken) continue;
+      const a = j.bodyA;
+      const b = j.bodyB;
+      const cosA = Math.cos(a.angle), sinA = Math.sin(a.angle);
+      const cosB = Math.cos(b.angle), sinB = Math.sin(b.angle);
+      const ax = a.position.x + j.pointA.x * cosA - j.pointA.y * sinA;
+      const ay = a.position.y + j.pointA.x * sinA + j.pointA.y * cosA;
+      const bx = b.position.x + j.pointB.x * cosB - j.pointB.y * sinB;
+      const by = b.position.y + j.pointB.x * sinB + j.pointB.y * cosB;
+      const stretch = Math.hypot(bx - ax, by - ay);
+      if (stretch > j.breakStretch) {
+        severJoint(j, j.material === 'steel');
+      }
+    }
+  }
+
+  function updateMaxHeight() {
+    let minY = GROUND_Y;
+    for (const b of state.targetBodies) {
+      for (const v of b.vertices) {
+        if (v.y < minY) minY = v.y;
+      }
+    }
+    state.maxDebrisHeightM = Math.max(0, (GROUND_Y - minY) / PX_PER_METER);
+  }
+
+  function isLevelPassed() {
+    const clearTol = 3; // tiny 3px tolerance for chamfer/contact slop
+    let minY = GROUND_Y;
+    for (const b of state.targetBodies) {
+      for (const v of b.vertices) {
+        if (v.y < minY) minY = v.y;
+      }
+    }
+    const clearPass = minY >= state.level.clearanceY - clearTol;
+    const integPass = state.minIntegrity > 90;
+    return clearPass && integPass;
+  }
+
+  function evaluateLevel() {
+    state.phase = 'evaluated';
+    updateMaxHeight();
+    const clearM = (GROUND_Y - state.level.clearanceY) / PX_PER_METER;
+    const clearPass = state.maxDebrisHeightM <= clearM + 0.19;
+    const integPass = state.minIntegrity > 90;
+    const pass = clearPass && integPass;
+
+    if (pass) {
+      state.clearedLevels.add(state.levelIndex);
+      ui.lvlBtns[state.levelIndex].innerHTML =
+        '<span class="cleared-dot"></span>' + ['01 SILO', '02 OVERPASS', '03 URBAN CORE'][state.levelIndex];
+    }
+
+    const totalBudget = state.level.budget.standard + state.level.budget.shaped;
+    const usedStd = state.charges.filter(c => c.type === 'standard').length;
+    const usedShp = state.charges.filter(c => c.type === 'shaped').length;
+    const usedRatio = state.charges.length / totalBudget;
+
+    let grade = 'F';
+    if (pass) {
+      if (state.minIntegrity >= 98 && usedRatio <= 0.65) grade = 'S';
+      else if (state.minIntegrity >= 95 && usedRatio <= 0.85) grade = 'A';
+      else grade = 'B';
+    } else if (clearPass || integPass) {
+      grade = 'C';
+    }
+
+    ui.resBanner.className = 'report-banner ' + (pass ? 'pass' : 'fail');
+    ui.resStatus.textContent = pass ? 'DEMOLITION APPROVED' : 'STRUCTURAL VIOLATION';
+    ui.resSite.textContent = `SITE ${state.level.code} · ${state.level.name}`;
+    ui.resGrade.textContent = grade;
+
+    ui.resClearVal.textContent = `${state.maxDebrisHeightM.toFixed(1)}m / ${clearM.toFixed(1)}m`;
+    ui.resClearVal.className = 'metric-value ' + (clearPass ? 'ok' : 'bad');
+    ui.resClearSub.textContent = clearPass
+      ? 'ALL DEBRIS BELOW LIMIT'
+      : `EXCEEDED BY ${(state.maxDebrisHeightM - clearM).toFixed(1)}m`;
+
+    ui.resIntegVal.textContent = `${state.minIntegrity.toFixed(1)}%`;
+    ui.resIntegVal.className = 'metric-value ' + (integPass ? 'ok' : 'bad');
+    ui.resIntegSub.textContent = integPass
+      ? 'NEIGHBORS SECURED (>90%)'
+      : 'BELOW 90% SAFETY THRESHOLD';
+
+    ui.resChargeVal.textContent = `${state.charges.length} / ${totalBudget}`;
+    ui.resChargeSub.textContent = `${usedStd} STD · ${usedShp} SHP`;
+
+    ui.resJointVal.textContent = `${state.jointsBrokenCount} / ${state.totalJointsCount}`;
+    ui.resJointSub.textContent = pass ? 'CONTROLLED COLLAPSE' : 'CHECK BLAST SEQUENCE';
+
+    if (pass) {
+      ui.resNote.className = 'report-note pass';
+      ui.resNote.textContent = grade === 'S'
+        ? 'Textbook engineering precision. Minimal ordnance, near-zero collateral impact.'
+        : 'All target elements dropped below clearance envelope with protected structures intact.';
+    } else {
+      ui.resNote.className = 'report-note fail';
+      const reasons = [];
+      if (!clearPass) reasons.push(`Target structure debris remains ${(state.maxDebrisHeightM - clearM).toFixed(1)}m above the red clearance line.`);
+      if (!integPass) reasons.push(`Collateral damage dropped protected integrity to ${state.minIntegrity.toFixed(1)}% (must stay above 90%).`);
+      ui.resNote.textContent = reasons.join(' ');
+    }
+
+    const hasNext = state.levelIndex < 2;
+    ui.resNextBtn.style.display = pass && hasNext ? 'inline-block' : 'none';
+    ui.resNextBtn.textContent = 'NEXT SITE [SPC]';
+
+    ui.overlay.classList.add('visible');
+    AudioSys.playResult(pass);
+    syncHUD();
+  }
+
+  // =========================================================================
+  // VFX HELPERS (particles, sparks, rubble, camera shake, hit-stop)
+  // =========================================================================
+  function addShake(amount) {
+    if (!state.shakeEnabled) return;
+    state.shakeTrauma = Math.min(1.0, state.shakeTrauma + amount);
+  }
+
+  function triggerHitStop(duration, slowScale) {
+    state.hitStopId++;
+    state.hitStopTimer = Math.max(state.hitStopTimer, duration);
+    state.timeScale = slowScale;
+  }
+
+  function spawnConcreteDust(x, y, count, scale = 1.0) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = (18 + Math.random() * 125) * scale;
+      const life = 1.6 + Math.random() * 2.4;
+      state.particles.push({
+        x: x + (Math.random() - 0.5) * 18 * scale,
+        y: y + (Math.random() - 0.5) * 14 * scale,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 22 - Math.random() * 35,
+        size: (18 + Math.random() * 34) * scale,
+        grow: (18 + Math.random() * 26) * scale,
+        alpha: 0.42 + Math.random() * 0.28,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.6,
+        life,
+        maxLife: life,
+      });
+    }
+    if (state.particles.length > 260) {
+      state.particles.splice(0, state.particles.length - 260);
+    }
+  }
+
+  function spawnSparks(x, y, count, baseAngle, spread, speed) {
+    for (let i = 0; i < count; i++) {
+      const a = baseAngle + (Math.random() - 0.5) * spread;
+      const spd = speed * (0.45 + Math.random() * 0.85);
+      const life = 0.22 + Math.random() * 0.34;
+      state.sparks.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 25,
+        life,
+        maxLife: life,
+        hot: Math.random() > 0.35,
+      });
+    }
+  }
+
+  function spawnRubbleChunks(x, y, count, vxBias, vyBias) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 70 + Math.random() * 210;
+      state.rubble.push({
+        x, y,
+        vx: Math.cos(a) * spd + vxBias,
+        vy: Math.sin(a) * spd * 0.8 + vyBias,
+        w: 3 + Math.random() * 6,
+        h: 2.5 + Math.random() * 5,
+        rot: Math.random() * Math.PI,
+        vRot: (Math.random() - 0.5) * 14,
+        shade: 78 + Math.floor(Math.random() * 44),
+        life: 2.2 + Math.random() * 1.4,
+        maxLife: 3.6,
+      });
+    }
+    if (state.rubble.length > 180) {
+      state.rubble.splice(0, state.rubble.length - 180);
+    }
+  }
+
+  function updateVFX(dt) {
+    // Concrete dust plumes
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      p.vx *= Math.pow(0.28, dt);
+      p.vy *= Math.pow(0.32, dt);
+      p.vy -= 14 * dt; // slow thermal lift
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.y > GROUND_Y - 6) {
+        p.y = GROUND_Y - 6;
+        p.vy = -Math.abs(p.vy) * 0.15;
+        p.vx *= 0.88;
+      }
+      p.size += p.grow * dt * 0.65;
+      p.rot += p.vRot * dt;
+    }
+
+    // Sparks
+    for (let i = state.sparks.length - 1; i >= 0; i--) {
+      const s = state.sparks[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        state.sparks.splice(i, 1);
+        continue;
+      }
+      s.vy += 580 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      if (s.y > GROUND_Y) {
+        s.y = GROUND_Y;
+        s.vy *= -0.45;
+        s.vx *= 0.65;
+      }
+    }
+
+    // Small flying rubble chunks
+    for (let i = state.rubble.length - 1; i >= 0; i--) {
+      const r = state.rubble[i];
+      r.life -= dt;
+      if (r.life <= 0) {
+        state.rubble.splice(i, 1);
+        continue;
+      }
+      r.vy += 640 * dt;
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.rot += r.vRot * dt;
+      if (r.y > GROUND_Y - r.h / 2) {
+        r.y = GROUND_Y - r.h / 2;
+        r.vy *= -0.28;
+        r.vx *= 0.62;
+        r.vRot *= 0.55;
+      }
+    }
+
+    // Shockwaves
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.life -= dt;
+      if (sw.life <= 0) {
+        state.shockwaves.splice(i, 1);
+        continue;
+      }
+      const p = 1 - sw.life / sw.maxLife;
+      const eased = 1 - Math.pow(1 - p, 3);
+      sw.r = 8 + (sw.maxR - 8) * eased;
+      sw.alpha = (1 - p) * 0.65;
+    }
+
+    // Detonation flashes
+    for (let i = state.flashes.length - 1; i >= 0; i--) {
+      const f = state.flashes[i];
+      f.life -= dt;
+      if (f.life <= 0) {
+        state.flashes.splice(i, 1);
+        continue;
+      }
+      f.alpha = Math.pow(f.life / f.maxLife, 1.8);
+    }
+
+    // Protected building damage flash decay
+    for (const pb of state.protectedBodies) {
+      if (pb.gameData.damageFlash > 0) {
+        pb.gameData.damageFlash = Math.max(0, pb.gameData.damageFlash - dt * 2.8);
+      }
+    }
+
+    // Ambient motes
+    for (const m of state.motes) {
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.x > WORLD_W + 20) m.x = -20;
+      if (m.y < 50) m.y = GROUND_Y - 30;
+      if (m.y > GROUND_Y - 10) m.y = 60;
+    }
+
+    // Real-time trauma shake decay (game-feel)
+    if (state.shakeTrauma > 0) {
+      state.shakeTrauma = Math.max(0, state.shakeTrauma - dt * 1.45);
+      state.shakeTime += dt * 34;
+    }
+  }
+
+  // =========================================================================
+  // FIXED-TIMESTEP SIMULATION LOOP (physics-tuning)
+  // =========================================================================
+  let lastTs = 0;
+  let accumulator = 0;
+  let hudRefreshAcc = 0;
+
+  function stepPhysics(dt) {
+    if (state.phase === 'planning' || state.phase === 'evaluated') return;
+
+    state.simTime += dt;
+
+    // Fire scheduled waves
+    if (state.phase === 'detonating') {
+      for (let w = 0; w < 3; w++) {
+        if (state.simTime >= WAVE_DELAYS[w] && !state.waveTicked[w]) {
+          state.waveTicked[w] = true;
+          const batch = state.charges.filter(c => c.wave === w && !c.fired);
+          if (batch.length > 0) {
+            batch.forEach(fireCharge);
+          }
+        }
+      }
+      if (state.charges.every(c => c.fired)) {
+        state.phase = 'settling';
+        state.settleTimer = 0;
+      }
+    }
+
+    // Update Matter.js fixed step
+    Engine.update(state.engine, FIXED_MS);
+
+    // Check overloaded joints for organic cascading failure
+    updateJointStress();
+
+    // Update live elevation readout & settle check
+    updateMaxHeight();
+    if (state.phase === 'settling') {
+      state.settleTimer += dt;
+      let maxSpd = 0;
+      let maxAng = 0;
+      for (const b of state.targetBodies) {
+        const s = Math.hypot(b.velocity.x, b.velocity.y);
+        if (s > maxSpd) maxSpd = s;
+        const a = Math.abs(b.angularVelocity);
+        if (a > maxAng) maxAng = a;
+      }
+      if (maxSpd < 0.24 && maxAng < 0.022 && state.settleTimer > 0.9) {
+        state.stillTimer += dt;
+      } else {
+        state.stillTimer = 0;
+      }
+
+      if (state.stillTimer >= SETTLE_STILL_HOLD || state.settleTimer >= SETTLE_MAX_TIME) {
+        evaluateLevel();
+      }
+    }
+  }
+
+  function frame(ts) {
+    if (!lastTs) lastTs = ts;
+    const rawDt = Math.min(MAX_FRAME_DT, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+
+    // Real-time hit-stop decay
+    if (state.hitStopTimer > 0) {
+      state.hitStopTimer -= rawDt;
+      if (state.hitStopTimer <= 0) {
+        state.hitStopTimer = 0;
+        state.timeScale = 1.0;
+      }
+    }
+
+    const scaledDt = rawDt * state.timeScale;
+    accumulator += scaledDt;
+    let steps = 0;
+    while (accumulator >= FIXED_DT && steps < 6) {
+      stepPhysics(FIXED_DT);
+      accumulator -= FIXED_DT;
+      steps++;
+    }
+
+    updateVFX(rawDt);
+
+    hudRefreshAcc += rawDt;
+    if (hudRefreshAcc >= 0.08 && (state.phase === 'detonating' || state.phase === 'settling')) {
+      hudRefreshAcc = 0;
+      syncHUD();
+    }
+
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // =========================================================================
+  // RENDERING (GRITTY INDUSTRIAL REALISM + TACTICAL BLUEPRINT)
+  // =========================================================================
+  function render() {
+    const { dpr, cssW, cssH, scale, offX, offY } = state.view;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Overcast slate background gradient filling entire viewport
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, cssH);
+    bgGrad.addColorStop(0, '#0e1116');
+    bgGrad.addColorStop(0.42, '#141921');
+    bgGrad.addColorStop(0.78, '#1a212a');
+    bgGrad.addColorStop(1, '#11151b');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // Compute camera shake offset (visual only!)
+    let sx = 0, sy = 0, sRot = 0;
+    if (state.shakeTrauma > 0 && state.shakeEnabled) {
+      const sh = state.shakeTrauma * state.shakeTrauma;
+      sx = Math.sin(state.shakeTime * 1.7) * 14 * sh;
+      sy = Math.cos(state.shakeTime * 2.3) * 10 * sh;
+      sRot = Math.sin(state.shakeTime * 1.1) * 0.008 * sh;
+    }
+
+    // Apply world transform with shake
+    ctx.save();
+    ctx.translate(offX + (WORLD_W * scale) / 2 + sx, offY + (WORLD_H * scale) / 2 + sy);
+    ctx.rotate(sRot);
+    ctx.scale(scale, scale);
+    ctx.translate(-WORLD_W / 2, -WORLD_H / 2);
+
+    drawBlueprintGrid();
+    drawCitySilhouette();
+    drawAmbientMotes();
+    drawClearanceZoneBg();
+    drawGround();
+    drawProtectedBuildings();
+    drawTargetBlocks();
+    drawJoints();
+    drawScorches();
+    drawFootprintMarkers();
+    drawCharges();
+    drawHoverReticle();
+    drawVFX();
+    drawClearanceLine();
+    drawElevationRuler();
+    drawDebrisHeightMarker();
+
+    ctx.restore();
+  }
+
+  function drawBlueprintGrid() {
+    ctx.save();
+    // Minor grid (20px)
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = -200; x <= WORLD_W + 200; x += 20) {
+      ctx.moveTo(x + 0.5, -160);
+      ctx.lineTo(x + 0.5, GROUND_Y);
+    }
+    for (let y = -160; y <= GROUND_Y; y += 20) {
+      ctx.moveTo(-200, y + 0.5);
+      ctx.lineTo(WORLD_W + 200, y + 0.5);
+    }
+    ctx.stroke();
+
+    // Major grid (80px = 5m)
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)';
+    ctx.beginPath();
+    for (let x = -160; x <= WORLD_W + 160; x += 80) {
+      ctx.moveTo(x + 0.5, -160);
+      ctx.lineTo(x + 0.5, GROUND_Y);
+    }
+    for (let y = GROUND_Y; y >= -160; y -= 80) {
+      ctx.moveTo(-200, y + 0.5);
+      ctx.lineTo(WORLD_W + 200, y + 0.5);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCitySilhouette() {
+    // Low-contrast distant industrial skyline for depth & overcast mood
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 14, 19, 0.58)';
+    const blocks = [
+      [-60, 180, 110], [45, 130, 80], [115, 210, 95], [220, 160, 120],
+      [330, 110, 75], [405, 175, 85], [485, 240, 110], [600, 150, 90],
+      [690, 225, 100], [790, 145, 80], [870, 200, 130], [995, 125, 85],
+      [1080, 195, 110], [1190, 165, 120],
+    ];
+    for (const [bx, bh, bw] of blocks) {
+      ctx.fillRect(bx, GROUND_Y - bh, bw, bh);
+    }
+    // Faint distant crane boom silhouette
+    ctx.strokeStyle = 'rgba(20, 26, 34, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(118, GROUND_Y);
+    ctx.lineTo(118, GROUND_Y - 295);
+    ctx.moveTo(78, GROUND_Y - 285);
+    ctx.lineTo(240, GROUND_Y - 285);
+    ctx.moveTo(118, GROUND_Y - 310);
+    ctx.lineTo(230, GROUND_Y - 285);
+    ctx.moveTo(118, GROUND_Y - 310);
+    ctx.lineTo(82, GROUND_Y - 285);
+    ctx.stroke();
+
+    // Horizon mist band
+    const mist = ctx.createLinearGradient(0, GROUND_Y - 190, 0, GROUND_Y);
+    mist.addColorStop(0, 'rgba(22, 29, 38, 0)');
+    mist.addColorStop(1, 'rgba(28, 36, 46, 0.55)');
+    ctx.fillStyle = mist;
+    ctx.fillRect(-300, GROUND_Y - 190, WORLD_W + 600, 190);
+    ctx.restore();
+  }
+
+  function drawAmbientMotes() {
+    ctx.save();
+    for (const m of state.motes) {
+      ctx.fillStyle = `rgba(203, 213, 225, ${m.a})`;
+      ctx.fillRect(m.x, m.y, m.r, m.r);
+    }
+    ctx.restore();
+  }
+
+  function drawClearanceZoneBg() {
+    // Subtle translucent red tint above clearance inside the target footprint only
+    const fp = state.level.targetFootprint;
+    ctx.save();
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.03)';
+    ctx.fillRect(fp.left - 18, 0, (fp.right - fp.left) + 36, state.level.clearanceY);
+    ctx.restore();
+  }
+
+  function drawGround() {
+    ctx.save();
+    // Subsurface concrete foundation slab
+    ctx.fillStyle = '#181d24';
+    ctx.fillRect(-400, GROUND_Y, WORLD_W + 800, 260);
+    ctx.fillStyle = TEX.concreteDark;
+    ctx.globalAlpha = 0.25;
+    ctx.fillRect(-400, GROUND_Y, WORLD_W + 800, 28);
+    ctx.globalAlpha = 1;
+
+    // Cross-section subsurface hatching
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = -400; x < WORLD_W + 400; x += 26) {
+      ctx.moveTo(x, GROUND_Y + 12);
+      ctx.lineTo(x - 16, GROUND_Y + 28);
+    }
+    ctx.stroke();
+
+    // Top curb line
+    ctx.strokeStyle = '#6b7788';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-400, GROUND_Y + 0.5);
+    ctx.lineTo(WORLD_W + 400, GROUND_Y + 0.5);
+    ctx.stroke();
+
+    // Target demolition zone hazard curb
+    const fp = state.level.targetFootprint;
+    ctx.fillStyle = TEX.hazard;
+    ctx.fillRect(fp.left - 12, GROUND_Y + 1, (fp.right - fp.left) + 24, 9);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(fp.left - 12, GROUND_Y + 1, (fp.right - fp.left) + 24, 9);
+    ctx.restore();
+  }
+
+  function drawFootprintMarkers() {
+    if (!state.level) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    for (const pb of state.protectedBodies) {
+      const s = pb.gameData.spec;
+      const left = pb.position.x - s.w / 2 - 8;
+      const right = pb.position.x + s.w / 2 + 8;
+      ctx.beginPath();
+      ctx.moveTo(left, GROUND_Y);
+      ctx.lineTo(left, pb.position.y - s.h / 2 - 12);
+      ctx.moveTo(right, GROUND_Y);
+      ctx.lineTo(right, pb.position.y - s.h / 2 - 12);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  function drawProtectedBuildings() {
+    for (const pb of state.protectedBodies) {
+      const s = pb.gameData.spec;
+      const x = pb.position.x - s.w / 2;
+      const y = pb.position.y - s.h / 2;
+      const integ = pb.gameData.integrity;
+
+      ctx.save();
+      // Main structure fill
+      ctx.fillStyle = s.style === 'office' ? '#252b34' : TEX.brick;
+      ctx.fillRect(x, y, s.w, s.h);
+
+      // Subtle overcast top-lit gradient overlay
+      const og = ctx.createLinearGradient(x, y, x + s.w, y + s.h);
+      og.addColorStop(0, 'rgba(255,255,255,0.06)');
+      og.addColorStop(0.5, 'rgba(0,0,0,0.04)');
+      og.addColorStop(1, 'rgba(0,0,0,0.28)');
+      ctx.fillStyle = og;
+      ctx.fillRect(x, y, s.w, s.h);
+
+      // Roof cornice / parapet
+      if (s.style === 'historic') {
+        ctx.fillStyle = '#3c3a3a';
+        ctx.fillRect(x - 4, y - 8, s.w + 8, 9);
+        ctx.fillStyle = '#2d2b2b';
+        ctx.fillRect(x - 2, y + 1, s.w + 4, 4);
+      } else if (s.style === 'substation') {
+        ctx.fillStyle = '#2d333d';
+        ctx.fillRect(x - 3, y - 5, s.w + 6, 7);
+        // Subtle rooftop HVAC box
+        ctx.fillStyle = '#38404b';
+        ctx.fillRect(x + 22, y - 19, 34, 14);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.strokeRect(x + 22, y - 19, 34, 14);
+      } else {
+        ctx.fillStyle = '#313946';
+        ctx.fillRect(x - 2, y - 6, s.w + 4, 7);
+      }
+
+      // Recessed dark reflective windows
+      const cols = 4;
+      const rows = s.style === 'substation' ? 2 : 5;
+      const padX = 14;
+      const padTop = 28;
+      const padBot = 24;
+      const gapX = 10;
+      const gapY = 12;
+      const ww = (s.w - padX * 2 - gapX * (cols - 1)) / cols;
+      const wh = (s.h - padTop - padBot - gapY * (rows - 1)) / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const wx = x + padX + c * (ww + gapX);
+          const wy = y + padTop + r * (wh + gapY);
+          // Window recess
+          ctx.fillStyle = '#121821';
+          ctx.fillRect(wx, wy, ww, wh);
+          // Diagonal sky reflection
+          ctx.fillStyle = ((r * 3 + c * 7) % 11 === 0)
+            ? 'rgba(217, 159, 67, 0.16)' // subtle dim warm interior light
+            : 'rgba(120, 145, 175, 0.11)';
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.lineTo(wx + ww * 0.75, wy);
+          ctx.lineTo(wx, wy + wh * 0.65);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(20, 24, 30, 0.85)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(wx + 0.5, wy + 0.5, ww - 1, wh - 1);
+          // Limestone sill for historic buildings
+          if (s.style === 'historic') {
+            ctx.fillStyle = '#4e4946';
+            ctx.fillRect(wx - 1, wy + wh, ww + 2, 2.5);
+          }
+        }
+      }
+
+      // Impact cracks
+      ctx.strokeStyle = 'rgba(10, 12, 16, 0.85)';
+      ctx.lineWidth = 1.5;
+      for (const cr of pb.gameData.cracks) {
+        const cx0 = pb.position.x + cr.x;
+        const cy0 = pb.position.y + cr.y;
+        ctx.beginPath();
+        ctx.moveTo(cx0, cy0);
+        ctx.lineTo(cx0 + Math.cos(cr.a) * cr.len * 0.55, cy0 + Math.sin(cr.a) * cr.len * 0.55);
+        ctx.lineTo(cx0 + Math.cos(cr.a + 0.4) * cr.len, cy0 + Math.sin(cr.a + 0.4) * cr.len);
+        ctx.stroke();
+      }
+
+      // Red impact flash tint
+      if (pb.gameData.damageFlash > 0) {
+        ctx.fillStyle = `rgba(239, 68, 68, ${pb.gameData.damageFlash * 0.35})`;
+        ctx.fillRect(x, y, s.w, s.h);
+      }
+
+      // Crisp structural outline + hazard base strip
+      ctx.strokeStyle = integ > 90 ? 'rgba(148, 163, 184, 0.35)' : (integ > 70 ? '#f59e0b' : '#ef4444');
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(x + 0.5, y + 0.5, s.w - 1, s.h - 1);
+
+      ctx.fillStyle = TEX.hazard;
+      ctx.fillRect(x, y + s.h - 6, s.w, 6);
+
+      // Diegetic label + integrity badge on protected building
+      const badgeColor = integ > 90 ? '#10b981' : (integ > 70 ? '#f59e0b' : '#ef4444');
+      ctx.fillStyle = 'rgba(11, 14, 19, 0.86)';
+      ctx.fillRect(x + 6, y + s.h - 32, s.w - 12, 21);
+      ctx.strokeStyle = badgeColor;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 6.5, y + s.h - 31.5, s.w - 13, 20);
+
+      ctx.font = '700 9px "JetBrains Mono", Consolas, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('PROTECTED', x + 11, y + s.h - 21);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = badgeColor;
+      ctx.fillText(`${Math.round(integ)}%`, x + s.w - 11, y + s.h - 21);
+
+      // Crisp nameplate mounted cleanly inside top facade strip (never overlaps clearance line!)
+      ctx.fillStyle = 'rgba(11, 14, 19, 0.82)';
+      ctx.fillRect(x + 8, y + 6, s.w - 16, 15);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 8.5, y + 6.5, s.w - 17, 14);
+      ctx.font = '700 8.5px "JetBrains Mono", Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+      ctx.fillText(s.name, pb.position.x, y + 13.5);
+
+      ctx.restore();
+    }
+  }
+
+  function drawTargetBlocks() {
+    for (const b of state.targetBodies) {
+      const s = b.gameData.spec;
+      const hw = s.w / 2;
+      const hh = s.h / 2;
+
+      ctx.save();
+      ctx.translate(b.position.x, b.position.y);
+      ctx.rotate(b.angle);
+
+      if (s.material === 'steel') {
+        // Dark structural steel I-beam with subtle metallic bevels
+        ctx.fillStyle = '#252c36';
+        ctx.fillRect(-hw, -hh, s.w, s.h);
+
+        if (s.h >= s.w) {
+          // Vertical steel column: flange rails & web center
+          ctx.fillStyle = '#333c48';
+          ctx.fillRect(-hw, -hh, 3.5, s.h);
+          ctx.fillRect(hw - 3.5, -hh, 3.5, s.h);
+          ctx.fillStyle = 'rgba(180, 198, 220, 0.14)';
+          ctx.fillRect(-hw + 1, -hh, 1, s.h);
+          // Subtle X-web rivets
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+          for (let ry = -hh + 8; ry < hh - 6; ry += 12) {
+            ctx.fillRect(-1.5, ry, 3, 2);
+          }
+        } else {
+          // Horizontal steel girder
+          ctx.fillStyle = '#384250';
+          ctx.fillRect(-hw, -hh, s.w, 2.5);
+          ctx.fillRect(-hw, hh - 2.5, s.w, 2.5);
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.18)';
+          ctx.fillRect(-hw, -hh + 0.5, s.w, 1);
+          // Truss rivets
+          ctx.fillStyle = 'rgba(203, 213, 225, 0.25)';
+          for (let rx = -hw + 8; rx < hw - 6; rx += 14) {
+            ctx.fillRect(rx, -1, 2, 2);
+          }
+        }
+        ctx.strokeStyle = '#15191f';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-hw + 0.5, -hh + 0.5, s.w - 1, s.h - 1);
+      } else {
+        // Weathered matte concrete slab/column with procedural grain
+        ctx.fillStyle = s.variant === 'dark' ? TEX.concreteDark : (s.variant === 'light' ? TEX.concreteLight : TEX.concrete);
+        ctx.fillRect(-hw, -hh, s.w, s.h);
+
+        // Directional top-left light bevel / bottom-right shadow
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+        ctx.fillRect(-hw, -hh, s.w, 2);
+        ctx.fillRect(-hw, -hh, 2, s.h);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
+        ctx.fillRect(-hw, hh - 2.5, s.w, 2.5);
+        ctx.fillRect(hw - 2, -hh, 2, s.h);
+
+        // Subtle rebar/structural edge ticks on slabs
+        if (s.role === 'slab' && s.w > 60) {
+          ctx.fillStyle = 'rgba(20, 24, 29, 0.22)';
+          ctx.fillRect(-hw + 4, 0, s.w - 8, 1);
+        }
+
+        // Hairline impact cracks
+        if (b.gameData.cracks.length) {
+          ctx.strokeStyle = 'rgba(18, 22, 28, 0.72)';
+          ctx.lineWidth = 1;
+          for (const cr of b.gameData.cracks) {
+            ctx.beginPath();
+            ctx.moveTo(cr.x, cr.y);
+            ctx.lineTo(cr.x + Math.cos(cr.a) * cr.len, cr.y + Math.sin(cr.a) * cr.len);
+            ctx.stroke();
+          }
+        }
+
+        // Crisp subtle outline (no cartoon thick black outline!)
+        ctx.strokeStyle = 'rgba(20, 24, 30, 0.72)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-hw + 0.5, -hh + 0.5, s.w - 1, s.h - 1);
+      }
+
+      // Exposed bent rebar stubs where joints sheared
+      for (const mk of b.gameData.brokenMarks) {
+        ctx.strokeStyle = mk.mat === 'steel' ? '#94a3b8' : '#78716c';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(mk.lx, mk.ly);
+        ctx.lineTo(mk.lx + (mk.lx > 0 ? 4 : -4), mk.ly + (mk.ly > 0 ? 3 : -3));
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawJoints() {
+    ctx.save();
+    for (const j of state.joints) {
+      if (!j.visual || j.broken) continue;
+      const b = j.bodyB;
+      const px = b.position.x + j.pointB.x * Math.cos(b.angle) - j.pointB.y * Math.sin(b.angle);
+      const py = b.position.y + j.pointB.x * Math.sin(b.angle) + j.pointB.y * Math.cos(b.angle);
+
+      // Gusset plate / structural pin indicator
+      ctx.fillStyle = j.material === 'steel' ? '#475569' : '#64748b';
+      ctx.fillRect(px - 3, py - 3, 6, 6);
+      ctx.strokeStyle = j.material === 'steel' ? '#94a3b8' : '#1e293b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - 3, py - 3, 6, 6);
+
+      // Tiny center bolt dot (amber glint in planning mode on hover-proximity)
+      if (state.phase === 'planning' && state.pointer.inside) {
+        const d = Math.hypot(state.pointer.x - px, state.pointer.y - py);
+        if (d < 85) {
+          ctx.fillStyle = j.material === 'steel' ? '#38bdf8' : '#f59e0b';
+          ctx.globalAlpha = Math.max(0.25, 1 - d / 85);
+          ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawScorches() {
+    ctx.save();
+    for (const sc of state.scorches) {
+      const g = ctx.createRadialGradient(sc.x, sc.y, 1, sc.x, sc.y, sc.r);
+      g.addColorStop(0, `rgba(10, 10, 12, ${sc.alpha})`);
+      g.addColorStop(1, 'rgba(10, 10, 12, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sc.x, sc.y, sc.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCharges() {
+    const t = performance.now() / 1000;
+    ctx.save();
+
+    // Subtle sequence link lines connecting charges of the same wave in planning
+    if (state.phase === 'planning') {
+      for (let w = 0; w < 3; w++) {
+        const group = state.charges.filter(c => c.wave === w);
+        if (group.length < 2) continue;
+        ctx.strokeStyle = WAVE_COLORS[w];
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        group.forEach((ch, idx) => {
+          const p = getChargeWorldPos(ch);
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    for (const ch of state.charges) {
+      if (ch.fired) continue;
+      const wp = getChargeWorldPos(ch);
+      const col = WAVE_COLORS[ch.wave];
+      const hovered = state.pointer.hoverCharge && state.pointer.hoverCharge.id === ch.id && state.phase === 'planning';
+
+      ctx.save();
+      ctx.translate(wp.x, wp.y);
+
+      if (ch.type === 'shaped') {
+        // Shaped linear cutting charge + dashed cut plane preview
+        ctx.save();
+        ctx.rotate(wp.angle);
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = hovered ? 0.9 : 0.42;
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(-42, 0);
+        ctx.lineTo(42, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        // Metallic wedge housing
+        ctx.fillStyle = hovered ? '#3a424d' : '#1b2129';
+        ctx.strokeStyle = hovered ? '#ffffff' : col;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.rect(-10, -5, 20, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Copper cutting strip
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-8, -1, 16, 2);
+        ctx.restore();
+      } else {
+        // Standard radial block charge
+        ctx.fillStyle = hovered ? '#3a424d' : '#1b2129';
+        ctx.strokeStyle = hovered ? '#ffffff' : col;
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-9, -7, 18, 14);
+        ctx.strokeRect(-9, -7, 18, 14);
+
+        // Armed blinking indicator LED
+        const blink = state.phase === 'detonating'
+          ? Math.sin(t * 28) > 0
+          : Math.sin(t * 5 + ch.id) > 0.25;
+        ctx.fillStyle = blink ? col : 'rgba(255,255,255,0.18)';
+        ctx.fillRect(-2, -2, 4, 4);
+      }
+
+      // Crisp wave number badge (accessible shape+number redundancy)
+      ctx.fillStyle = col;
+      ctx.fillRect(6, -15, 13, 12);
+      ctx.fillStyle = '#090b0f';
+      ctx.font = '700 9px "JetBrains Mono", Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(ch.wave + 1), 12.5, -9);
+
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawHoverReticle() {
+    if (state.phase !== 'planning' || !state.pointer.inside) return;
+    const h = state.pointer.hover;
+    const rem = getRemainingCounts();
+    const outOfStock = (state.selectedType === 'standard' && rem.standard <= 0)
+      || (state.selectedType === 'shaped' && rem.shaped <= 0);
+    if (!h) {
+      // Subtle CAD crosshair
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(state.pointer.x - 10, state.pointer.y);
+      ctx.lineTo(state.pointer.x + 10, state.pointer.y);
+      ctx.moveTo(state.pointer.x, state.pointer.y - 10);
+      ctx.lineTo(state.pointer.x, state.pointer.y + 10);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    const col = outOfStock ? '#64748b' : WAVE_COLORS[state.selectedWave];
+    const angle = state.manualAngleLocked ? state.shapedAngle : h.autoAngle;
+
+    ctx.save();
+    ctx.translate(h.wx, h.wy);
+
+    if (state.selectedType === 'standard') {
+      // Radial blast preview ring (matches STD_BLAST_R exactly!)
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = 0.48;
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, STD_BLAST_R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Check collateral blast risk!
+      let risk = false;
+      for (const pb of state.protectedBodies) {
+        const s = pb.gameData.spec;
+        const cx = Math.max(pb.position.x - s.w / 2, Math.min(pb.position.x + s.w / 2, h.wx));
+        const cy = Math.max(pb.position.y - s.h / 2, Math.min(pb.position.y + s.h / 2, h.wy));
+        if (Math.hypot(h.wx - cx, h.wy - cy) < STD_PROT_DMG_R) risk = true;
+      }
+      if (risk && !outOfStock) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.08)';
+        ctx.beginPath();
+        ctx.arc(0, 0, STD_BLAST_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.95;
+        ctx.font = '700 9px "JetBrains Mono", Consolas, monospace';
+        ctx.fillStyle = '#ef4444';
+        ctx.textAlign = 'center';
+        ctx.fillText('COLLATERAL RISK', 0, 26);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      // Shaped directional cut line preview
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(-58, 0);
+      ctx.lineTo(58, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Cut zone box
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
+      ctx.fillRect(-58, -14, 116, 28);
+
+      // End chevrons
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-58, -6); ctx.lineTo(-58, 6);
+      ctx.moveTo(58, -6); ctx.lineTo(58, 6);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Center tactical reticle
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(-11, -11, 22, 22);
+
+    // Callout label
+    const txt = outOfStock ? 'OUT OF STOCK' : (
+      state.selectedType === 'shaped'
+        ? `${h.label} · ${WAVE_LABELS[state.selectedWave]} · ROT [A/D/WHEEL]`
+        : `${h.label} · ${WAVE_LABELS[state.selectedWave]}`
+    );
+    ctx.font = '700 9px "JetBrains Mono", Consolas, monospace';
+    const tw = ctx.measureText(txt).width + 10;
+    ctx.fillStyle = 'rgba(10, 13, 18, 0.9)';
+    ctx.fillRect(-tw / 2, -32, tw, 15);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-tw / 2, -32, tw, 15);
+    ctx.fillStyle = outOfStock ? '#94a3b8' : '#f1f5f9';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, 0, -24.5);
+
+    ctx.restore();
+  }
+
+  function drawVFX() {
+    ctx.save();
+
+    // Billowing matte concrete dust plumes
+    for (const p of state.particles) {
+      const lifeRatio = Math.max(0, p.life / p.maxLife);
+      const fade = Math.min(1, lifeRatio * 1.45) * Math.min(1, (1 - lifeRatio) * 14 + 0.35);
+      ctx.save();
+      ctx.globalAlpha = p.alpha * fade;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.drawImage(TEX.dust, -p.size / 2, -p.size / 2, p.size, p.size);
+      ctx.restore();
+    }
+
+    // Flying angular concrete rubble chunks
+    for (const r of state.rubble) {
+      const fade = Math.min(1, (r.life / r.maxLife) * 2.5);
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.translate(r.x, r.y);
+      ctx.rotate(r.rot);
+      ctx.fillStyle = `rgb(${r.shade},${r.shade + 4},${r.shade + 8})`;
+      ctx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
+      ctx.restore();
+    }
+
+    // Pressure shockwave rings
+    for (const sw of state.shockwaves) {
+      ctx.strokeStyle = `rgba(218, 226, 236, ${sw.alpha})`;
+      ctx.lineWidth = sw.lineWidth * (sw.life / sw.maxLife + 0.2);
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Incandescent tungsten/steel cut sparks
+    for (const s of state.sparks) {
+      const ratio = s.life / s.maxLife;
+      ctx.strokeStyle = s.hot
+        ? `rgba(255, 228, 168, ${ratio})`
+        : `rgba(245, 158, 11, ${ratio})`;
+      ctx.lineWidth = s.hot ? 1.8 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x - s.vx * 0.028, s.y - s.vy * 0.028);
+      ctx.stroke();
+    }
+
+    // Brief detonation core flashes
+    for (const f of state.flashes) {
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      g.addColorStop(0, f.color);
+      g.addColorStop(0.32, 'rgba(245, 158, 11, 0.55)');
+      g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.globalAlpha = f.alpha;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawClearanceLine() {
+    if (!state.level) return;
+    const cy = state.level.clearanceY;
+    const clearM = (GROUND_Y - cy) / PX_PER_METER;
+    ctx.save();
+
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath();
+    ctx.moveTo(-200, cy + 0.5);
+    ctx.lineTo(WORLD_W + 200, cy + 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Compact inline badge docked right next to the elevation ruler (clears WEST ARCHIVE cleanly!)
+    ctx.fillStyle = 'rgba(13, 16, 22, 0.94)';
+    ctx.fillRect(46, cy - 10, 110, 18);
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(46.5, cy - 9.5, 109, 17);
+    ctx.font = '700 9px "JetBrains Mono", Consolas, monospace';
+    ctx.fillStyle = '#fca5a5';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`MAX ${clearM.toFixed(1)}m LIMIT`, 101, cy - 1);
+
+    ctx.restore();
+  }
+
+  function drawElevationRuler() {
+    ctx.save();
+    const x = 36;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, 40);
+    ctx.lineTo(x + 0.5, GROUND_Y);
+    ctx.stroke();
+
+    ctx.font = '600 9px "JetBrains Mono", Consolas, monospace';
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.52)';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    for (let m = 0; m <= 35; m += 5) {
+      const y = GROUND_Y - m * PX_PER_METER;
+      if (y < 40) break;
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y + 0.5);
+      ctx.lineTo(x + 4, y + 0.5);
+      ctx.stroke();
+      ctx.fillText(`+${m}m`, x - 9, y);
+    }
+    ctx.restore();
+  }
+
+  function drawDebrisHeightMarker() {
+    if (state.phase === 'planning') return;
+    let minY = GROUND_Y;
+    for (const b of state.targetBodies) {
+      for (const v of b.vertices) {
+        if (v.y < minY) minY = v.y;
+      }
+    }
+    const over = minY < state.level.clearanceY - 2;
+    const fp = state.level.targetFootprint;
+    ctx.save();
+    ctx.strokeStyle = over ? 'rgba(245, 158, 11, 0.7)' : 'rgba(16, 185, 129, 0.65)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(fp.left, minY);
+    ctx.lineTo(fp.right, minY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = '700 9px "JetBrains Mono", Consolas, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = over ? '#fbbf24' : '#34d399';
+    ctx.fillText(`PEAK ${state.maxDebrisHeightM.toFixed(1)}m`, fp.right, minY - 6);
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // INPUT & UI EVENTS
+  // =========================================================================
+  canvas.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    state.pointer.x = wp.x;
+    state.pointer.y = wp.y;
+    state.pointer.inside = true;
+    state.pointer.hover = getHoverTarget(wp.x, wp.y);
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    state.pointer.inside = false;
+    state.pointer.hover = null;
+    state.pointer.hoverCharge = null;
+  });
+
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('pointerdown', e => {
+    AudioSys.unlock();
+    const rect = canvas.getBoundingClientRect();
+    const wp = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    if (e.button === 2) {
+      tryRemoveCharge(wp.x, wp.y);
+    } else if (e.button === 0) {
+      tryPlaceCharge(wp.x, wp.y);
+    }
+    state.pointer.hover = getHoverTarget(wp.x, wp.y);
+  });
+
+  canvas.addEventListener('wheel', e => {
+    if (state.selectedType !== 'shaped' || state.phase !== 'planning') return;
+    e.preventDefault();
+    if (!state.manualAngleLocked && state.pointer.hover) {
+      state.shapedAngle = state.pointer.hover.autoAngle;
+    }
+    state.manualAngleLocked = true;
+    state.shapedAngle += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 12);
+  }, { passive: false });
+
+  // Buttons
+  ui.btnStandard.addEventListener('click', () => {
+    state.selectedType = 'standard';
+    state.manualAngleLocked = false;
+    syncHUD();
+  });
+  ui.btnShaped.addEventListener('click', () => {
+    state.selectedType = 'shaped';
+    state.manualAngleLocked = false;
+    syncHUD();
+  });
+  ui.waveBtns.forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      state.selectedWave = i;
+      AudioSys.playTick(i);
+      syncHUD();
+    });
+  });
+  ui.lvlBtns.forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      state.manualAngleLocked = false;
+      buildLevel(i, false);
+    });
+  });
+  ui.detonateBtn.addEventListener('click', startDetonation);
+  ui.resetBtn.addEventListener('click', () => buildLevel(state.levelIndex, true));
+  ui.clearBtn.addEventListener('click', () => buildLevel(state.levelIndex, false));
+
+  ui.muteBtn.addEventListener('click', () => {
+    AudioSys.unlock();
+    AudioSys.setMuted(!AudioSys.muted);
+    ui.muteBtn.textContent = AudioSys.muted ? 'SFX: OFF' : 'SFX: ON';
+    ui.muteBtn.classList.toggle('muted', AudioSys.muted);
+  });
+
+  ui.shakeBtn.addEventListener('click', () => {
+    state.shakeEnabled = !state.shakeEnabled;
+    ui.shakeBtn.textContent = state.shakeEnabled ? 'SHAKE: ON' : 'SHAKE: OFF';
+    ui.shakeBtn.classList.toggle('active', state.shakeEnabled);
+  });
+
+  ui.helpBtn.addEventListener('click', () => {
+    ui.helpPanel.classList.toggle('visible');
+    ui.helpBtn.classList.toggle('active', ui.helpPanel.classList.contains('visible'));
+  });
+
+  // Result modal buttons
+  ui.resRetryBtn.addEventListener('click', () => buildLevel(state.levelIndex, true));
+  ui.resClearBtn.addEventListener('click', () => buildLevel(state.levelIndex, false));
+  ui.resNextBtn.addEventListener('click', () => {
+    if (state.levelIndex < 2) buildLevel(state.levelIndex + 1, false);
+  });
+
+  // Hotkeys
+  window.addEventListener('keydown', e => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+
+    if (k === ' ') {
+      e.preventDefault();
+      if (state.phase === 'evaluated') {
+        if (isLevelPassed() && state.levelIndex < 2) {
+          buildLevel(state.levelIndex + 1, false);
+        } else {
+          buildLevel(state.levelIndex, true);
+        }
+      } else if (state.phase === 'planning' && state.charges.length > 0) {
+        startDetonation();
+      }
+    } else if (k === 'r') {
+      buildLevel(state.levelIndex, true);
+    } else if (k === 'c') {
+      buildLevel(state.levelIndex, false);
+    } else if (k === '1') {
+      state.selectedType = 'standard';
+      state.manualAngleLocked = false;
+      syncHUD();
+    } else if (k === '2') {
+      state.selectedType = 'shaped';
+      state.manualAngleLocked = false;
+      syncHUD();
+    } else if (k === 'q') {
+      state.selectedWave = 0;
+      AudioSys.playTick(0);
+      syncHUD();
+    } else if (k === 'w') {
+      state.selectedWave = 1;
+      AudioSys.playTick(1);
+      syncHUD();
+    } else if (k === 'e') {
+      state.selectedWave = 2;
+      AudioSys.playTick(2);
+      syncHUD();
+    } else if (k === 'a') {
+      if (state.selectedType === 'shaped') {
+        if (!state.manualAngleLocked && state.pointer.hover) state.shapedAngle = state.pointer.hover.autoAngle;
+        state.manualAngleLocked = true;
+        state.shapedAngle -= Math.PI / 12;
+      }
+    } else if (k === 'd') {
+      if (state.selectedType === 'shaped') {
+        if (!state.manualAngleLocked && state.pointer.hover) state.shapedAngle = state.pointer.hover.autoAngle;
+        state.manualAngleLocked = true;
+        state.shapedAngle += Math.PI / 12;
+      }
+    } else if (k === 'm') {
+      ui.muteBtn.click();
+    } else if (k === '?' || k === '/') {
+      ui.helpBtn.click();
+    }
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  // Boot!
+  resizeCanvas();
+  buildLevel(0, false);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

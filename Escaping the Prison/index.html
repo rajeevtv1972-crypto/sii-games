@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#232830" />
+  <title>Escaping the Prison — Stickman</title>
+  <style>
+    :root {
+      --ink: #14161a;
+      --paper: #f7f4eb;
+      --red: #c92020;
+      --red-bright: #e63939;
+      --amber: #f5b833;
+      --teal: #24a896;
+      --font-comic: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      --font-stamp: "Impact", "Arial Black", "Segoe UI Black", sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #1b1f27; font-family: var(--font-comic); color: var(--ink); }
+    button { font-family: inherit; cursor: pointer; }
+    button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+    .app {
+      position: relative; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      padding: max(6px, var(--safe-top)) max(6px, var(--safe-right)) max(6px, var(--safe-bottom)) max(6px, var(--safe-left));
+    }
+
+    .stage-shell {
+      position: relative; width: min(100%, 1280px); aspect-ratio: 16 / 9; max-height: 100%;
+      background: #9aa0a6; border: 4px solid var(--ink); border-radius: 10px;
+      box-shadow: 0 22px 60px rgba(0,0,0,0.6); overflow: hidden;
+    }
+
+    #gameCanvas { display: block; width: 100%; height: 100%; cursor: default; }
+    #gameCanvas.pointer { cursor: pointer; }
+
+    /* Minimal Corner HUD */
+    .corner-hud-left { position: absolute; top: 10px; left: 10px; z-index: 25; display: flex; gap: 6px; align-items: center; }
+    .corner-hud      { position: absolute; top: 10px; right: 10px; z-index: 25; display: flex; gap: 6px; align-items: center; }
+
+    .chip {
+      padding: 4px 10px; background: rgba(255,255,255,0.92); border: 2.5px solid var(--ink);
+      border-radius: 999px; font-weight: 800; font-size: clamp(10px, 1vw, 12px);
+      color: var(--ink); box-shadow: 2px 2px 0 rgba(0,0,0,0.65);
+    }
+    .chip strong { color: var(--red); }
+    .chip.teal strong { color: var(--teal); }
+
+    .mini-btn {
+      padding: 4px 10px; background: rgba(255,255,255,0.92); border: 2.5px solid var(--ink);
+      border-radius: 999px; font-weight: 800; font-size: clamp(10px, 1vw, 12px);
+      color: var(--ink); box-shadow: 2px 2px 0 rgba(0,0,0,0.65);
+      transition: transform 80ms ease, background 120ms ease;
+    }
+    .mini-btn:hover { background: #ffe08a; transform: translateY(-1px); }
+
+    /* Title Poster */
+    .title-overlay {
+      position: absolute; inset: 0; z-index: 30;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding-top: 4.5%; pointer-events: none;
+    }
+    .title-overlay.hidden { display: none; }
+
+    .poster-title {
+      font-family: var(--font-stamp); font-size: clamp(32px, 5.8vw, 68px); line-height: 0.92;
+      text-transform: uppercase; letter-spacing: 0.03em; color: #fff; text-align: center;
+      -webkit-text-stroke: 3.5px var(--ink); text-shadow: 5px 6px 0 var(--ink);
+      transform: rotate(-1.5deg); margin-bottom: 6px;
+    }
+    .poster-sub {
+      display: inline-block; padding: 2px 14px; background: var(--red); color: #fff;
+      border: 3px solid var(--ink); font-family: var(--font-stamp); font-size: clamp(12px, 1.5vw, 18px);
+      letter-spacing: 0.14em; text-transform: uppercase; box-shadow: 3px 3px 0 var(--ink);
+      transform: rotate(1deg);
+    }
+    .title-btns { margin-top: auto; margin-bottom: 6%; display: flex; gap: 14px; align-items: center; pointer-events: auto; }
+
+    .play-btn {
+      padding: 12px 38px; background: var(--amber); color: var(--ink);
+      border: 4px solid var(--ink); border-radius: 12px; font-family: var(--font-stamp);
+      font-size: clamp(20px, 2.5vw, 30px); letter-spacing: 0.08em; text-transform: uppercase;
+      box-shadow: 5px 5px 0 var(--ink); transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease;
+    }
+    .play-btn:hover { background: #ffd45c; transform: translate(-2px,-2px); box-shadow: 7px 7px 0 var(--ink); }
+    .play-btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--ink); }
+
+    .case-btn {
+      padding: 11px 22px; background: rgba(255,255,255,0.94); color: var(--ink);
+      border: 3.5px solid var(--ink); border-radius: 12px; font-family: var(--font-stamp);
+      font-size: clamp(14px, 1.6vw, 19px); letter-spacing: 0.06em; text-transform: uppercase;
+      box-shadow: 4px 4px 0 var(--ink); transition: transform 90ms ease, background 120ms ease;
+    }
+    .case-btn:hover { background: #fff3cc; transform: translateY(-2px); }
+
+    /* Sleek Action Prompt Bar (compact at bottom so characters & grates stay visible!) */
+    .action-bar {
+      position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); z-index: 26;
+      width: min(86%, 540px); background: rgba(255, 252, 240, 0.96);
+      border: 3.5px solid var(--ink); border-radius: 12px; box-shadow: 4px 5px 0 var(--ink);
+      padding: 6px 12px; text-align: center;
+    }
+    .action-bar.hidden { display: none; }
+    .action-head { font-family: var(--font-stamp); font-size: clamp(14px, 1.7vw, 19px); color: var(--red); letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.05; }
+    .action-sub { font-size: clamp(11px, 1.15vw, 13px); font-weight: 800; color: #2b323d; margin: 2px 0 5px; }
+    .action-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 5px; }
+    .action-dot { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--ink); background: #dad5c5; }
+    .action-dot.ok { background: var(--teal); }
+    .meter-track { position: relative; height: 18px; background: #232830; border: 2.5px solid var(--ink); border-radius: 7px; overflow: hidden; margin-bottom: 5px; }
+    .meter-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--amber)); width: 0%; transition: width 70ms linear; }
+    .meter-zone { position: absolute; top: 0; bottom: 0; background: #2bd4b6; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); }
+    .meter-needle { position: absolute; top: -2px; bottom: -2px; width: 10px; transform: translateX(-50%); background: var(--amber); border: 2px solid var(--ink); }
+    .timer-track { height: 8px; background: #232830; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin-bottom: 5px; }
+    .timer-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--red)); width: 100%; }
+    .action-btns { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .action-btns button {
+      padding: 6px 16px; border: 2.5px solid var(--ink); border-radius: 8px;
+      font-family: var(--font-stamp); font-size: 14px; letter-spacing: 0.05em;
+      box-shadow: 2px 3px 0 var(--ink); background: var(--amber);
+    }
+    .action-btns button.alt { background: #f3efe2; }
+    .action-btns button.danger { background: var(--red-bright); color: #fff; }
+    .action-btns button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+
+    /* Transparent FAIL Stamp Overlay */
+    .fail-overlay { position: absolute; inset: 0; z-index: 28; pointer-events: none; }
+    .fail-overlay.hidden { display: none; }
+    .fail-stamp {
+      position: absolute; top: 9%; left: 50%; transform: translateX(-50%) rotate(-7deg);
+      font-family: var(--font-stamp); font-size: clamp(54px, 9.2vw, 114px); line-height: 0.9;
+      letter-spacing: 0.12em; color: #c92020; text-transform: uppercase; padding: 4px 28px;
+      border: 6px solid rgba(201,32,32,0.88); border-radius: 10px;
+      background: rgba(255,240,232,0.18); text-shadow: 3px 3px 0 rgba(20,22,26,0.72);
+      animation: stampSlam 260ms cubic-bezier(0.18, 1.55, 0.35, 1) forwards;
+    }
+    @keyframes stampSlam {
+      0% { transform: translateX(-50%) rotate(-18deg) scale(2.4); opacity: 0; }
+      70% { transform: translateX(-50%) rotate(-6deg) scale(0.95); opacity: 1; }
+      100% { transform: translateX(-50%) rotate(-7deg) scale(1); opacity: 0.96; }
+    }
+    .fail-caption-wrap { position: absolute; top: 33%; left: 50%; transform: translateX(-50%); width: min(68%, 620px); text-align: center; pointer-events: none; }
+    .fail-new { display: inline-block; margin-bottom: 6px; padding: 2px 10px; background: var(--amber); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 6px; font-family: var(--font-stamp); font-size: 13px; letter-spacing: 0.08em; transform: rotate(-2deg); }
+    .fail-new.hidden { display: none; }
+    .fail-tagline { display: inline-block; font-weight: 900; font-size: clamp(12px, 1.6vw, 19px); line-height: 1.28; color: #fff; background: rgba(20,22,26,0.82); padding: 7px 16px; border-radius: 10px; border: 2.5px solid rgba(255,255,255,0.38); text-shadow: 1px 2px 0 #000; }
+
+    .retry-fab {
+      position: absolute; left: 5%; bottom: 7.5%; width: clamp(64px, 7.2vw, 88px); height: clamp(64px, 7.2vw, 88px);
+      border-radius: 50%; border: 4px solid var(--ink);
+      background: radial-gradient(circle at 30% 28%, #ff6b6b, #c92020 70%); color: #fff;
+      box-shadow: 4px 5px 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: auto; transition: transform 100ms ease, filter 120ms ease;
+    }
+    .retry-fab:hover { transform: scale(1.1) rotate(-10deg); filter: brightness(1.08); }
+    .retry-fab svg { width: 52%; height: 52%; }
+    .retry-fab span { font-family: var(--font-stamp); font-size: clamp(9px, 0.95vw, 12px); letter-spacing: 0.08em; margin-top: -2px; }
+
+    .fail-count-corner {
+      position: absolute; right: 5%; bottom: 9.5%; font-family: var(--font-stamp);
+      font-size: clamp(16px, 2vw, 25px); color: #fff; -webkit-text-stroke: 1.5px var(--ink); text-shadow: 2px 3px 0 var(--ink);
+    }
+
+    /* Win Overlay */
+    .win-overlay { position: absolute; inset: 0; z-index: 28; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6% 5%; pointer-events: none; }
+    .win-overlay.hidden { display: none; }
+    .win-banner { text-align: center; }
+    .win-title { font-family: var(--font-stamp); font-size: clamp(32px, 5.2vw, 62px); color: var(--teal); text-transform: uppercase; letter-spacing: 0.06em; -webkit-text-stroke: 3px var(--ink); text-shadow: 4px 5px 0 var(--ink); animation: stampSlam 300ms cubic-bezier(0.2,1.4,0.35,1) forwards; }
+    .win-sub { display: inline-block; margin-top: 6px; padding: 7px 16px; background: rgba(20,22,26,0.82); color: #fff; border-radius: 10px; font-weight: 800; font-size: clamp(13px, 1.5vw, 18px); border: 2.5px solid var(--teal); }
+    .win-actions { display: flex; gap: 12px; pointer-events: auto; }
+
+    /* Modals */
+    .modal-backdrop { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(15,18,25,0.65); padding: 16px; }
+    .modal-backdrop.hidden { display: none; }
+    .modal-box { width: min(94%, 780px); max-height: 86%; background: var(--paper); border: 4px solid var(--ink); border-radius: 14px; box-shadow: 7px 7px 0 var(--ink); display: flex; flex-direction: column; overflow: hidden; }
+    .modal-box.narrow { width: min(92%, 440px); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; background: #2b323d; color: #fff; border-bottom: 4px solid var(--ink); }
+    .modal-head h2 { font-family: var(--font-stamp); font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .route-card { background: #fff; border: 3px solid var(--ink); border-radius: 10px; padding: 10px 12px; }
+    .route-card h3 { display: flex; justify-content: space-between; font-family: var(--font-stamp); font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 7px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .map-pill { padding: 4px 10px; border: 2.5px solid var(--ink); border-radius: 6px; font-size: 11px; font-weight: 800; background: #e9e4d6; color: #5b6068; text-transform: uppercase; }
+    .map-pill.go { background: var(--amber); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+    .map-pill.fail { background: var(--red); color: #fff; }
+    .map-pill.win { background: var(--teal); color: #fff; }
+    .map-pill:disabled { cursor: default; opacity: 0.72; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: #fff; border: 2.5px solid var(--ink); border-radius: 8px; font-weight: 800; font-size: 13px; }
+    .setting-row input[type="range"] { width: 140px; accent-color: var(--teal); }
+
+    .flash-layer { position: absolute; inset: 0; z-index: 22; pointer-events: none; opacity: 0; }
+    .skip-hint { position: absolute; bottom: 8px; right: 12px; z-index: 20; font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.88); background: rgba(20,22,26,0.58); padding: 3px 10px; border-radius: 999px; pointer-events: none; }
+    .skip-hint.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-shell" id="stageShell">
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="Escaping the Prison interactive cartoon stage"></canvas>
+      <div class="flash-layer" id="flashLayer"></div>
+
+      <!-- Minimal Corner HUD -->
+      <div class="corner-hud-left">
+        <div class="chip">FAILS <strong id="hudFails">0/17</strong></div>
+        <div class="chip teal">ENDS <strong id="hudEnds">0/3</strong></div>
+      </div>
+      <div class="corner-hud">
+        <button class="mini-btn" id="btnMap" type="button" aria-label="Open route map">MAP</button>
+        <button class="mini-btn" id="btnMute" type="button" aria-label="Toggle sound">SFX ON</button>
+        <button class="mini-btn" id="btnOpt" type="button" aria-label="Open options">OPT</button>
+      </div>
+
+      <div class="skip-hint hidden" id="skipHint">CLICK / SPACE TO SKIP</div>
+
+      <!-- Title Poster -->
+      <div class="title-overlay" id="titleOverlay">
+        <div>
+          <div class="poster-title">Escaping<br/>the Prison</div>
+          <div style="text-align:center;"><span class="poster-sub">Animated Stickman Edition</span></div>
+        </div>
+        <div class="title-btns">
+          <button class="play-btn" id="btnPlay" type="button">PLAY</button>
+          <button class="case-btn" id="btnTitleMap" type="button">CASE FILE</button>
+        </div>
+      </div>
+
+      <!-- Active Micro-Interaction & QTE Prompt Bar -->
+      <div class="action-bar hidden" id="actionBar">
+        <div class="action-head" id="actionHead">ACTION!</div>
+        <div class="action-sub" id="actionSub">Tap SPACE!</div>
+        <div class="action-dots hidden" id="actionDots"></div>
+        <div class="meter-track hidden" id="meterTrack">
+          <div class="meter-fill" id="meterFill"></div>
+          <div class="meter-zone hidden" id="meterZone"></div>
+          <div class="meter-needle hidden" id="meterNeedle"></div>
+        </div>
+        <div class="timer-track hidden" id="timerTrack">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+        <div class="action-btns" id="actionBtns"></div>
+      </div>
+
+      <!-- Transparent FAIL Stamp Overlay -->
+      <div class="fail-overlay hidden" id="failOverlay">
+        <div class="fail-stamp">FAIL</div>
+        <div class="fail-caption-wrap">
+          <div class="fail-new hidden" id="failNewTag">NEW FAIL!</div><br/>
+          <div class="fail-tagline" id="failTagline">Oops!</div>
+        </div>
+        <button class="retry-fab" id="btnRetry" type="button" aria-label="Retry from decision">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>RETRY</span>
+        </button>
+        <div class="fail-count-corner" id="failCountCorner">Fail Count: 1</div>
+      </div>
+
+      <!-- Win Overlay -->
+      <div class="win-overlay hidden" id="winOverlay">
+        <div class="win-banner">
+          <div class="win-title" id="winTitle">ESCAPED!</div>
+          <div class="win-sub" id="winSub">You broke out!</div>
+        </div>
+        <div class="win-actions">
+          <button class="play-btn" id="btnWinPlay" type="button" style="padding:10px 26px;font-size:20px;">PLAY AGAIN</button>
+          <button class="case-btn" id="btnWinMap" type="button">MAP</button>
+        </div>
+      </div>
+
+      <!-- Case File / Route Map Modal -->
+      <div class="modal-backdrop hidden" id="modalMap">
+        <div class="modal-box">
+          <div class="modal-head">
+            <h2>Case File &amp; Route Map</h2>
+            <button class="mini-btn" id="btnCloseMap" type="button">CLOSE</button>
+          </div>
+          <div class="modal-body" id="mapBody"></div>
+        </div>
+      </div>
+
+      <!-- Options Modal -->
+      <div class="modal-backdrop hidden" id="modalOpt">
+        <div class="modal-box narrow">
+          <div class="modal-head">
+            <h2>Options</h2>
+            <button class="mini-btn" id="btnCloseOpt" type="button">CLOSE</button>
+          </div>
+          <div class="modal-body">
+            <div class="setting-row"><label for="optMusic">Music Volume</label><input id="optMusic" type="range" min="0" max="1" step="0.05" value="0.4" /></div>
+            <div class="setting-row"><label for="optSfx">SFX Volume</label><input id="optSfx" type="range" min="0" max="1" step="0.05" value="0.85" /></div>
+            <div class="setting-row"><label for="optShake">Screen Shake</label><input id="optShake" type="range" min="0" max="1" step="0.1" value="1" /></div>
+            <div class="setting-row"><span>Reduce Flashing</span><button class="mini-btn" id="optFlash" type="button">OFF</button></div>
+            <div class="setting-row"><span>Saved Progress</span><button class="mini-btn" id="btnReset" type="button" style="background:#e63939;color:#fff;">RESET</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. STRINGS & VALIDATED BRANCHING GRAPH (with animated cutscenes & active steps!)
+    // =========================================================================
+    const STRINGS = {
+      FAIL_NRG_T: "Side effects include: Nausea, Headaches, Rapid Heartbeat, Possibility of Stroke and/or Heart Attack. ...Well that's good to know.",
+      FAIL_TELE_T: "You just can't seem to get the hang of that thing, can you?",
+      FAIL_ROCKET_T: "Oh... way to aim, buddy.",
+      FAIL_WINDOW_T: "Protip: Look before you leap.",
+      FAIL_GUARD_T: "Caught red-handed! Maybe wait until he stops staring.",
+      FAIL_VENT_CHEF_T: "Wrong grate! You seasoned yourself into five-alarm chili.",
+      FAIL_VENT_FAN_T: "Who installs a jet-engine fan inside an air duct?",
+      FAIL_LASER_T: "Crisp! Great confidence, zero timing.",
+      FAIL_PLUNGER_T: "Only sticks to smooth surfaces. Not brick walls. Or foreheads.",
+      FAIL_ROPE_T: "Awesome knot at the bottom. Forgot the top end.",
+      FAIL_TACKLE_T: "Tackled by a guy holding nothing but a clipboard.",
+      FAIL_DOOR_T: "Clang! Solid titanium returns to sender.",
+      FAIL_PIN_T: "Great throw! Too bad you threw the pin and kept the grenade.",
+      FAIL_CHASE_T: "Tripped literally four feet from the getaway bumper.",
+      FAIL_BRIBE_T: "The bailiff does not accept Boardwalk.",
+      FAIL_CAKE_T: "Blaming strawberry shortcake offended the entire jury.",
+      FAIL_OBJ_T: "You objected to the court reporter sneezing.",
+      WIN_SNEAKY_T: "SNEAKY ESCAPIST",
+      WIN_SNEAKY_D: "Glided off the roof right onto a taco truck. Smooth.",
+      WIN_BADASS_T: "BADASS BUST OUT",
+      WIN_BADASS_D: "Drilled through steel and jumped the moat in slow-mo!",
+      WIN_LAWYER_T: "LAWYERED UP",
+      WIN_LAWYER_D: "Charges dropped! Turns out the warden baked the cake himself."
+    };
+    const L = (k) => STRINGS[k] || k;
+
+    const GRAPH = {
+      start: "intro_cutscene",
+      vars: { route: "none" },
+      nodes: {
+        // Full animated opening: guards roll the cake in, laugh, leave, Henry peeks & pops the lid!
+        intro_cutscene: { tag: "CELL #402", cutscene: true, dur: 4.1, next: "intro" },
+        intro: {
+          tag: "CELL #402", checkpoint: true,
+          choices: [
+            { id: "file",       label: "File",            x: 320, y: 235, to: "cell_bars",    set: { route: "'sneaky'" } },
+            { id: "nrg",        label: "NrG Drink",       x: 640, y: 158, to: "nrg_charge" },
+            { id: "teleporter", label: "Teleporter",      x: 960, y: 235, to: "fail_teleport" },
+            { id: "rocket",     label: "Rocket Launcher", x: 315, y: 472, to: "fail_rocket" },
+            { id: "cellphone",  label: "Cellphone",       x: 640, y: 602, to: "lawyer_call",  set: { route: "'lawyer'" } },
+            { id: "drill",      label: "Drill",           x: 965, y: 472, to: "drill_cutscene", set: { route: "'badass'" } }
+          ]
+        },
+
+        // Active NrG charge mini-interaction before the 4-beat frozen-time cutscene!
+        nrg_charge: {
+          tag: "CELL #402",
+          active: { kind: "mash", title: "CHUG & CHARGE!", sub: "Tap SPACE / CHUG to overload the NrG Drink!", btn: "CHUG! (SPACE)", target: 5, timeLimit: 4.5, onPass: "fail_nrg", onFail: "fail_nrg" },
+          next: "fail_nrg"
+        },
+
+        // File -> Cell Door vs Window (both trigger active SAW mini-game!)
+        cell_bars: {
+          tag: "CELL #402", checkpoint: true,
+          choices: [
+            { id: "door",   label: "Cell Door", x: 255, y: 452, to: "saw_door",   dir: -1 },
+            { id: "window", label: "Window",    x: 1020, y: 452, to: "saw_window", dir: 1 }
+          ]
+        },
+        saw_door: {
+          tag: "CELL #402",
+          active: { kind: "mash", title: "SAW THE BAR!", sub: "Tap SPACE / SAW rapidly before the guard walks back!", btn: "SAW! (SPACE)", target: 5, timeLimit: 6.5, onPass: "sneak_hall", onFail: "fail_guard_cup" },
+          next: "sneak_hall"
+        },
+        saw_window: {
+          tag: "CELL #402",
+          active: { kind: "mash", title: "SAW THE WINDOW!", sub: "Tap SPACE / SAW to cut loose and make your leap!", btn: "SAW! (SPACE)", target: 5, timeLimit: 7.0, onPass: "fail_window", onFail: "fail_window" },
+          next: "fail_window"
+        },
+
+        // Active stealth hallway! Guard patrols & turns between LOOKING AWAY (safe!) and WATCHING (!)!
+        sneak_hall: {
+          tag: "HALLWAY", checkpoint: true,
+          active: { kind: "stealth", title: "SNEAK PAST!", sub: "Dash for the floor grate when the guard LOOKS AWAY (sipping coffee)!", onPass: "sneak_vent", onFail: "fail_guard_cup" },
+          next: "sneak_vent"
+        },
+
+        sneak_vent: {
+          tag: "AIR DUCTS", checkpoint: true,
+          choices: [
+            { id: "duct_l", label: "Left Duct",   x: 265, y: 340, to: "fail_vent_chef", dir: -1 },
+            { id: "duct_c", label: "Center Duct", x: 640, y: 340, to: "fail_vent_fan",  dir: 2 },
+            { id: "duct_r", label: "Right Duct",  x: 1015, y: 340, to: "laser_room",    dir: 1 }
+          ]
+        },
+
+        laser_room: {
+          tag: "LASER VAULT", checkpoint: true,
+          active: { kind: "timing", title: "LASER VAULT", sub: "Press SPACE / DODGE inside the green zone (3x)!", rounds: 3, speed: 0.92, zoneWidth: 0.25, onPass: "rooftop", onFail: "fail_laser" },
+          next: "rooftop"
+        },
+
+        rooftop: {
+          tag: "ROOFTOP", checkpoint: true,
+          choices: [
+            { id: "plunger",   label: "Plunger",   x: 295, y: 265, to: "fail_plunger" },
+            { id: "parachute", label: "Parachute", x: 640, y: 225, to: "win_sneaky" },
+            { id: "rope",      label: "Tie-Rope",  x: 965, y: 265, to: "fail_rope" }
+          ]
+        },
+
+        // Badass route with drilling cutscene!
+        drill_cutscene: { tag: "DRILLING!", cutscene: true, dur: 2.3, next: "tunnel_drop" },
+        tunnel_drop: {
+          tag: "SUB-BASEMENT", checkpoint: true,
+          active: { kind: "reflex", title: "AMBUSH!", sub: "Hit the highlighted move fast (2x)!", rounds: 2, timeLimit: 2.4, onPass: "basement_exit", onFail: "fail_tackle" },
+          next: "basement_exit"
+        },
+        basement_exit: {
+          tag: "BLAST DOOR", checkpoint: true,
+          choices: [
+            { id: "crowbar",   label: "Crowbar",    x: 300, y: 280, to: "fail_door_bounce" },
+            { id: "grenade",   label: "Grenades",   x: 640, y: 255, to: "fail_pin" },
+            { id: "overdrive", label: "Mega Drill", x: 955, y: 280, to: "chase_qte" }
+          ]
+        },
+        chase_qte: {
+          tag: "COURTYARD", checkpoint: true,
+          active: { kind: "chase", title: "COURTYARD RUN", sub: "Jump BARRICADES, Duck DRONES & GATES!", hazards: ["BARRICADE", "DRONE", "GATE"], onPass: "win_badass", onFail: "fail_chase" },
+          next: "win_badass"
+        },
+
+        // Lawyer route
+        lawyer_call: {
+          tag: "COURTROOM", checkpoint: true,
+          choices: [
+            { id: "bribe",      label: "Bribe Judge", x: 300, y: 275, to: "fail_bribe" },
+            { id: "cake_blame", label: "Blame Cake",  x: 640, y: 245, to: "fail_cake_blame" },
+            { id: "bag",        label: "Mystery Bag", x: 970, y: 275, to: "courtroom_qte" }
+          ]
+        },
+        courtroom_qte: {
+          tag: "COURTROOM", checkpoint: true,
+          active: {
+            kind: "objection", title: "CROSS-EXAMINATION", sub: "Slam OBJECTION! on the suspicious claim!",
+            statements: [
+              { text: "'The defendant was caught on Tuesday.'", bad: false },
+              { text: "'Cell #402 is completely cake-proof.'", bad: false },
+              { text: "'WAIT—I definitely baked that cake!'", bad: true }
+            ],
+            onPass: "win_lawyer", onFail: "fail_objection"
+          },
+          next: "win_lawyer"
+        },
+
+        // 17 Multi-beat Animated Fails
+        fail_nrg:         { fail: true, dur: 6.2, tagline: "FAIL_NRG_T",        retryTo: "intro",         end: true },
+        fail_teleport:    { fail: true, dur: 3.6, tagline: "FAIL_TELE_T",       retryTo: "intro",         end: true },
+        fail_rocket:      { fail: true, dur: 4.3, tagline: "FAIL_ROCKET_T",     retryTo: "intro",         end: true },
+        fail_window:      { fail: true, dur: 2.8, tagline: "FAIL_WINDOW_T",     retryTo: "cell_bars",     end: true },
+        fail_guard_cup:   { fail: true, dur: 2.2, tagline: "FAIL_GUARD_T",      retryTo: "sneak_hall",    end: true },
+        fail_vent_chef:   { fail: true, dur: 2.3, tagline: "FAIL_VENT_CHEF_T",  retryTo: "sneak_vent",    end: true },
+        fail_vent_fan:    { fail: true, dur: 2.2, tagline: "FAIL_VENT_FAN_T",   retryTo: "sneak_vent",    end: true },
+        fail_laser:       { fail: true, dur: 1.8, tagline: "FAIL_LASER_T",      retryTo: "laser_room",    end: true },
+        fail_plunger:     { fail: true, dur: 2.5, tagline: "FAIL_PLUNGER_T",    retryTo: "rooftop",       end: true },
+        fail_rope:        { fail: true, dur: 2.5, tagline: "FAIL_ROPE_T",       retryTo: "rooftop",       end: true },
+        fail_tackle:      { fail: true, dur: 2.0, tagline: "FAIL_TACKLE_T",     retryTo: "tunnel_drop",   end: true },
+        fail_door_bounce: { fail: true, dur: 2.2, tagline: "FAIL_DOOR_T",       retryTo: "basement_exit", end: true },
+        fail_pin:         { fail: true, dur: 2.5, tagline: "FAIL_PIN_T",        retryTo: "basement_exit", end: true },
+        fail_chase:       { fail: true, dur: 1.9, tagline: "FAIL_CHASE_T",      retryTo: "chase_qte",     end: true },
+        fail_bribe:       { fail: true, dur: 2.2, tagline: "FAIL_BRIBE_T",      retryTo: "lawyer_call",   end: true },
+        fail_cake_blame:  { fail: true, dur: 2.2, tagline: "FAIL_CAKE_T",       retryTo: "lawyer_call",   end: true },
+        fail_objection:   { fail: true, dur: 1.9, tagline: "FAIL_OBJ_T",        retryTo: "courtroom_qte", end: true },
+
+        // 3 Animated Endings
+        win_sneaky: { win: true, title: "WIN_SNEAKY_T", desc: "WIN_SNEAKY_D", end: true },
+        win_badass: { win: true, title: "WIN_BADASS_T", desc: "WIN_BADASS_D", end: true },
+        win_lawyer: { win: true, title: "WIN_LAWYER_T", desc: "WIN_LAWYER_D", end: true }
+      }
+    };
+
+    const ALL_FAIL_IDS = Object.keys(GRAPH.nodes).filter((k) => GRAPH.nodes[k].fail);
+    const ALL_WIN_IDS  = Object.keys(GRAPH.nodes).filter((k) => GRAPH.nodes[k].win);
+
+    // =========================================================================
+    // 2. SAVE SYSTEM & MATH
+    // =========================================================================
+    const SAVE_KEY = "stickman_prison_flash_v2";
+    const SAVE_BAK = "stickman_prison_flash_v2_bak";
+    const SAVE_VER = 1;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp  = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const easeBack = (t) => { const x = clamp(t, 0, 1), c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+    function defaultSave() {
+      return { version: SAVE_VER, fails: [], endings: [], visited: ["intro"], failCount: 0, settings: { musicVol: 0.4, sfxVol: 0.85, muted: false, shake: 1.0, reduceFlash: false } };
+    }
+    function loadSave() {
+      for (const k of [SAVE_KEY, SAVE_BAK]) {
+        try {
+          const raw = localStorage.getItem(k); if (!raw) continue;
+          const d = JSON.parse(raw);
+          if (d && typeof d === "object" && d.version <= SAVE_VER) {
+            const b = defaultSave();
+            return {
+              version: SAVE_VER,
+              fails: Array.isArray(d.fails) ? [...new Set(d.fails.filter((i) => ALL_FAIL_IDS.includes(i)))] : [],
+              endings: Array.isArray(d.endings) ? [...new Set(d.endings.filter((i) => ALL_WIN_IDS.includes(i)))] : [],
+              visited: Array.isArray(d.visited) ? [...new Set(["intro", ...d.visited.filter((i) => GRAPH.nodes[i])])] : ["intro"],
+              failCount: Number.isFinite(d.failCount) ? d.failCount : 0,
+              settings: { ...b.settings, ...(d.settings || {}) }
+            };
+          }
+        } catch (_e) {}
+      }
+      return defaultSave();
+    }
+    function saveNow() {
+      try { const p = localStorage.getItem(SAVE_KEY); if (p) localStorage.setItem(SAVE_BAK, p); localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_e) {}
+    }
+    let saveData = loadSave();
+
+    // =========================================================================
+    // 3. AUDIO ENGINE (bus layout, ducking, comic foley)
+    // =========================================================================
+    const AUDIO = {
+      ctx: null, master: null, musicBus: null, duckBus: null, sfxBus: null, step: 0, mode: "off", timer: null,
+      ensure() {
+        if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {}); return; }
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        this.ctx = new AC();
+        const lim = this.ctx.createDynamicsCompressor(); lim.threshold.value = -4; lim.ratio.value = 12;
+        this.master = this.ctx.createGain(); this.musicBus = this.ctx.createGain(); this.duckBus = this.ctx.createGain(); this.sfxBus = this.ctx.createGain();
+        this.musicBus.connect(this.duckBus); this.duckBus.connect(this.master); this.sfxBus.connect(this.master); this.master.connect(lim); lim.connect(this.ctx.destination);
+        this.applyVol(); this.startMusic();
+      },
+      applyVol() {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime, s = saveData.settings;
+        this.musicBus.gain.setTargetAtTime((s.muted ? 0 : s.musicVol * s.musicVol) * 0.35, t, 0.04);
+        this.sfxBus.gain.setTargetAtTime((s.muted ? 0 : s.sfxVol * s.sfxVol) * 0.85, t, 0.04);
+      },
+      duck(on) { if (this.ctx) this.duckBus.gain.setTargetAtTime(on ? 0.2 : 1.0, this.ctx.currentTime, 0.08); },
+      tone(f, d, type = "triangle", v = 0.25, slide = null, bus = "sfx") {
+        if (!this.ctx || saveData.settings.muted) return;
+        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(22, slide), t + d);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(bus === "music" ? this.musicBus : this.sfxBus); o.start(t); o.stop(t + d + 0.03);
+      },
+      noise(d, v = 0.25, freq = 1400) {
+        if (!this.ctx || saveData.settings.muted) return;
+        const t = this.ctx.currentTime, n = Math.floor(this.ctx.sampleRate * d), buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+        const ch = buf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+        const s = this.ctx.createBufferSource(); s.buffer = buf;
+        const fl = this.ctx.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = freq;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        s.connect(fl); fl.connect(g); g.connect(this.sfxBus); s.start(t);
+      },
+      hover()    { if (this.ctx) this.tone(440 + Math.random() * 50, 0.03, "sine", 0.08); },
+      click()    { this.ensure(); this.tone(560, 0.055, "square", 0.14, 820); },
+      hmm()      { this.ensure(); this.tone(180, 0.2, "triangle", 0.22, 240); },
+      laugh()    { this.ensure(); [320, 290, 340, 280].forEach((f, i) => setTimeout(() => this.tone(f, 0.09, "triangle", 0.18, f * 0.88), i * 110)); },
+      pop()      { this.ensure(); this.tone(240, 0.12, "sine", 0.24, 580); },
+      saw()      { this.ensure(); this.noise(0.14, 0.22, 2800); this.tone(150 + Math.random() * 40, 0.1, "sawtooth", 0.12, 230); },
+      sip()      { this.ensure(); this.tone(320 + Math.random() * 140, 0.09, "sine", 0.2, 680); },
+      zap()      { this.ensure(); this.tone(1200, 0.24, "sawtooth", 0.22, 160); this.noise(0.16, 0.14, 3400); },
+      slowmo()   { this.ensure(); this.tone(420, 0.85, "sawtooth", 0.26, 48); },
+      drill()    { this.ensure(); this.tone(85, 0.22, "sawtooth", 0.24, 140); this.noise(0.18, 0.2, 950); },
+      whistle()  { this.ensure(); this.tone(920, 0.55, "sine", 0.15, 290); },
+      boom()     { this.ensure(); this.noise(0.55, 0.45, 480); this.tone(110, 0.45, "sawtooth", 0.34, 28); },
+      scream()   { this.ensure(); this.tone(680, 0.65, "sawtooth", 0.19, 230); },
+      clang()    { this.ensure(); this.tone(900, 0.2, "square", 0.18, 340); this.noise(0.1, 0.16, 2200); },
+      gunshot()  { this.ensure(); this.noise(0.16, 0.4, 1800); this.tone(160, 0.1, "square", 0.24, 45); },
+      flatline() { this.ensure(); this.tone(880, 0.85, "sine", 0.14); },
+      stamp()    { this.ensure(); this.noise(0.12, 0.34, 900); this.tone(150, 0.19, "square", 0.24, 55); },
+      alert()    { this.ensure(); this.tone(580, 0.12, "square", 0.18, 920); },
+      win()      { this.ensure(); [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, i === 3 ? 0.5 : 0.14, "triangle", 0.26), i * 140)); },
+      startMusic() {
+        if (this.timer) return;
+        const sneaky = [110, 0, 131, 0, 147, 0, 139, 131, 98, 0, 110, 0, 123, 0, 131, 0];
+        const hyper  = [147, 175, 196, 220, 262, 220, 196, 175];
+        this.timer = setInterval(() => {
+          if (!this.ctx || saveData.settings.muted || this.mode === "off") return;
+          if (this.mode === "sneaky") { const f = sneaky[this.step % sneaky.length]; if (f) this.tone(f, 0.14, "triangle", 0.13, f * 0.98, "music"); }
+          else if (this.mode === "tension") this.tone(hyper[this.step % hyper.length], 0.1, "sawtooth", 0.1, null, "music");
+          this.step++;
+        }, 210);
+      }
+    };
+
+    // =========================================================================
+    // 4. JUICE & SPEECH BUBBLES
+    // =========================================================================
+    const JUICE = {
+      trauma: 0, shakeT: 0, flashA: 0, flashC: "#fff", particles: [], words: [],
+      shake(amt) { this.trauma = clamp(this.trauma + amt, 0, 1); },
+      flash(c = "#fff", a = 0.55) { this.flashC = c; this.flashA = saveData.settings.reduceFlash ? Math.min(a, 0.16) : a; },
+      burst(x, y, n = 14, color = "#f5b833", speed = 280, sz = 7, grav = 420) {
+        for (let i = 0; i < n; i++) {
+          const ang = Math.random() * Math.PI * 2, sp = speed * (0.35 + Math.random() * 0.7);
+          this.particles.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 90, size: sz * (0.5 + Math.random() * 0.8), color, age: 0, life: 0.45 + Math.random() * 0.4, grav });
+        }
+      },
+      word(text, x, y, color = "#f5b833", size = 56) { this.words.push({ text, x, y, color, size, age: 0, life: 0.95, rot: (Math.random() - 0.5) * 0.24 }); },
+      update(dt) {
+        if (this.trauma > 0) { this.trauma = Math.max(0, this.trauma - 1.45 * dt); this.shakeT += dt * 36; }
+        if (this.flashA > 0) { this.flashA = Math.max(0, this.flashA - dt * 2.6); flashEl.style.background = this.flashC; flashEl.style.opacity = this.flashA.toFixed(3); }
+        else if (flashEl.style.opacity !== "0") flashEl.style.opacity = "0";
+        for (let i = this.particles.length - 1; i >= 0; i--) { const p = this.particles[i]; p.age += dt; if (p.age >= p.life) { this.particles.splice(i, 1); continue; } p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+        for (let i = this.words.length - 1; i >= 0; i--) { const w = this.words[i]; w.age += dt; if (w.age >= w.life) this.words.splice(i, 1); }
+      },
+      getShake() { const s = this.trauma * this.trauma * saveData.settings.shake; return { ox: 20 * s * Math.sin(this.shakeT * 1.7), oy: 14 * s * Math.sin(this.shakeT * 2.3), rot: 0.03 * s * Math.sin(this.shakeT * 1.1) }; },
+      draw(ctx) {
+        for (const p of this.particles) { const a = clamp(1 - p.age / p.life, 0, 1); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = p.color; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, p.size * a), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+        for (const w of this.words) { const p = w.age / w.life, sc = p < 0.2 ? easeBack(p / 0.2) : lerp(1.04, 0.9, (p - 0.2) / 0.8); ctx.save(); ctx.globalAlpha = p < 0.7 ? 1 : clamp(1 - (p - 0.7) / 0.3, 0, 1); ctx.translate(w.x, w.y - p * 32); ctx.rotate(w.rot); ctx.scale(sc, sc); ctx.font = `900 ${w.size}px Impact, "Arial Black", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 8; ctx.strokeStyle = "#14161a"; ctx.lineJoin = "round"; ctx.strokeText(w.text, 0, 0); ctx.fillStyle = w.color; ctx.fillText(w.text, 0, 0); ctx.restore(); }
+      }
+    };
+
+    function drawBubble(ctx, x, y, text, tailDx = 0, bg = "#fff") {
+      ctx.save();
+      ctx.font = '800 20px "Trebuchet MS", sans-serif';
+      const w = Math.max(90, ctx.measureText(text).width + 28);
+      const h = 42;
+      ctx.fillStyle = bg; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 14); ctx.fill(); ctx.stroke();
+      // Speech tail
+      ctx.beginPath();
+      ctx.moveTo(x + tailDx - 8, y + h / 2 - 2);
+      ctx.lineTo(x + tailDx * 1.4, y + h / 2 + 16);
+      ctx.lineTo(x + tailDx + 10, y + h / 2 - 2);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + tailDx - 8, y + h / 2);
+      ctx.lineTo(x + tailDx * 1.4, y + h / 2 + 16);
+      ctx.lineTo(x + tailDx + 10, y + h / 2);
+      ctx.stroke();
+      ctx.fillStyle = "#14161a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 1);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. EXPRESSIVE STICKMAN & FLASH-STYLE WORLD
+    // =========================================================================
+    function drawHenry(ctx, x, y, o = {}) {
+      const { scale = 1, facing = 1, pose = "idle", t = 0, rot = 0, mood = "normal", hat = null, prop = null, headFill = "#f9fafc", shoes = "#d86b27", talking = false } = o;
+      ctx.save();
+      const vx = mood === "vibrate" ? (Math.random() - 0.5) * 10 : 0;
+      const vy = mood === "vibrate" ? (Math.random() - 0.5) * 7 : 0;
+      ctx.translate(x + vx, y + vy); ctx.rotate(rot); ctx.scale(facing * scale, scale);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+      if (!["fall", "ko", "dead", "ragdoll"].includes(pose)) {
+        ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.ellipse(0, 66, 28, 7, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      let hip = { x: 0, y: 12 }, neck = { x: 0, y: -38 };
+      let lK = { x: -12, y: 40 }, rK = { x: 12, y: 40 }, lF = { x: -16, y: 65 }, rF = { x: 18, y: 65 };
+      let lE = { x: -20, y: -16 }, rE = { x: 20, y: -16 }, lH = { x: -28, y: 2 }, rH = { x: 28, y: 2 };
+      const bob = Math.sin(t * 4) * 2.2;
+
+      if (pose === "idle") { neck.y += bob; lH.y += bob; rH.y -= bob * 0.5; }
+      else if (pose === "think") { neck.y += bob; rE = { x: 24, y: -22 }; rH = { x: 14, y: -38 }; lH = { x: -22, y: 6 }; }
+      else if (pose === "wave") { lH = { x: -24, y: 4 }; rE = { x: 26, y: -32 }; rH = { x: 34 + Math.sin(t * 14) * 12, y: -58 }; }
+      else if (pose === "hold_up") { rE = { x: 24, y: -26 }; rH = { x: 30, y: -48 }; lE = { x: -24, y: -22 }; lH = { x: -18, y: -4 }; }
+      else if (pose === "drink") { rE = { x: 28, y: -34 }; rH = { x: 18, y: -56 }; }
+      else if (pose === "carry") { lE = { x: 20, y: -14 }; lH = { x: 36, y: -2 }; rE = { x: 26, y: -18 }; rH = { x: 40, y: -6 }; }
+      else if (pose === "saw") { const s = Math.sin(t * 24) * 16; hip = { x: -4, y: 16 }; neck = { x: 10, y: -30 }; rE = { x: 28, y: -18 }; rH = { x: 48 + s, y: -14 }; lE = { x: 18, y: -6 }; lH = { x: 36 + s * 0.6, y: -10 }; }
+      else if (pose === "walk") { const s = Math.sin(t * 9), c = Math.cos(t * 9); hip.y += Math.abs(c) * 3.5; neck.y += Math.abs(c) * 3.5; lF = { x: s * 24, y: 65 - Math.max(0, c) * 14 }; rF = { x: -s * 24, y: 65 - Math.max(0, -c) * 14 }; lK = { x: s * 12 + 4, y: 38 }; rK = { x: -s * 12 + 4, y: 38 }; lH = { x: -s * 22, y: 2 }; rH = { x: s * 22, y: 2 }; }
+      else if (pose === "run") { const s = Math.sin(t * 17), c = Math.cos(t * 17); hip = { x: -6, y: 10 + Math.abs(c) * 5 }; neck = { x: 14, y: -36 + Math.abs(c) * 5 }; lF = { x: s * 36, y: 64 - Math.max(0, c) * 22 }; rF = { x: -s * 36, y: 64 - Math.max(0, -c) * 22 }; lK = { x: s * 18 + 8, y: 36 }; rK = { x: -s * 18 + 8, y: 36 }; lH = { x: -s * 30 + 8, y: -8 }; rH = { x: s * 30 + 8, y: -8 }; }
+      else if (pose === "sneak") { const s = Math.sin(t * 7); hip = { x: -6, y: 18 }; neck = { x: 14, y: -24 }; lF = { x: s * 22 - 4, y: 65 - Math.max(0, Math.cos(t * 7)) * 12 }; rF = { x: -s * 22 - 4, y: 65 - Math.max(0, -Math.cos(t * 7)) * 12 }; lK = { x: s * 12 + 8, y: 40 }; rK = { x: -s * 12 + 8, y: 40 }; lH = { x: 26, y: -12 + s * 4 }; rH = { x: 38, y: -22 - s * 4 }; }
+      else if (pose === "aim") { rE = { x: 22, y: -36 }; rH = { x: 42, y: -36 }; lE = { x: -16, y: -30 }; lH = { x: 12, y: -34 }; }
+      else if (pose === "drill_down") { const v = Math.sin(t * 45) * 4; hip = { x: 0, y: 18 + v }; neck = { x: 0, y: -30 + v }; rE = { x: 18, y: -6 }; rH = { x: 8, y: 24 + v }; lE = { x: -18, y: -6 }; lH = { x: -8, y: 24 + v }; }
+      else if (pose === "panic") { const w = Math.sin(t * 24) * 10; lE = { x: -28, y: -36 }; lH = { x: -34, y: -68 + w }; rE = { x: 28, y: -36 }; rH = { x: 34, y: -68 - w }; }
+      else if (pose === "fall" || pose === "ragdoll") { const w = Math.sin(t * 16) * 16; lH = { x: -40, y: -52 + w }; rH = { x: 40, y: -52 - w }; lF = { x: -28, y: 44 - w * 0.5 }; rF = { x: 28, y: 44 + w * 0.5 }; }
+      else if (pose === "cheer") { const w = Math.sin(t * 9) * 6; hip.y = 8 - Math.abs(Math.sin(t * 7)) * 8; neck.y = -40 + (hip.y - 8); lE = { x: -26, y: -52 }; lH = { x: -34, y: -84 + w }; rE = { x: 26, y: -52 }; rH = { x: 34, y: -84 - w }; }
+      else if (pose === "point") { hip = { x: -4, y: 12 }; neck = { x: 10, y: -36 }; rE = { x: 36, y: -36 }; rH = { x: 68, y: -44 + Math.sin(t * 9) * 3 }; lH = { x: -22, y: 0 }; }
+      else if (pose === "sit") { hip = { x: -6, y: 24 }; neck = { x: 4, y: -22 }; lK = { x: 22, y: 26 }; lF = { x: 24, y: 64 }; rK = { x: 30, y: 26 }; rF = { x: 34, y: 64 }; rE = { x: 24, y: -12 }; rH = { x: 36, y: -18 }; }
+      else if (pose === "ko" || pose === "dead") { ctx.translate(0, 56); ctx.rotate(-Math.PI / 2 + 0.06); }
+
+      ctx.strokeStyle = "#14161a"; ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(neck.x, neck.y); ctx.lineTo(hip.x, hip.y);
+      ctx.moveTo(hip.x, hip.y); ctx.lineTo(lK.x, lK.y); ctx.lineTo(lF.x, lF.y);
+      ctx.moveTo(hip.x, hip.y); ctx.lineTo(rK.x, rK.y); ctx.lineTo(rF.x, rF.y);
+      ctx.moveTo(neck.x, neck.y + 6); ctx.lineTo(lE.x, lE.y); ctx.lineTo(lH.x, lH.y);
+      ctx.moveTo(neck.x, neck.y + 6); ctx.lineTo(rE.x, rE.y); ctx.lineTo(rH.x, rH.y);
+      ctx.stroke();
+
+      if (!hat) {
+        ctx.fillStyle = shoes; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.ellipse(lF.x + 5, lF.y, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(rF.x + 5, rF.y, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (hat === "guard") {
+        ctx.fillStyle = "#1f4799"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(neck.x - 13, neck.y + 6, 26, 46, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#222";
+        ctx.beginPath(); ctx.ellipse(lF.x + 5, lF.y, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(rF.x + 5, rF.y, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (hat === "lawyer") {
+        ctx.fillStyle = "#222733"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.roundRect(neck.x - 13, neck.y + 6, 26, 46, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e03b3b";
+        ctx.beginPath(); ctx.moveTo(neck.x - 4, neck.y + 7); ctx.lineTo(neck.x + 4, neck.y + 7); ctx.lineTo(neck.x + 5, neck.y + 34); ctx.lineTo(neck.x, neck.y + 42); ctx.lineTo(neck.x - 5, neck.y + 34); ctx.closePath(); ctx.fill();
+      }
+
+      const hx = neck.x, hy = neck.y - 26;
+      ctx.fillStyle = headFill; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(hx, hy, 25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Blink every ~3.4s for natural life!
+      const blinking = mood !== "ko" && mood !== "dead" && mood !== "panic" && (Math.floor(t * 2.2) % 9 === 0) && ((t * 2.2) % 1 < 0.25);
+
+      ctx.fillStyle = "#14161a"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3;
+      if (mood === "ko" || mood === "dead") {
+        for (const ox of [-5, 11]) { ctx.beginPath(); ctx.moveTo(hx + ox - 4, hy - 7); ctx.lineTo(hx + ox + 4, hy + 1); ctx.moveTo(hx + ox + 4, hy - 7); ctx.lineTo(hx + ox - 4, hy + 1); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(hx - 2, hy + 11); ctx.lineTo(hx + 12, hy + 10); ctx.stroke();
+      } else {
+        if (blinking) {
+          ctx.beginPath(); ctx.moveTo(hx - 2, hy - 4); ctx.lineTo(hx + 6, hy - 4); ctx.moveTo(hx + 10, hy - 4); ctx.lineTo(hx + 18, hy - 4); ctx.stroke();
+        } else {
+          const er = mood === "shock" || mood === "panic" || mood === "vibrate" ? 4.6 : 3.2;
+          ctx.beginPath(); ctx.arc(hx + 2, hy - 4, er, 0, Math.PI * 2); ctx.arc(hx + 14, hy - 4, er, 0, Math.PI * 2); ctx.fill();
+        }
+        if (mood === "smug" || mood === "focused") { ctx.beginPath(); ctx.moveTo(hx - 5, hy - 14); ctx.lineTo(hx + 7, hy - 10); ctx.moveTo(hx + 20, hy - 14); ctx.lineTo(hx + 9, hy - 10); ctx.stroke(); }
+        else if (mood === "hmm") { ctx.beginPath(); ctx.moveTo(hx - 4, hy - 13); ctx.lineTo(hx + 6, hy - 13); ctx.moveTo(hx + 9, hy - 15); ctx.lineTo(hx + 19, hy - 18); ctx.stroke(); }
+        else if (mood === "panic" || mood === "shock") { ctx.beginPath(); ctx.moveTo(hx - 5, hy - 17); ctx.lineTo(hx + 6, hy - 20); ctx.moveTo(hx + 10, hy - 20); ctx.lineTo(hx + 20, hy - 17); ctx.stroke(); }
+
+        if (talking) {
+          ctx.fillStyle = "#14161a"; ctx.beginPath(); ctx.ellipse(hx + 7, hy + 10, 6, 4 + Math.abs(Math.sin(t * 20)) * 5, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (mood === "happy" || mood === "smug") { ctx.beginPath(); ctx.arc(hx + 7, hy + 5, 7.5, 0.1, Math.PI - 0.1); ctx.stroke(); }
+        else if (mood === "panic" || mood === "shock") { ctx.fillStyle = "#14161a"; ctx.beginPath(); ctx.ellipse(hx + 7, hy + 10, 6.5, 8.5, 0, 0, Math.PI * 2); ctx.fill(); }
+        else if (mood === "hmm") { ctx.beginPath(); ctx.moveTo(hx + 2, hy + 9); ctx.lineTo(hx + 12, hy + 7); ctx.stroke(); }
+        else if (mood === "vibrate") { ctx.fillStyle = "#fff"; ctx.fillRect(hx - 1, hy + 6, 16, 7); ctx.strokeRect(hx - 1, hy + 6, 16, 7); }
+        else { ctx.beginPath(); ctx.moveTo(hx + 1, hy + 9); ctx.lineTo(hx + 13, hy + 9); ctx.stroke(); }
+      }
+
+      if (hat === "guard") {
+        ctx.fillStyle = "#2b62d9"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(hx - 24, hy - 34, 48, 17, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f5b833"; ctx.beginPath(); ctx.arc(hx + 7, hy - 25, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#14161a"; ctx.fillRect(hx - 6, hy - 18, 36, 7);
+      } else if (hat === "shades") {
+        ctx.fillStyle = "#14161a"; ctx.fillRect(hx - 7, hy - 11, 15, 10); ctx.fillRect(hx + 10, hy - 11, 15, 10); ctx.fillRect(hx + 7, hy - 9, 4, 3);
+        ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(hx - 5, hy - 10, 5, 3); ctx.fillRect(hx + 12, hy - 10, 5, 3);
+      } else if (hat === "judge") {
+        ctx.fillStyle = "#eee7d5"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(hx - 24, hy - 6, 10, 0, Math.PI * 2); ctx.arc(hx - 22, hy - 18, 10, 0, Math.PI * 2); ctx.arc(hx, hy - 25, 13, Math.PI, 0); ctx.fill(); ctx.stroke();
+      } else if (hat === "hardhat") {
+        ctx.fillStyle = "#f5b833"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(hx, hy - 14, 24, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+
+      if (prop) { ctx.save(); ctx.translate(rH.x, rH.y); drawItemIcon(ctx, prop, 0, 0, 0.56); ctx.restore(); }
+      ctx.restore();
+    }
+
+    function drawItemIcon(ctx, id, x, y, scale = 1, glow = false) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+      if (glow) { ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 22; }
+      ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5; ctx.lineJoin = "round";
+      switch (id) {
+        case "file":
+          ctx.rotate(-0.6); ctx.fillStyle = "#bfc7cf"; ctx.fillRect(-10, -48, 20, 62); ctx.strokeRect(-10, -48, 20, 62);
+          ctx.lineWidth = 2.5; for (let yy = -42; yy < 10; yy += 10) { ctx.beginPath(); ctx.moveTo(-9, yy); ctx.lineTo(9, yy + 6); ctx.stroke(); }
+          ctx.lineWidth = 5; ctx.fillStyle = "#c96e3a"; ctx.beginPath(); ctx.roundRect(-12, 14, 24, 30, 6); ctx.fill(); ctx.stroke(); break;
+        case "nrg":
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(-24, -44, 48, 88, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#e03b3b"; ctx.fillRect(-22, -18, 44, 32);
+          ctx.fillStyle = "#b5bdc6"; ctx.fillRect(-24, -44, 48, 12); ctx.strokeRect(-24, -44, 48, 12);
+          ctx.fillStyle = "#14161a"; ctx.font = '900 22px Impact, sans-serif'; ctx.textAlign = "center"; ctx.fillText("NrG", 0, 5); break;
+        case "teleporter":
+          ctx.fillStyle = "#3ca84d"; ctx.beginPath(); ctx.roundRect(-34, -44, 68, 88, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#c6ffbe"; ctx.fillRect(-24, -30, 48, 28); ctx.strokeRect(-24, -30, 48, 28);
+          ctx.fillStyle = "#e03b3b"; ctx.beginPath(); ctx.arc(-14, 16, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#2b62d9"; ctx.beginPath(); ctx.arc(14, 16, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); break;
+        case "rocket":
+          ctx.rotate(-0.2); ctx.fillStyle = "#3d4652"; ctx.fillRect(-52, -18, 96, 36); ctx.strokeRect(-52, -18, 96, 36);
+          ctx.fillStyle = "#222830"; ctx.fillRect(-16, 18, 16, 20); ctx.strokeRect(-16, 18, 16, 20);
+          ctx.fillStyle = "#e03b3b"; ctx.beginPath(); ctx.moveTo(44, -14); ctx.lineTo(66, 0); ctx.lineTo(44, 14); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
+        case "cellphone":
+          ctx.rotate(0.15); ctx.fillStyle = "#7b8694"; ctx.beginPath(); ctx.roundRect(-24, -42, 48, 84, 9); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#a2eb86"; ctx.fillRect(-16, -28, 32, 26); ctx.strokeRect(-16, -28, 32, 26);
+          ctx.fillStyle = "#d9dee3"; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) ctx.fillRect(-14 + c * 11, 8 + r * 9, 7, 6); break;
+        case "drill":
+          ctx.fillStyle = "#f5b833"; ctx.beginPath(); ctx.roundRect(-42, -26, 56, 42, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#9ea8b5"; ctx.beginPath(); ctx.moveTo(14, -16); ctx.lineTo(64, -5); ctx.lineTo(14, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#222830"; ctx.fillRect(-30, 16, 18, 28); ctx.strokeRect(-30, 16, 18, 28); break;
+        case "overdrive":
+          ctx.scale(1.18, 1.18); ctx.fillStyle = "#e63939"; ctx.beginPath(); ctx.roundRect(-42, -26, 56, 42, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.moveTo(14, -18); ctx.lineTo(68, -5); ctx.lineTo(14, 8); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
+        case "crowbar":
+          ctx.rotate(-0.4); ctx.strokeStyle = "#14161a"; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(-36, 36); ctx.lineTo(28, -28); ctx.arc(38, -20, 12, Math.PI, 0); ctx.stroke();
+          ctx.strokeStyle = "#d93636"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-36, 36); ctx.lineTo(28, -28); ctx.arc(38, -20, 12, Math.PI, 0); ctx.stroke(); break;
+        case "grenade":
+          ctx.fillStyle = "#4c6345"; ctx.beginPath(); ctx.ellipse(0, 6, 26, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#f5b833"; ctx.beginPath(); ctx.arc(20, -24, 10, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillRect(-10, -34, 20, 14); ctx.strokeRect(-10, -34, 20, 14); break;
+        case "plunger":
+          ctx.fillStyle = "#c98b55"; ctx.fillRect(-6, -42, 12, 54); ctx.strokeRect(-6, -42, 12, 54);
+          ctx.fillStyle = "#e03b3b"; ctx.beginPath(); ctx.arc(0, 26, 28, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
+        case "parachute":
+          ctx.fillStyle = "#f5f0e1"; ctx.beginPath(); ctx.roundRect(-34, -36, 68, 72, 12); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#24a896"; ctx.fillRect(-34, -6, 68, 16); ctx.strokeRect(-34, -6, 68, 16); break;
+        case "rope":
+          ctx.strokeStyle = "#14161a"; ctx.lineWidth = 14; ctx.beginPath(); ctx.ellipse(0, 0, 32, 22, 0.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#d4a562"; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(0, 0, 32, 22, 0.2, 0, Math.PI * 2); ctx.stroke(); break;
+        case "bribe":
+          ctx.fillStyle = "#6abf69"; ctx.fillRect(-38, -22, 76, 44); ctx.strokeRect(-38, -22, 76, 44);
+          ctx.fillStyle = "#14161a"; ctx.font = '900 28px Impact, sans-serif'; ctx.textAlign = "center"; ctx.fillText("$$$", 0, 10); break;
+        case "cake_blame": drawCake(ctx, 0, 14, 0.52, false); break;
+        case "bag":
+          ctx.fillStyle = "#7a4b2a"; ctx.beginPath(); ctx.roundRect(-38, -22, 76, 52, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#f5b833"; ctx.fillRect(-9, -4, 18, 12); ctx.strokeRect(-9, -4, 18, 12); break;
+        case "coffee":
+          ctx.fillStyle = "#fff"; ctx.fillRect(-16, -24, 32, 42); ctx.strokeRect(-16, -24, 32, 42);
+          ctx.fillStyle = "#6b3e26"; ctx.fillRect(-14, -22, 28, 9); break;
+        case "clipboard":
+          ctx.fillStyle = "#c98b49"; ctx.fillRect(-20, -28, 40, 52); ctx.strokeRect(-20, -28, 40, 52);
+          ctx.fillStyle = "#fff"; ctx.fillRect(-14, -18, 28, 36); break;
+        case "gun":
+          ctx.fillStyle = "#2b323d"; ctx.fillRect(-10, -12, 44, 16); ctx.strokeRect(-10, -12, 44, 16);
+          ctx.fillRect(-12, 2, 16, 22); ctx.strokeRect(-12, 2, 16, 22); break;
+        case "arrow_left":
+          ctx.scale(-1, 1); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-40, -18); ctx.lineTo(12, -18); ctx.lineTo(12, -36); ctx.lineTo(52, 0); ctx.lineTo(12, 36); ctx.lineTo(12, 18); ctx.lineTo(-40, 18); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
+        case "arrow_up":
+          ctx.rotate(-Math.PI / 2); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-40, -18); ctx.lineTo(12, -18); ctx.lineTo(12, -36); ctx.lineTo(52, 0); ctx.lineTo(12, 36); ctx.lineTo(12, 18); ctx.lineTo(-40, 18); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
+        default:
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-40, -18); ctx.lineTo(12, -18); ctx.lineTo(12, -36); ctx.lineTo(52, 0); ctx.lineTo(12, 36); ctx.lineTo(12, 18); ctx.lineTo(-40, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawCake(ctx, x, y, s = 1, open = false, lidPop = 0) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      ctx.strokeStyle = "#14161a"; ctx.lineWidth = 4.5;
+      ctx.fillStyle = "#e84a4a"; ctx.beginPath(); ctx.ellipse(0, 18, 70, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillRect(-70, -16, 140, 34);
+      ctx.beginPath(); ctx.moveTo(-70, -16); ctx.lineTo(-70, 18); ctx.moveTo(70, -16); ctx.lineTo(70, 18); ctx.stroke();
+      ctx.fillStyle = open ? "#f7f3e8" : "#ffdfdf";
+      ctx.beginPath(); ctx.ellipse(0, -16, 70, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (open) {
+        ctx.fillStyle = "#4d3529"; ctx.beginPath(); ctx.ellipse(0, -16, 48, 12, 0, 0, Math.PI * 2); ctx.fill();
+        if (lidPop > 0) {
+          ctx.save(); ctx.translate(70 * lidPop, -55 * Math.sin(clamp(lidPop, 0, 1) * Math.PI * 0.7)); ctx.rotate(lidPop * 1.1);
+          ctx.fillStyle = "#ffdfdf"; ctx.beginPath(); ctx.ellipse(0, 0, 56, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = "#f5b833"; ctx.beginPath(); ctx.arc(0, -28, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawCellRoom(ctx, t = 0, barCut = false, windowCut = false, holeWall = false) {
+      ctx.fillStyle = "#a2a6ab"; ctx.fillRect(0, 0, 1280, 520);
+      ctx.strokeStyle = "#5c6066"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(430, 340); ctx.lineTo(455, 368); ctx.lineTo(445, 396); ctx.moveTo(455, 368); ctx.lineTo(482, 376); ctx.stroke();
+      ctx.fillStyle = "#8a8f96"; ctx.fillRect(0, 520, 1280, 200);
+      ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 520); ctx.lineTo(1280, 520); ctx.stroke();
+      ctx.fillStyle = "#4e5359"; ctx.fillRect(0, 0, 240, 520);
+      ctx.fillStyle = "#d9dce0"; ctx.fillRect(0, 0, 200, 520);
+      ctx.strokeStyle = "#14161a"; ctx.lineWidth = 4;
+      for (let i = 0; i < 4; i++) {
+        const bx = 38 + i * 48;
+        ctx.fillStyle = "#1e2228";
+        if (barCut && i === 2) { ctx.fillRect(bx, 0, 13, 190); ctx.strokeRect(bx, 0, 13, 190); ctx.fillRect(bx, 385, 13, 135); ctx.strokeRect(bx, 385, 13, 135); }
+        else { ctx.fillRect(bx, 0, 13, 520); ctx.strokeRect(bx, 0, 13, 520); }
+      }
+      [455, 795].forEach((wx, idx) => {
+        ctx.fillStyle = "#5cc4ff"; ctx.fillRect(wx, 120, 155, 92);
+        ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5; ctx.strokeRect(wx, 120, 155, 92);
+        if (!(windowCut && idx === 1)) for (let b = 1; b <= 2; b++) { ctx.beginPath(); ctx.moveTo(wx + b * 52, 120); ctx.lineTo(wx + b * 52, 212); ctx.stroke(); }
+      });
+      ctx.fillStyle = "#7a808a"; ctx.fillRect(1010, 420, 270, 56); ctx.strokeRect(1010, 420, 270, 56);
+      ctx.fillStyle = "#f2c12e"; ctx.fillRect(1035, 398, 92, 28); ctx.strokeRect(1035, 398, 92, 28);
+      if (holeWall) { ctx.fillStyle = "#1d2026"; ctx.beginPath(); ctx.arc(415, 325, 110, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#14161a"; ctx.lineWidth = 6; ctx.stroke(); }
+    }
+
+    function drawDesertExterior(ctx, t = 0) {
+      const g = ctx.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, "#70c9ff"); g.addColorStop(1, "#bfe9ff");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 520);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 360 + t * 20) % 1500) - 110, cy = 85 + (i % 2) * 55;
+        ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.arc(cx + 30, cy - 10, 28, 0, Math.PI * 2); ctx.arc(cx + 60, cy, 24, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#f0be73"; ctx.fillRect(0, 430, 1280, 290);
+      ctx.fillStyle = "#e0a55a"; ctx.beginPath(); ctx.moveTo(0, 430); ctx.lineTo(140, 320); ctx.lineTo(360, 320); ctx.lineTo(440, 430); ctx.fill();
+      ctx.fillStyle = "#489948"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(980, 320, 28, 120, 12); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(952, 360, 30, 18, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(1006, 345, 28, 18, 8); ctx.fill(); ctx.stroke();
+    }
+
+    function drawHallway(ctx, frozen = false) {
+      ctx.fillStyle = frozen ? "#9cb0c7" : "#b8bec4"; ctx.fillRect(0, 0, 1280, 520);
+      ctx.fillStyle = frozen ? "#73869e" : "#8d949c"; ctx.fillRect(0, 520, 1280, 200);
+      ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 520); ctx.lineTo(1280, 520); ctx.stroke();
+      ctx.fillStyle = "#828890"; [210, 610, 1020].forEach((px) => { ctx.fillRect(px, 0, 48, 520); ctx.strokeRect(px, 0, 48, 520); });
+      if (frozen) { ctx.fillStyle = "rgba(130,195,255,0.2)"; ctx.fillRect(0, 0, 1280, 720); }
+    }
+
+    function drawCourtroom(ctx) {
+      ctx.fillStyle = "#e8dcc2"; ctx.fillRect(0, 0, 1280, 520);
+      ctx.fillStyle = "#8a5a36"; ctx.fillRect(0, 340, 1280, 380);
+      ctx.strokeStyle = "#14161a"; ctx.lineWidth = 4;
+      for (let x = 0; x < 1280; x += 160) ctx.strokeRect(x, 340, 160, 180);
+      ctx.fillStyle = "#5c3d25"; ctx.fillRect(0, 520, 1280, 200); ctx.beginPath(); ctx.moveTo(0, 520); ctx.lineTo(1280, 520); ctx.stroke();
+      ctx.fillStyle = "#2b4270"; ctx.fillRect(540, 62, 200, 118); ctx.strokeRect(540, 62, 200, 118);
+      ctx.fillStyle = "#f5b833"; ctx.font = '900 28px Impact, sans-serif'; ctx.textAlign = "center"; ctx.fillText("JUSTICE", 640, 130);
+    }
+
+    function drawPoliceCar(ctx, x, y) {
+      ctx.save(); ctx.translate(x, y); ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5;
+      ctx.fillStyle = "#1f242e"; ctx.fillRect(-140, -28, 280, 74); ctx.strokeRect(-140, -28, 280, 74);
+      ctx.fillStyle = "#f7f7f7"; ctx.fillRect(-70, -28, 140, 74); ctx.strokeRect(-70, -28, 140, 74);
+      ctx.fillStyle = "#6bc7ff"; ctx.fillRect(-65, -74, 130, 46); ctx.strokeRect(-65, -74, 130, 46);
+      ctx.fillStyle = "#e63939"; ctx.fillRect(-18, -88, 36, 14); ctx.strokeRect(-18, -88, 36, 14);
+      ctx.fillStyle = "#14161a"; ctx.beginPath(); ctx.arc(-84, 48, 28, 0, Math.PI * 2); ctx.arc(84, 48, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#c8cdd4"; ctx.beginPath(); ctx.arc(-84, 48, 13, 0, Math.PI * 2); ctx.arc(84, 48, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawHelicopter(ctx, x, y, t) {
+      ctx.save(); ctx.translate(x, y + Math.sin(t * 4) * 10); ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5;
+      const rw = 120 + Math.sin(t * 50) * 18;
+      ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(-rw, -52); ctx.lineTo(rw, -52); ctx.stroke(); ctx.lineWidth = 5;
+      ctx.fillStyle = "#2b4270"; ctx.fillRect(-130, -14, 90, 22); ctx.strokeRect(-130, -14, 90, 22);
+      ctx.beginPath(); ctx.arc(-132, -3, 18, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, 68, 40, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#7fd4ff"; ctx.beginPath(); ctx.arc(28, -4, 24, -Math.PI * 0.65, Math.PI * 0.45); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-42, 48); ctx.lineTo(54, 48); ctx.moveTo(-22, 34); ctx.lineTo(-22, 48); ctx.moveTo(22, 34); ctx.lineTo(22, 48); ctx.stroke();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. FULL ANIMATED SCENES, STORY CONTEXT & MULTI-BEAT FAILS
+    // =========================================================================
+    const fxFired = new Set();
+    const once = (k, fn) => { if (!fxFired.has(k)) { fxFired.add(k); fn(); } };
+
+    function renderScene(ctx, id, st, t, hoveredIdx) {
+      const node = GRAPH.nodes[id];
+
+      // --- TITLE POSTER (animated patrolling guard & bobbing Henry) ---
+      if (id === "title") {
+        drawCellRoom(ctx, t, true, false, false);
+        const gx = 910 + Math.sin(t * 0.9) * 85;
+        drawHenry(ctx, 430, 456, { scale: 1.45, pose: "sneak", t, mood: "smug", hat: "shades", prop: "file" });
+        drawCake(ctx, 640, 492, 1.35, true, 0);
+        drawHenry(ctx, gx, 456, { scale: 1.42, facing: Math.cos(t * 0.9) > 0 ? 1 : -1, pose: "walk", t, hat: "guard", prop: "coffee", mood: "hmm" });
+        return;
+      }
+
+      // --- ANIMATED OPENING CUTSCENE: Guards deliver cake, Henry opens it! ---
+      if (id === "intro_cutscene") {
+        drawCellRoom(ctx, t, false, false, false);
+        if (st < 1.3) {
+          const gx = lerp(1180, 740, easeOut(st / 1.3));
+          drawHenry(ctx, 380, 456, { scale: 1.3, pose: "idle", t, mood: "hmm" });
+          drawHenry(ctx, gx, 456, { scale: 1.32, facing: -1, pose: "walk", t, hat: "guard", mood: "smug", talking: st > 0.7 });
+          drawCake(ctx, gx - 95, 492, 1.15, false);
+          if (st > 0.75) drawBubble(ctx, gx, 330, "Happy birthday, convict!", -10);
+        } else if (st < 2.6) {
+          once("ic_laugh", () => AUDIO.laugh());
+          const gx = lerp(740, 1210, (st - 1.3) / 1.3);
+          drawHenry(ctx, lerp(380, 560, (st - 1.3) / 1.1), 456, { scale: 1.3, pose: "walk", t, mood: "happy" });
+          drawCake(ctx, 645, 492, 1.15, false);
+          drawHenry(ctx, gx, 456, { scale: 1.32, facing: 1, pose: "walk", t, hat: "guard", mood: "happy" });
+          if (st < 2.1) drawBubble(ctx, gx, 330, "Haha, enjoy!", -20);
+        } else {
+          once("ic_pop", () => { AUDIO.pop(); JUICE.burst(645, 450, 18, "#ffe066", 260, 8, 320); });
+          const lid = clamp((st - 2.6) / 0.8, 0, 1.2);
+          drawHenry(ctx, 640, lerp(456, 392, (st - 2.6) / 0.6), { scale: 1.32, pose: "cheer", t, mood: "happy", talking: st > 2.9 });
+          drawCake(ctx, 645, 492, 1.15, true, lid);
+          if (st > 2.8) drawBubble(ctx, 640, 260, "Ooh, tools!!", 0, "#fff6cc");
+        }
+        return;
+      }
+
+      // --- INTRO CHOICES (items spring out around the cake!) ---
+      if (id === "intro") {
+        drawCellRoom(ctx, t, false, false, false);
+        drawHenry(ctx, 640, 392, { scale: 1.32, pose: "think", t, mood: "hmm" });
+        drawCake(ctx, 640, 490, 1.15, true, 0);
+        drawDiegeticChoices(ctx, node.choices, t, hoveredIdx, false, easeBack(st / 0.45));
+        return;
+      }
+
+      // --- ACTIVE NrG CHARGE ---
+      if (id === "nrg_charge") {
+        drawCellRoom(ctx, t, false, false, false);
+        drawCake(ctx, 640, 490, 1.1, true, 0);
+        const pct = act ? act.val / act.cfg.target : 0;
+        drawHenry(ctx, 640, 445, { scale: 1.34, pose: pct > 0.4 ? "panic" : "drink", t, mood: pct > 0.25 ? "vibrate" : "normal", prop: "nrg" });
+        if (pct > 0.5) drawBubble(ctx, 640, 290, "W-WHOAAA!", 0, "#fff2a8");
+        return;
+      }
+
+      // --- CELL BARS (File!) ---
+      if (id === "cell_bars") {
+        drawCellRoom(ctx, t, false, false, false);
+        drawHenry(ctx, 640, 438, { scale: 1.32, pose: "hold_up", t, mood: "smug", prop: "file" });
+        drawBubble(ctx, 640, 295, "Door or window?", 0);
+        drawDiegeticChoices(ctx, node.choices, t, hoveredIdx, false, easeBack(st / 0.35));
+        return;
+      }
+
+      // --- ACTIVE SAW DOOR / WINDOW ---
+      if (id === "saw_door") {
+        drawCellRoom(ctx, t, act && act.val >= act.cfg.target, false, false);
+        drawHenry(ctx, 185, 445, { scale: 1.24, facing: -1, pose: "saw", t, mood: "focused", prop: "file" });
+        const gx = 980 - (act ? (act.timeElapsed / act.cfg.timeLimit) * 320 : 0);
+        drawHenry(ctx, gx, 445, { scale: 1.24, facing: -1, pose: "walk", t, hat: "guard", prop: "coffee", mood: "hmm" });
+        if (st < 1.8) drawBubble(ctx, 185, 310, "Hurry!!", 10);
+        return;
+      }
+      if (id === "saw_window") {
+        drawCellRoom(ctx, t, false, act && act.val >= act.cfg.target, false);
+        drawHenry(ctx, 875, 390, { scale: 1.18, pose: "saw", t, mood: "focused", prop: "file" });
+        drawBubble(ctx, 875, 255, "Almost through!", 0);
+        return;
+      }
+
+      // --- ACTIVE STEALTH HALLWAY (guard visibly turns between LOOKING AWAY and WATCHING!) ---
+      if (id === "sneak_hall") {
+        drawHallway(ctx, false);
+        const watching = act ? act.watching : false;
+        const dashP = act && act.dashing ? act.dashP : 0;
+        // Floor grate target (high-contrast outlined label well above the compact action bar!)
+        ctx.fillStyle = "#2d333d"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 4;
+        ctx.fillRect(880, 505, 130, 26); ctx.strokeRect(880, 505, 130, 26);
+        ctx.font = '900 22px "Trebuchet MS", sans-serif'; ctx.textAlign = "center";
+        ctx.lineWidth = 5; ctx.strokeStyle = "#14161a"; ctx.strokeText("GRATE ↓", 945, 488);
+        ctx.fillStyle = "#ffe066"; ctx.fillText("GRATE ↓", 945, 488);
+
+        // Guard vision cone!
+        ctx.save();
+        ctx.fillStyle = watching ? "rgba(230, 57, 57, 0.28)" : "rgba(36, 168, 150, 0.16)";
+        ctx.beginPath();
+        ctx.moveTo(640, 390);
+        if (watching) { ctx.lineTo(140, 300); ctx.lineTo(140, 520); }
+        else { ctx.lineTo(1160, 300); ctx.lineTo(1160, 520); }
+        ctx.closePath(); ctx.fill(); ctx.restore();
+
+        drawHenry(ctx, 640, 455, { scale: 1.28, facing: watching ? -1 : 1, pose: watching ? "point" : "drink", t, hat: "guard", prop: "coffee", mood: watching ? "focused" : "happy" });
+        drawBubble(ctx, 640, 305, watching ? "WAIT...!" : "Mmm, coffee~", 0, watching ? "#ffd4d4" : "#e3fff9");
+
+        const hx = lerp(240, 935, dashP);
+        drawHenry(ctx, hx, 455, { scale: 1.24, pose: dashP > 0 ? "run" : "sneak", t, mood: dashP > 0 ? "focused" : "hmm" });
+        return;
+      }
+
+      // --- SNEAK VENT ---
+      if (id === "sneak_vent") {
+        ctx.fillStyle = "#485263"; ctx.fillRect(0, 0, 1280, 720);
+        [265, 640, 1015].forEach((x, idx) => {
+          ctx.fillStyle = "#14161a"; ctx.beginPath(); ctx.roundRect(x - 115, 210, 230, 240, 16); ctx.fill();
+          ctx.fillStyle = idx === 2 ? "#24998a" : idx === 1 ? "#5c677a" : "#c76442";
+          ctx.beginPath(); ctx.roundRect(x - 103, 222, 206, 216, 12); ctx.fill();
+        });
+        ctx.save(); ctx.translate(640, 330); ctx.rotate(t * 2.8);
+        ctx.fillStyle = "#14161a"; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.fillRect(-10, -64, 20, 60); }
+        ctx.restore();
+        drawHenry(ctx, 640, 565, { scale: 1.12, pose: "sneak", t, mood: "hmm" });
+        drawDiegeticChoices(ctx, node.choices, t, hoveredIdx, true);
+        return;
+      }
+
+      // --- LASER VAULT ---
+      if (id === "laser_room") {
+        ctx.fillStyle = "#2b3242"; ctx.fillRect(0, 0, 1280, 520);
+        ctx.fillStyle = "#1e232e"; ctx.fillRect(0, 520, 1280, 200);
+        const rd = act ? act.round : 0;
+        for (let i = 0; i < 3; i++) {
+          if (i < rd) continue;
+          const lx = 510 + i * 205;
+          ctx.strokeStyle = `rgba(255,58,78,${0.65 + Math.sin(t * 10 + i) * 0.25})`;
+          ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 520); ctx.stroke();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 520); ctx.stroke();
+        }
+        drawHenry(ctx, lerp(290, 960, rd / 3), 455, { scale: 1.24, pose: "sneak", t, mood: "panic" });
+        return;
+      }
+
+      // --- ROOFTOP ---
+      if (id === "rooftop") {
+        drawDesertExterior(ctx, t);
+        ctx.fillStyle = "#6e747e"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 6;
+        ctx.fillRect(0, 440, 660, 280); ctx.strokeRect(-4, 440, 664, 284);
+        drawHelicopter(ctx, 975, 220, t);
+        drawHenry(ctx, 410, 376, { scale: 1.24, pose: "panic", t, mood: "panic" });
+        drawBubble(ctx, 410, 250, "Jump for it!", 0);
+        drawDiegeticChoices(ctx, node.choices, t, hoveredIdx);
+        return;
+      }
+
+      // --- DRILLING CUTSCENE ---
+      if (id === "drill_cutscene") {
+        drawCellRoom(ctx, t, false, false, false);
+        drawCake(ctx, 640, 492, 1.05, true);
+        if (st % 0.16 < 0.08) { once(`dr_${Math.floor(st * 8)}`, () => { AUDIO.drill(); JUICE.shake(0.28); JUICE.burst(640, 520, 6, "#8a8f96", 240, 7, 380); }); }
+        drawHenry(ctx, 640, lerp(440, 610, clamp((st - 0.8) / 1.4, 0, 1)), { scale: 1.28, pose: "drill_down", t, mood: "focused", prop: "drill" });
+        drawBubble(ctx, 640, 285, "BZZZZZZT!", 0, "#ffe08a");
+        return;
+      }
+
+      // --- TUNNEL DROP / BASEMENT EXIT / CHASE ---
+      if (id === "tunnel_drop") {
+        drawHallway(ctx, false);
+        ctx.fillStyle = "#14161a"; ctx.beginPath(); ctx.ellipse(390, 0, 95, 34, 0, 0, Math.PI * 2); ctx.fill();
+        drawHenry(ctx, 390, 455, { scale: 1.25, pose: "aim", t, prop: "drill", mood: "focused" });
+        const rush = act ? act.timeLeft / act.maxTime : 1;
+        drawHenry(ctx, lerp(640, 980, rush), 455, { scale: 1.24, facing: -1, pose: "run", t, hat: "guard", mood: "shock" });
+        drawHenry(ctx, lerp(760, 1110, rush), 455, { scale: 1.24, facing: -1, pose: "run", t: t + 0.5, hat: "guard", mood: "shock" });
+        drawBubble(ctx, lerp(640, 980, rush), 315, "HEY! STOP!", -10, "#ffd4d4");
+        return;
+      }
+      if (id === "basement_exit") {
+        drawHallway(ctx, false);
+        drawHenry(ctx, 210, 455, { scale: 1.15, pose: "ko", hat: "guard", mood: "ko" });
+        drawHenry(ctx, 380, 465, { scale: 1.15, facing: -1, pose: "ko", hat: "guard", mood: "ko" });
+        ctx.fillStyle = "#485263"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 7; ctx.fillRect(880, 150, 290, 370); ctx.strokeRect(880, 150, 290, 370);
+        ctx.fillStyle = "#f5b833"; ctx.font = '900 32px Impact, sans-serif'; ctx.textAlign = "center"; ctx.fillText("EXIT", 1025, 235);
+        drawHenry(ctx, 640, 455, { scale: 1.25, pose: "idle", t, mood: "smug", prop: "drill" });
+        drawDiegeticChoices(ctx, node.choices, t, hoveredIdx);
+        return;
+      }
+      if (id === "chase_qte") {
+        drawDesertExterior(ctx, t);
+        ctx.fillStyle = "#4b515c"; ctx.fillRect(0, 490, 1280, 230);
+        ctx.fillStyle = "#f5b833"; for (let i = 0; i < 10; i++) ctx.fillRect(((i * 180 - t * 560) % 1460 + 1460) % 1460 - 90, 580, 86, 12);
+        drawPoliceCar(ctx, 1080, 442);
+        if (act && act.kind === "chase") {
+          const hz = act.hazards[act.round] || "BARRICADE", hx = lerp(880, 290, act.progress);
+          const hy = hz === "DRONE" ? 365 : hz === "GATE" ? 320 : 455;
+          ctx.fillStyle = hz === "DRONE" ? "#e63939" : "#f5b833"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.roundRect(hx - 42, hy - 34, 84, hz === "GATE" ? 105 : 64, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#14161a"; ctx.font = '900 18px Impact, sans-serif'; ctx.textAlign = "center"; ctx.fillText(hz, hx, hy + 6);
+          const py = act.playerLane === "up" ? 310 : act.playerLane === "down" ? 468 : 426;
+          drawHenry(ctx, 290, py, { scale: 1.2, pose: act.playerLane === "down" ? "sneak" : "run", t, mood: "focused" });
+        }
+        return;
+      }
+
+      // --- LAWYER / COURTROOM ---
+      if (id === "lawyer_call") {
+        drawCourtroom(ctx);
+        drawHenry(ctx, 430, 455, { scale: 1.28, pose: "idle", t, mood: "happy" });
+        drawHenry(ctx, 840, 455, { scale: 1.3, facing: -1, pose: "point", t, hat: "lawyer", prop: "bag", mood: "smug", talking: true });
+        drawBubble(ctx, 840, 300, "Trust me, kid!", -10);
+        drawDiegeticChoices(ctx, node.choices, t, hoveredIdx);
+        return;
+      }
+      if (id === "courtroom_qte") {
+        drawCourtroom(ctx);
+        ctx.fillStyle = "#5c3d25"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 6; ctx.fillRect(490, 315, 300, 205); ctx.strokeRect(490, 315, 300, 205);
+        drawHenry(ctx, 640, 290, { scale: 1.02, pose: "idle", t, hat: "judge", mood: "smug" });
+        drawHenry(ctx, 290, 455, { scale: 1.25, pose: "point", t, hat: "lawyer", mood: "smug", talking: true });
+        drawHenry(ctx, 990, 455, { scale: 1.25, facing: -1, pose: "panic", t, hat: "guard", prop: "clipboard", mood: "panic" });
+        return;
+      }
+
+      // =======================================================================
+      // MULTI-BEAT SLAPSTICK FAILS
+      // =======================================================================
+      if (id === "fail_nrg") {
+        if (st < 1.35) {
+          once("nrg_slow", () => { AUDIO.slowmo(); JUICE.shake(0.35); });
+          drawCellRoom(ctx, t, false, false, false); drawCake(ctx, 640, 492, 1.05, true);
+          drawHenry(ctx, 640, 445, { scale: 1.34, pose: "panic", t, mood: "vibrate" });
+          drawBubble(ctx, 640, 295, "TIME STOPPED!!", 0, "#d6f2ff");
+        } else if (st < 3.5) {
+          drawHallway(ctx, true);
+          drawHenry(ctx, 470, 455, { scale: 1.25, pose: "walk", t: 0, hat: "guard", mood: "shock" });
+          drawHenry(ctx, 790, 455, { scale: 1.25, facing: -1, pose: "hold_up", t: 0, hat: "guard", prop: "coffee", mood: "shock" });
+          const px = lerp(120, 1140, (st - 1.35) / 2.15);
+          drawHenry(ctx, px, 455, { scale: 1.28, pose: "walk", t: t * 1.4, mood: "smug" });
+          if (st > 2.0 && st < 3.1) drawBubble(ctx, px, 305, "See ya, suckers!", 0);
+        } else if (st < 4.55) {
+          drawHallway(ctx, true);
+          drawHenry(ctx, 560, 455, { scale: 1.25, pose: "sit", t, mood: "smug", prop: "coffee" });
+          drawHenry(ctx, 900, 455, { scale: 1.25, facing: -1, pose: "panic", t: 0, hat: "guard", mood: "shock" });
+          drawBubble(ctx, 560, 315, "Nice desk.", 0);
+        } else {
+          drawDesertExterior(ctx, t); drawPoliceCar(ctx, 300, 468);
+          if (st < 5.25) {
+            drawHenry(ctx, 690, 455, { scale: 1.3, pose: "cheer", t, mood: "happy" });
+            drawBubble(ctx, 690, 300, "FREEDOM!!", 0, "#e3fff9");
+          } else {
+            once("nrg_die", () => { AUDIO.flatline(); JUICE.shake(0.5); JUICE.word("GASP!", 690, 340, "#e63939", 54); });
+            drawHenry(ctx, 690, 470, { scale: 1.3, pose: "dead", mood: "dead" });
+          }
+        }
+        return;
+      }
+
+      if (id === "fail_teleport") {
+        if (st < 1.15) {
+          drawCellRoom(ctx, t, false, false, false); drawCake(ctx, 640, 492, 1.05, true);
+          drawHenry(ctx, 640, 445, { scale: 1.32, pose: "hold_up", t, mood: "hmm", prop: "teleporter" });
+          if (st > 0.72) { once("tele_zap", () => { AUDIO.zap(); JUICE.flash("#b8ffad", 0.7); }); ctx.fillStyle = "rgba(180,255,160,0.75)"; ctx.beginPath(); ctx.ellipse(640, 445, 90, 160, 0, 0, Math.PI * 2); ctx.fill(); }
+        } else {
+          drawDesertExterior(ctx, t);
+          ctx.fillStyle = "#fff"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5; ctx.fillRect(670, 320, 120, 180); ctx.strokeRect(670, 320, 120, 180);
+          ctx.strokeStyle = "#e63939"; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(730, 405, 42, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(730, 405, 16, 0, Math.PI * 2); ctx.stroke();
+          drawHenry(ctx, 390, 445, { scale: 1.35, pose: "aim", t, hat: "guard", prop: "gun", mood: "smug", talking: st < 2.4 });
+          if (st < 1.9) drawBubble(ctx, 390, 295, "Ready...", 10);
+          else if (st < 2.55) drawBubble(ctx, 390, 295, "FIRE!!", 10, "#ffd4d4");
+          if (st > 2.45) {
+            once("tele_shot", () => { AUDIO.gunshot(); JUICE.shake(0.68); JUICE.flash("#fff", 0.55); JUICE.word("BANG!", 510, 360, "#f5b833", 64); });
+            drawHenry(ctx, 725, 445, { scale: 1.32, facing: -1, pose: "ko", mood: "ko" });
+          } else {
+            drawHenry(ctx, 725, 445, { scale: 1.32, facing: -1, pose: "panic", t, mood: "panic" });
+            if (st > 1.3) drawBubble(ctx, 725, 295, "Uh-oh!", -10);
+          }
+        }
+        return;
+      }
+
+      if (id === "fail_rocket") {
+        // 3-shot slapstick rocket ricochet just like the video!
+        if (st < 1.25) {
+          drawCellRoom(ctx, t, false, false, st > 0.78); drawCake(ctx, 640, 492, 1.05, true);
+          drawHenry(ctx, 640, 445, { scale: 1.32, facing: -1, pose: "aim", t, mood: "focused", prop: "rocket" });
+          if (st > 0.55 && st <= 0.78) {
+            const rx = lerp(560, 415, (st - 0.55) / 0.23);
+            ctx.fillStyle = "#e63939"; ctx.beginPath(); ctx.ellipse(rx, 375, 22, 10, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          if (st > 0.78) once("r_b1", () => { AUDIO.boom(); JUICE.shake(0.65); JUICE.burst(420, 340, 26, "#ff7722", 380, 11, 320); });
+        } else if (st < 2.6) {
+          // Beat 2: Plumber guard inside the duct watches the rocket zoom past!
+          once("r_wh", () => AUDIO.whistle());
+          ctx.fillStyle = "#4d5563"; ctx.fillRect(0, 0, 1280, 720);
+          ctx.fillStyle = "#8a92a0"; ctx.fillRect(0, 220, 1280, 280); ctx.strokeStyle = "#14161a"; ctx.lineWidth = 6; ctx.strokeRect(-4, 220, 1288, 280);
+          const rx = lerp(120, 1160, (st - 1.25) / 1.35);
+          drawHenry(ctx, 640, 435, { scale: 1.22, pose: "panic", t, hat: "hardhat", mood: "shock" });
+          if (st > 1.6) drawBubble(ctx, 640, 290, "WHAT THE—?!", 0, "#fff2a8");
+          ctx.save(); ctx.translate(rx, 320); ctx.fillStyle = "#e63939"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 4;
+          ctx.fillRect(-30, -12, 54, 24); ctx.strokeRect(-30, -12, 54, 24); ctx.beginPath(); ctx.moveTo(24, -12); ctx.lineTo(44, 0); ctx.lineTo(24, 12); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        } else {
+          // Beat 3: Rockets right back into Cell #402 and obliterates Henry!
+          drawCellRoom(ctx, t, false, false, true); drawCake(ctx, 640, 492, 1.05, true);
+          once("r_b2", () => { AUDIO.boom(); JUICE.shake(0.92); JUICE.flash("#ffb84d", 0.65); JUICE.burst(650, 420, 34, "#ff6622", 420, 12, 340); JUICE.word("KABOOM!", 650, 310, "#ff9f43", 74); });
+          drawHenry(ctx, 665, 470, { scale: 1.32, pose: "ko", mood: "ko", headFill: "#4d525c" });
+        }
+        return;
+      }
+
+      if (id === "fail_window") {
+        drawDesertExterior(ctx, t);
+        ctx.fillStyle = "#8a8f96"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 6; ctx.fillRect(0, 0, 340, 720); ctx.strokeRect(-4, -4, 344, 728);
+        for (let r = 0; r < 5; r++) { ctx.fillStyle = r === 1 ? "#2b323d" : "#5cc4ff"; ctx.fillRect(140, 60 + r * 125, 110, 75); ctx.strokeRect(140, 60 + r * 125, 110, 75); }
+        if (st < 1.2) { once("win_scr", () => AUDIO.scream()); drawHenry(ctx, lerp(340, 560, st / 1.2), lerp(195, 580, st / 1.2), { scale: 1.2, pose: "ragdoll", t, rot: st * 6, mood: "panic" }); }
+        else { once("win_splat", () => { AUDIO.boom(); JUICE.shake(0.8); JUICE.burst(560, 565, 24, "#e0b370", 300, 9, 460); JUICE.word("SPLAT!", 560, 480, "#e63939", 68); }); drawHenry(ctx, 560, 575, { scale: 1.2, pose: "ko", mood: "ko" }); }
+        return;
+      }
+
+      if (id === "fail_guard_cup") {
+        drawHallway(ctx, false); once("g_cup", () => { AUDIO.alert(); JUICE.shake(0.45); JUICE.word("HEY!", 720, 310, "#e63939", 60); });
+        drawHenry(ctx, 520, 455, { scale: 1.25, pose: "panic", t, mood: "panic" });
+        drawHenry(ctx, 780, 455, { scale: 1.28, facing: -1, pose: "point", t, hat: "guard", prop: "coffee", mood: "smug" });
+        return;
+      }
+      if (id === "fail_vent_chef") {
+        drawCellRoom(ctx, t, false, false, false);
+        ctx.fillStyle = "#3f4a5c"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(470, 340, 340, 185, 24); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#d93626"; ctx.beginPath(); ctx.ellipse(640, 342, 160, 36, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        once("chili", () => { AUDIO.boom(); JUICE.burst(640, 330, 18, "#d93626", 260, 10, 420); });
+        drawHenry(ctx, 640, 305 + Math.sin(t * 7) * 6, { scale: 1.15, pose: "panic", t, mood: "panic", headFill: "#ff8c7a" });
+        drawBubble(ctx, 640, 185, "SO SPICY!!", 0, "#ffd4d4");
+        return;
+      }
+      if (id === "fail_vent_fan") {
+        ctx.fillStyle = "#3f4a5c"; ctx.fillRect(0, 0, 1280, 720);
+        ctx.save(); ctx.translate(640, 340); ctx.rotate(t * 15); ctx.fillStyle = "#14161a"; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.fillRect(-22, -180, 44, 175); } ctx.restore();
+        once("fan", () => { AUDIO.drill(); JUICE.shake(0.55); });
+        drawHenry(ctx, 640 + Math.sin(t * 11) * 145, 340 + Math.cos(t * 11) * 75, { scale: 1.05, pose: "ragdoll", t, rot: t * 8, mood: "ko" });
+        return;
+      }
+      if (id === "fail_laser") {
+        ctx.fillStyle = "#232836"; ctx.fillRect(0, 0, 1280, 520); ctx.fillStyle = "#191d28"; ctx.fillRect(0, 520, 1280, 200);
+        for (let i = 0; i < 6; i++) { ctx.strokeStyle = "#ff4466"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(220 + i * 165, 0); ctx.lineTo(180 + i * 185, 520); ctx.stroke(); }
+        once("lsr", () => { AUDIO.zap(); JUICE.shake(0.6); JUICE.word("ZAP!", 640, 330, "#ff4466", 72); });
+        drawHenry(ctx, 640, 465, { scale: 1.28, pose: "ko", mood: "ko", headFill: "#4d525c" });
+        return;
+      }
+      if (id === "fail_plunger" || id === "fail_rope") {
+        drawDesertExterior(ctx, t); once("plg", () => { AUDIO.scream(); JUICE.shake(0.45); });
+        drawHenry(ctx, 640, clamp(180 + st * 220, 180, 520), { scale: 1.25, pose: "ragdoll", t, rot: st * 4.5, mood: "panic", prop: id === "fail_plunger" ? "plunger" : null });
+        return;
+      }
+      if (id === "fail_tackle") {
+        drawHallway(ctx, false); once("tkl", () => { AUDIO.clang(); JUICE.shake(0.5); });
+        drawHenry(ctx, 560, 470, { scale: 1.2, pose: "ko", mood: "ko" });
+        drawHenry(ctx, 680, 445, { scale: 1.28, facing: -1, pose: "cheer", hat: "guard", prop: "clipboard", mood: "smug" });
+        return;
+      }
+      if (id === "fail_door_bounce") {
+        drawHallway(ctx, false); ctx.fillStyle = "#485263"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 7; ctx.fillRect(880, 150, 290, 370); ctx.strokeRect(880, 150, 290, 370);
+        once("bnc", () => { AUDIO.clang(); JUICE.shake(0.68); JUICE.word("CLANG!", 820, 330, "#f5b833", 68); });
+        drawHenry(ctx, 520, 468, { scale: 1.26, pose: "ko", mood: "ko" });
+        return;
+      }
+      if (id === "fail_pin") {
+        drawHallway(ctx, false); once("pin", () => { AUDIO.boom(); JUICE.shake(0.88); JUICE.flash("#ffb84d", 0.6); JUICE.word("BOOM!", 560, 300, "#ff8822", 78); });
+        ctx.fillStyle = "rgba(255,160,50,0.7)"; ctx.beginPath(); ctx.arc(540, 390, 175 + Math.sin(t * 10) * 14, 0, Math.PI * 2); ctx.fill();
+        drawHenry(ctx, 560, 468, { scale: 1.26, pose: "ko", mood: "ko", headFill: "#4d525c" });
+        return;
+      }
+      if (id === "fail_chase") {
+        drawDesertExterior(ctx, t); ctx.fillStyle = "#4b515c"; ctx.fillRect(0, 490, 1280, 230);
+        once("chs", () => { AUDIO.boom(); JUICE.shake(0.6); });
+        drawHenry(ctx, 580, 495, { scale: 1.28, pose: "ko", mood: "ko" });
+        return;
+      }
+      if (id === "fail_bribe" || id === "fail_cake_blame" || id === "fail_objection") {
+        drawCourtroom(ctx); once("crt", () => { AUDIO.stamp(); JUICE.shake(0.5); });
+        drawHenry(ctx, 640, 290, { scale: 1.05, pose: "point", t, hat: "judge", mood: "smug" });
+        drawHenry(ctx, 320, 455, { scale: 1.25, pose: "panic", t, hat: "lawyer", mood: "panic" });
+        drawHenry(ctx, 940, 465, { scale: 1.25, facing: -1, pose: "ko", mood: "ko" });
+        return;
+      }
+
+      // 3 Animated Endings!
+      if (id === "win_sneaky") {
+        drawDesertExterior(ctx, t);
+        const py = lerp(90, 340, clamp(st / 2.2, 0, 1)) + Math.sin(t * 3) * 10;
+        ctx.fillStyle = "#24a896"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(640, py - 88, 108, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(540, py - 88); ctx.lineTo(626, py - 6); ctx.moveTo(740, py - 88); ctx.lineTo(654, py - 6); ctx.stroke();
+        drawHenry(ctx, 640, py + 45, { scale: 1.25, pose: "cheer", t, hat: "shades", mood: "happy" });
+        ctx.fillStyle = "#f5b833"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 5; ctx.fillRect(460, 445, 360, 110); ctx.strokeRect(460, 445, 360, 110);
+        ctx.fillStyle = "#14161a"; ctx.font = '900 34px Impact, sans-serif'; ctx.textAlign = "center"; ctx.fillText("TACOS", 640, 512);
+        return;
+      }
+      if (id === "win_badass") {
+        drawDesertExterior(ctx, t);
+        const cx = lerp(180, 740, clamp(st / 2.2, 0, 1));
+        ctx.save(); ctx.translate(cx, 355 - Math.sin(clamp(st / 2.2, 0, 1) * Math.PI) * 120); ctx.rotate(-0.14);
+        drawPoliceCar(ctx, 0, 0); drawHenry(ctx, 0, -90, { scale: 0.95, pose: "cheer", t, hat: "shades", mood: "smug" }); ctx.restore();
+        return;
+      }
+      if (id === "win_lawyer") {
+        drawCourtroom(ctx);
+        drawHenry(ctx, 510, 455, { scale: 1.32, pose: "cheer", t, hat: "shades", mood: "smug" });
+        drawHenry(ctx, 770, 455, { scale: 1.28, facing: -1, pose: "wave", t, hat: "lawyer", prop: "bag", mood: "happy" });
+        drawBubble(ctx, 770, 300, "NOT GUILTY!", -10, "#e3fff9");
+      }
+    }
+
+    function drawDiegeticChoices(ctx, choices, t, hoveredIdx, arrows = false, popScale = 1) {
+      if (!choices) return;
+      choices.forEach((c, idx) => {
+        const isHov = idx === hoveredIdx;
+        const bob = Math.sin(t * 3 + idx * 1.1) * 4;
+        const sc = (isHov ? 1.14 : 1.0) * popScale;
+        const icon = c.dir === -1 ? "arrow_left" : c.dir === 2 ? "arrow_up" : arrows ? "arrow" : c.id;
+        ctx.save(); ctx.translate(c.x, c.y + bob); ctx.scale(sc, sc);
+        if (isHov) { ctx.fillStyle = "rgba(255,224,102,0.36)"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        drawItemIcon(ctx, icon, 0, -6, 0.92, isHov);
+        ctx.font = '800 22px "Trebuchet MS", sans-serif'; ctx.textAlign = "center";
+        ctx.lineWidth = 6; ctx.strokeStyle = "#14161a"; ctx.lineJoin = "round"; ctx.strokeText(c.label, 0, 62);
+        ctx.fillStyle = isHov ? "#ffe066" : "#fff"; ctx.fillText(c.label, 0, 62);
+        const tgt = GRAPH.nodes[c.to];
+        if (tgt && tgt.fail && saveData.fails.includes(c.to)) {
+          ctx.fillStyle = "#e63939"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(40, -40, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.font = '900 18px Impact, sans-serif'; ctx.fillText("X", 40, -34);
+        } else if (tgt && tgt.win && saveData.endings.includes(c.to)) {
+          ctx.fillStyle = "#24a896"; ctx.strokeStyle = "#14161a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(40, -40, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.font = '900 16px sans-serif'; ctx.fillText("★", 40, -34);
+        }
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // 7. RUNNER, ACTIVE MINI-INTERACTIONS & UI
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d"), flashEl = document.getElementById("flashLayer");
+    const ui = {
+      hudFails: document.getElementById("hudFails"), hudEnds: document.getElementById("hudEnds"), btnMute: document.getElementById("btnMute"),
+      skipHint: document.getElementById("skipHint"), titleOverlay: document.getElementById("titleOverlay"),
+      actionBar: document.getElementById("actionBar"), actionHead: document.getElementById("actionHead"), actionSub: document.getElementById("actionSub"),
+      actionDots: document.getElementById("actionDots"), meterTrack: document.getElementById("meterTrack"), meterFill: document.getElementById("meterFill"),
+      meterZone: document.getElementById("meterZone"), meterNeedle: document.getElementById("meterNeedle"),
+      timerTrack: document.getElementById("timerTrack"), timerFill: document.getElementById("timerFill"), actionBtns: document.getElementById("actionBtns"),
+      failOverlay: document.getElementById("failOverlay"), failNewTag: document.getElementById("failNewTag"), failTagline: document.getElementById("failTagline"), failCountCorner: document.getElementById("failCountCorner"),
+      winOverlay: document.getElementById("winOverlay"), winTitle: document.getElementById("winTitle"), winSub: document.getElementById("winSub"),
+      modalMap: document.getElementById("modalMap"), modalOpt: document.getElementById("modalOpt"), mapBody: document.getElementById("mapBody"),
+      optMusic: document.getElementById("optMusic"), optSfx: document.getElementById("optSfx"), optShake: document.getElementById("optShake"), optFlash: document.getElementById("optFlash")
+    };
+
+    let currentId = "title", sceneTime = 0, totalTime = 0, hoveredIdx = -1, failShown = false, act = null, modalsOpen = 0, inputLock = 0;
+
+    function updateHud() {
+      ui.hudFails.textContent = `${saveData.fails.length}/${ALL_FAIL_IDS.length}`;
+      ui.hudEnds.textContent = `${saveData.endings.length}/${ALL_WIN_IDS.length}`;
+      ui.btnMute.textContent = saveData.settings.muted ? "MUTED" : "SFX ON";
+    }
+
+    function goto(nodeId) {
+      const node = GRAPH.nodes[nodeId]; if (!node) return;
+      currentId = nodeId; sceneTime = 0; hoveredIdx = -1; failShown = false; fxFired.clear();
+      inputLock = 0.42; // prevents rapid SPACE taps from bleeding into the next mini-game!
+      JUICE.words.length = 0; JUICE.particles.length = 0; act = null;
+      ui.titleOverlay.classList.add("hidden"); ui.failOverlay.classList.add("hidden"); ui.winOverlay.classList.add("hidden");
+      ui.actionBar.classList.add("hidden"); ui.skipHint.classList.add("hidden");
+      if (node.checkpoint && !saveData.visited.includes(nodeId)) { saveData.visited.push(nodeId); saveNow(); }
+      if (node.cutscene) { AUDIO.mode = "sneaky"; AUDIO.duck(false); ui.skipHint.classList.remove("hidden"); }
+      else if (node.fail) { AUDIO.mode = "off"; AUDIO.duck(true); ui.skipHint.classList.remove("hidden"); }
+      else if (node.win) {
+        AUDIO.mode = "off"; AUDIO.win(); JUICE.burst(420, 260, 24, "#f5b833", 320, 9, 260); JUICE.burst(860, 260, 24, "#e63939", 320, 9, 260);
+        if (!saveData.endings.includes(nodeId)) { saveData.endings.push(nodeId); saveNow(); }
+        ui.winTitle.textContent = L(node.title); ui.winSub.textContent = L(node.desc); ui.winOverlay.classList.remove("hidden");
+      } else if (node.active) { AUDIO.mode = "tension"; AUDIO.duck(false); startActive(node.active); }
+      else { AUDIO.mode = "sneaky"; AUDIO.duck(false); AUDIO.hmm(); }
+      updateHud();
+    }
+
+    function revealFail() {
+      if (failShown) return;
+      const node = GRAPH.nodes[currentId]; if (!node || !node.fail) return;
+      failShown = true; ui.skipHint.classList.add("hidden"); AUDIO.stamp(); JUICE.shake(0.55);
+      const isNew = !saveData.fails.includes(currentId);
+      if (isNew) saveData.fails.push(currentId);
+      saveData.failCount++; saveNow(); updateHud();
+      ui.failNewTag.classList.toggle("hidden", !isNew);
+      ui.failTagline.textContent = L(node.tagline);
+      ui.failCountCorner.textContent = `Fail Count: ${saveData.failCount}`;
+      ui.failOverlay.classList.remove("hidden");
+    }
+
+    function startActive(cfg) {
+      ui.actionBar.classList.remove("hidden");
+      ui.actionHead.textContent = cfg.title; ui.actionSub.textContent = cfg.sub;
+      ui.actionDots.classList.add("hidden"); ui.meterTrack.classList.add("hidden"); ui.meterZone.classList.add("hidden"); ui.meterNeedle.classList.add("hidden"); ui.timerTrack.classList.add("hidden");
+      ui.actionDots.innerHTML = ""; ui.actionBtns.innerHTML = "";
+
+      if (cfg.kind === "mash") {
+        act = { kind: "mash", cfg, val: 0, timeElapsed: 0 };
+        ui.meterTrack.classList.remove("hidden"); ui.timerTrack.classList.remove("hidden");
+        ui.meterFill.style.width = "0%"; ui.meterFill.style.display = "block";
+        const b = document.createElement("button"); b.type = "button"; b.textContent = cfg.btn; b.onclick = () => triggerMash();
+        ui.actionBtns.appendChild(b);
+      } else if (cfg.kind === "stealth") {
+        act = { kind: "stealth", cfg, cycle: 0, watching: false, dashing: false, dashP: 0 };
+        const go = document.createElement("button"); go.type = "button"; go.textContent = "SNEAK TO GRATE! (SPACE)"; go.onclick = () => triggerStealthDash();
+        ui.actionBtns.appendChild(go);
+      } else if (cfg.kind === "timing") {
+        act = { kind: "timing", cfg, round: 0, m: 0.08, dir: 1, zStart: 0.38, zW: cfg.zoneWidth };
+        for (let i = 0; i < cfg.rounds; i++) ui.actionDots.innerHTML += '<div class="action-dot"></div>';
+        ui.actionDots.classList.remove("hidden"); ui.meterTrack.classList.remove("hidden"); ui.meterZone.classList.remove("hidden"); ui.meterNeedle.classList.remove("hidden"); ui.meterFill.style.display = "none";
+        ui.meterZone.style.left = `${act.zStart * 100}%`; ui.meterZone.style.width = `${act.zW * 100}%`;
+        const b = document.createElement("button"); b.type = "button"; b.textContent = "DODGE! (SPACE)"; b.onclick = () => hitTiming(); ui.actionBtns.appendChild(b);
+      } else if (cfg.kind === "reflex") {
+        act = { kind: "reflex", cfg, round: 0, target: Math.random() < 0.5 ? "L" : "R", timeLeft: cfg.timeLimit, maxTime: cfg.timeLimit };
+        for (let i = 0; i < cfg.rounds; i++) ui.actionDots.innerHTML += '<div class="action-dot"></div>';
+        ui.actionDots.classList.remove("hidden"); ui.timerTrack.classList.remove("hidden"); drawReflexBtns();
+      } else if (cfg.kind === "chase") {
+        act = { kind: "chase", cfg, hazards: cfg.hazards, round: 0, progress: 0, playerLane: "mid", speed: 0.44 };
+        for (let i = 0; i < cfg.hazards.length; i++) ui.actionDots.innerHTML += '<div class="action-dot"></div>';
+        ui.actionDots.classList.remove("hidden");
+        const up = document.createElement("button"); up.type = "button"; up.textContent = "JUMP (W/▲)"; up.onclick = () => { act.playerLane = "up"; AUDIO.click(); };
+        const dn = document.createElement("button"); dn.type = "button"; dn.className = "alt"; dn.textContent = "DUCK (S/▼)"; dn.onclick = () => { act.playerLane = "down"; AUDIO.click(); };
+        ui.actionBtns.append(up, dn);
+      } else if (cfg.kind === "objection") {
+        act = { kind: "objection", cfg, idx: 0, timer: 0, dur: 2.7 };
+        ui.actionSub.textContent = cfg.statements[0].text; ui.timerTrack.classList.remove("hidden");
+        const ob = document.createElement("button"); ob.type = "button"; ob.className = "danger"; ob.textContent = "OBJECTION! (SPACE)"; ob.onclick = () => hitObjection(); ui.actionBtns.appendChild(ob);
+      }
+    }
+
+    function markDots(n) { Array.from(ui.actionDots.children).forEach((d, i) => d.classList.toggle("ok", i < n)); }
+
+    function triggerMash() {
+      if (!act || act.kind !== "mash") return;
+      act.val++;
+      if (currentId === "nrg_charge") { AUDIO.sip(); JUICE.shake(0.18); }
+      else { AUDIO.saw(); JUICE.shake(0.14); JUICE.burst(currentId === "saw_window" ? 895 : 145, currentId === "saw_window" ? 390 : 420, 7, "#ffe066", 200, 5, 340); }
+      ui.meterFill.style.width = `${clamp(act.val / act.cfg.target, 0, 1) * 100}%`;
+      if (act.val >= act.cfg.target) goto(act.cfg.onPass);
+    }
+
+    function triggerStealthDash() {
+      if (!act || act.kind !== "stealth" || act.dashing) return;
+      if (act.watching) { AUDIO.alert(); goto(act.cfg.onFail); }
+      else { act.dashing = true; AUDIO.pop(); JUICE.word("QUIET!", 500, 320, "#24a896", 46); }
+    }
+
+    function hitTiming() {
+      if (!act || act.kind !== "timing") return;
+      if (act.m >= act.zStart && act.m <= act.zStart + act.zW) {
+        act.round++; markDots(act.round); AUDIO.clang(); JUICE.word("NICE!", 640, 320, "#2bd4b6", 54);
+        if (act.round >= act.cfg.rounds) goto(act.cfg.onPass);
+        else { act.zStart = 0.14 + Math.random() * 0.56; ui.meterZone.style.left = `${act.zStart * 100}%`; }
+      } else goto(act.cfg.onFail);
+    }
+
+    function drawReflexBtns() {
+      ui.actionBtns.innerHTML = "";
+      [["L", "← DODGE (A)"], ["R", "COUNTER (D) →"]].forEach(([k, lbl]) => {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = lbl;
+        if (k !== act.target) b.className = "alt"; b.onclick = () => hitReflex(k); ui.actionBtns.appendChild(b);
+      });
+    }
+    function hitReflex(k) {
+      if (!act || act.kind !== "reflex") return;
+      if (k === act.target) {
+        act.round++; markDots(act.round); AUDIO.clang(); JUICE.word("POW!", 660, 320, "#f5b833", 58);
+        if (act.round >= act.cfg.rounds) goto(act.cfg.onPass);
+        else { act.target = act.target === "L" ? "R" : "L"; act.timeLeft = act.maxTime; drawReflexBtns(); }
+      } else goto(act.cfg.onFail);
+    }
+    function hitObjection() {
+      if (!act || act.kind !== "objection") return;
+      if (act.cfg.statements[act.idx].bad) { JUICE.word("OBJECTION!", 640, 290, "#f5b833", 72); goto(act.cfg.onPass); }
+      else goto(act.cfg.onFail);
+    }
+
+    function updateActive(dt) {
+      if (!act) return;
+      if (act.kind === "mash") {
+        act.timeElapsed += dt;
+        ui.timerFill.style.width = `${(1 - clamp(act.timeElapsed / act.cfg.timeLimit, 0, 1)) * 100}%`;
+        if (act.timeElapsed >= act.cfg.timeLimit) goto(act.cfg.onFail);
+      } else if (act.kind === "stealth") {
+        act.cycle = (act.cycle + dt) % 4.0;
+        act.watching = act.cycle > 2.35;
+        ui.actionSub.textContent = act.watching ? "GUARD IS WATCHING — HOLD STILL!" : "GUARD LOOKS AWAY — DASH NOW!";
+        if (act.dashing) {
+          act.dashP += dt * 1.65;
+          if (act.watching) { AUDIO.alert(); goto(act.cfg.onFail); }
+          else if (act.dashP >= 1) goto(act.cfg.onPass);
+        }
+      } else if (act.kind === "timing") {
+        act.m += act.dir * act.cfg.speed * dt;
+        if (act.m >= 0.96) { act.m = 0.96; act.dir = -1; } if (act.m <= 0.04) { act.m = 0.04; act.dir = 1; }
+        ui.meterNeedle.style.left = `${act.m * 100}%`;
+      } else if (act.kind === "reflex") {
+        act.timeLeft -= dt; ui.timerFill.style.width = `${clamp(act.timeLeft / act.maxTime, 0, 1) * 100}%`;
+        if (act.timeLeft <= 0) goto(act.cfg.onFail);
+      } else if (act.kind === "chase") {
+        act.progress += act.speed * dt;
+        const hz = act.hazards[act.round];
+        ui.actionSub.textContent = hz === "BARRICADE" ? "BARRICADE — JUMP (W / ▲)!" : `${hz} — DUCK (S / ▼)!`;
+        if (act.progress >= 1) {
+          if (act.playerLane === (hz === "BARRICADE" ? "up" : "down")) {
+            act.round++; act.progress = 0; act.playerLane = "mid"; markDots(act.round);
+            if (act.round >= act.cfg.hazards.length) goto(act.cfg.onPass);
+          } else goto(act.cfg.onFail);
+        }
+      } else if (act.kind === "objection") {
+        act.timer += dt; ui.timerFill.style.width = `${(1 - clamp(act.timer / act.dur, 0, 1)) * 100}%`;
+        if (act.timer >= act.dur) { act.timer = 0; act.idx = (act.idx + 1) % act.cfg.statements.length; ui.actionSub.textContent = act.cfg.statements[act.idx].text; }
+      }
+    }
+
+    // Canvas Hit-Testing
+    function canvasCoords(e) { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * 1280, y: ((e.clientY - r.top) / r.height) * 720 }; }
+    function findChoiceAt(pt) {
+      const node = GRAPH.nodes[currentId]; if (!node || !node.choices || modalsOpen > 0) return -1;
+      for (let i = 0; i < node.choices.length; i++) { const c = node.choices[i], dx = pt.x - c.x, dy = pt.y - c.y; if (dx * dx + dy * dy <= 76 * 76) return i; }
+      return -1;
+    }
+
+    canvas.addEventListener("mousemove", (e) => { const idx = findChoiceAt(canvasCoords(e)); if (idx !== hoveredIdx && idx >= 0) AUDIO.hover(); hoveredIdx = idx; canvas.classList.toggle("pointer", idx >= 0); });
+    canvas.addEventListener("click", (e) => {
+      if (modalsOpen > 0 || inputLock > 0) return; AUDIO.ensure();
+      const node = GRAPH.nodes[currentId];
+      if (node && node.cutscene) { goto(node.next); return; }
+      if (node && node.fail && !failShown) { revealFail(); return; }
+      if (act && act.kind === "mash") { triggerMash(); return; }
+      if (act && act.kind === "stealth") { triggerStealthDash(); return; }
+      const idx = findChoiceAt(canvasCoords(e));
+      if (idx >= 0) { AUDIO.click(); goto(node.choices[idx].to); }
+    });
+
+    // Map & Modals
+    function buildMap() {
+      ui.mapBody.innerHTML = "";
+      const secs = [
+        { t: "Start — Cell #402", cp: ["intro"], fails: ["fail_nrg", "fail_teleport", "fail_rocket"], win: null },
+        { t: "Route 1 — Sneaky Escapist", cp: ["cell_bars", "sneak_hall", "sneak_vent", "laser_room", "rooftop"], fails: ["fail_window", "fail_guard_cup", "fail_vent_chef", "fail_vent_fan", "fail_laser", "fail_plunger", "fail_rope"], win: "win_sneaky" },
+        { t: "Route 2 — Badass Bust Out", cp: ["tunnel_drop", "basement_exit", "chase_qte"], fails: ["fail_tackle", "fail_door_bounce", "fail_pin", "fail_chase"], win: "win_badass" },
+        { t: "Route 3 — Lawyered Up", cp: ["lawyer_call", "courtroom_qte"], fails: ["fail_bribe", "fail_cake_blame", "fail_objection"], win: "win_lawyer" }
+      ];
+      secs.forEach((s) => {
+        const card = document.createElement("div"); card.className = "route-card";
+        card.innerHTML = `<h3><span>${s.t}</span><span>${s.fails.filter((f) => saveData.fails.includes(f)).length}/${s.fails.length} FAILS</span></h3>`;
+        const row = document.createElement("div"); row.className = "chip-row";
+        s.cp.forEach((id) => { const ok = saveData.visited.includes(id), b = document.createElement("button"); b.type = "button"; b.className = `map-pill ${ok ? "go" : ""}`; b.disabled = !ok; b.textContent = ok ? `GO: ${GRAPH.nodes[id].tag}` : "???"; b.onclick = () => { closeModal(ui.modalMap); goto(id); }; row.appendChild(b); });
+        s.fails.forEach((f) => { const seen = saveData.fails.includes(f), p = document.createElement("button"); p.type = "button"; p.disabled = true; p.className = `map-pill ${seen ? "fail" : ""}`; p.textContent = seen ? `✕ ${f.replace("fail_", "").replace(/_/g, " ")}` : "✕ ???"; row.appendChild(p); });
+        if (s.win) { const won = saveData.endings.includes(s.win), w = document.createElement("button"); w.type = "button"; w.disabled = true; w.className = `map-pill ${won ? "win" : ""}`; w.textContent = won ? `★ ${L(GRAPH.nodes[s.win].title)}` : "★ ENDING ???"; row.appendChild(w); }
+        card.appendChild(row); ui.mapBody.appendChild(card);
+      });
+    }
+    const openModal = (el) => { if (el.classList.contains("hidden")) { el.classList.remove("hidden"); modalsOpen++; } };
+    const closeModal = (el) => { if (!el.classList.contains("hidden")) { el.classList.add("hidden"); modalsOpen = Math.max(0, modalsOpen - 1); } };
+
+    document.getElementById("btnPlay").onclick = () => { AUDIO.click(); goto("intro_cutscene"); };
+    document.getElementById("btnTitleMap").onclick = () => { AUDIO.click(); buildMap(); openModal(ui.modalMap); };
+    document.getElementById("btnMap").onclick = () => { AUDIO.click(); buildMap(); openModal(ui.modalMap); };
+    document.getElementById("btnWinMap").onclick = () => { AUDIO.click(); buildMap(); openModal(ui.modalMap); };
+    document.getElementById("btnCloseMap").onclick = () => { AUDIO.click(); closeModal(ui.modalMap); };
+    document.getElementById("btnOpt").onclick = () => { AUDIO.click(); ui.optMusic.value = saveData.settings.musicVol; ui.optSfx.value = saveData.settings.sfxVol; ui.optShake.value = saveData.settings.shake; ui.optFlash.textContent = saveData.settings.reduceFlash ? "ON" : "OFF"; openModal(ui.modalOpt); };
+    document.getElementById("btnCloseOpt").onclick = () => { AUDIO.click(); closeModal(ui.modalOpt); };
+    document.getElementById("btnMute").onclick = () => { AUDIO.ensure(); saveData.settings.muted = !saveData.settings.muted; saveNow(); AUDIO.applyVol(); updateHud(); };
+    document.getElementById("btnRetry").onclick = () => { AUDIO.click(); goto((GRAPH.nodes[currentId] && GRAPH.nodes[currentId].retryTo) || "intro"); };
+    document.getElementById("btnWinPlay").onclick = () => { AUDIO.click(); goto("intro_cutscene"); };
+    document.getElementById("btnReset").onclick = () => { if (confirm("Reset all discovered fails and endings?")) { const k = saveData.settings; saveData = defaultSave(); saveData.settings = k; saveNow(); updateHud(); buildMap(); } };
+    ui.optMusic.oninput = () => { saveData.settings.musicVol = +ui.optMusic.value; saveData.settings.muted = false; AUDIO.ensure(); AUDIO.applyVol(); saveNow(); updateHud(); };
+    ui.optSfx.oninput   = () => { saveData.settings.sfxVol   = +ui.optSfx.value;   saveData.settings.muted = false; AUDIO.ensure(); AUDIO.applyVol(); saveNow(); updateHud(); };
+    ui.optShake.oninput = () => { saveData.settings.shake    = +ui.optShake.value; saveNow(); };
+    ui.optFlash.onclick = () => { saveData.settings.reduceFlash = !saveData.settings.reduceFlash; ui.optFlash.textContent = saveData.settings.reduceFlash ? "ON" : "OFF"; saveNow(); };
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { closeModal(ui.modalMap); closeModal(ui.modalOpt); return; }
+      if (modalsOpen > 0 || inputLock > 0) return;
+      const node = GRAPH.nodes[currentId];
+      if (e.key === "m" || e.key === "M") { buildMap(); openModal(ui.modalMap); return; }
+      if (node && node.cutscene && (e.key === " " || e.key === "Enter")) { e.preventDefault(); goto(node.next); return; }
+      if (node && node.fail) {
+        if (!failShown && (e.key === " " || e.key === "Enter")) { e.preventDefault(); revealFail(); return; }
+        if (failShown && (e.key === "r" || e.key === "R" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); document.getElementById("btnRetry").click(); return; }
+      }
+      if (act) {
+        if (e.repeat && (act.kind === "mash" || act.kind === "stealth" || act.kind === "timing" || act.kind === "objection")) return;
+        if (act.kind === "mash" && e.key === " ") { e.preventDefault(); triggerMash(); }
+        else if (act.kind === "stealth" && e.key === " ") { e.preventDefault(); triggerStealthDash(); }
+        else if (act.kind === "timing" && e.key === " ") { e.preventDefault(); hitTiming(); }
+        else if (act.kind === "reflex" && (e.key === "a" || e.key === "A" || e.key === "ArrowLeft")) hitReflex("L");
+        else if (act.kind === "reflex" && (e.key === "d" || e.key === "D" || e.key === "ArrowRight")) hitReflex("R");
+        else if (act.kind === "chase" && (e.key === "w" || e.key === "W" || e.key === "ArrowUp")) act.playerLane = "up";
+        else if (act.kind === "chase" && (e.key === "s" || e.key === "S" || e.key === "ArrowDown")) act.playerLane = "down";
+        else if (act.kind === "objection" && e.key === " ") { e.preventDefault(); hitObjection(); }
+        return;
+      }
+      if (node && node.choices) { const i = parseInt(e.key, 10) - 1; if (i >= 0 && i < node.choices.length) { AUDIO.click(); goto(node.choices[i].to); } }
+    });
+
+    // Main loop
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts; totalTime += dt;
+      if (modalsOpen === 0) {
+        sceneTime += dt; inputLock = Math.max(0, inputLock - dt); updateActive(dt);
+        const node = GRAPH.nodes[currentId];
+        if (node && node.cutscene && sceneTime >= node.dur) goto(node.next);
+        if (node && node.fail && !failShown && sceneTime >= node.dur) revealFail();
+      }
+      JUICE.update(dt);
+      ctx.save(); ctx.clearRect(0, 0, 1280, 720);
+      const s = JUICE.getShake(); ctx.translate(640 + s.ox, 360 + s.oy); ctx.rotate(s.rot); ctx.translate(-640, -360);
+      renderScene(ctx, currentId, sceneTime, totalTime, hoveredIdx);
+      JUICE.draw(ctx); ctx.restore();
+      requestAnimationFrame(loop);
+    }
+    updateHud(); requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

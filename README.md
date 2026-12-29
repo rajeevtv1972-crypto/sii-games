@@ -1,6 +1,6 @@
 # SII Games
 
-A free browser arcade with seven games. Arcade collection: Prism Sling (24 physics puzzle levels), Solar Drift (reflex arcade), Star Dodger (space shooter), and Silent Blade (stealth). The homepage has name/genre search, category filters and a local play-again shortcut; games launch inside a same-window player with a return-to-games control. Games pause on loss of focus or when the tab is hidden. Individual games may retain local progress or best scores. Physics collection: Rack Room (pool), Asphalt Trials (three-circuit driving time trial with 1–10 laps (default 2); clock starts when gas or brake is pressed), and Lunar Descent (landing simulator).
+A free browser arcade with eight games. Arcade collection: Prism Sling (24 physics puzzle levels), Solar Drift (reflex arcade), Star Dodger (space shooter), Silent Blade (stealth), and Void Relay (90-second arena survival). The homepage has name/genre search, category filters and a local play-again shortcut; games launch inside a same-window player with a return-to-games control. Games pause on loss of focus or when the tab is hidden. Individual games may retain local progress or best scores. Physics collection: Rack Room (pool), Asphalt Trials (three-circuit driving time trial with 1–10 laps (default 2); clock starts when gas or brake is pressed), and Lunar Descent (landing simulator).
 
 - Homepage: `index.html`
 - Prism Sling standalone (SDK disabled): `prism-sling/play.html`
@@ -8,6 +8,7 @@ A free browser arcade with seven games. Arcade collection: Prism Sling (24 physi
 - Solar Drift: `solar-drift/index.html`
 - Star Dodger: `Star Dodger/index.html`
 - Silent Blade: `Silent Blade/index.html`
+- Void Relay: `void-relay/index.html` (WASD/arrows or touch joystick; Space/touch Dash to evade; automatic pulses; `node --test void-relay/core.test.mjs`)
 
 - Rack Room: `rack-room/index.html`
 - Asphalt Trials: `asphalt-trials/index.html`
@@ -39,3 +40,5 @@ node prism-sling/tests/verify-levels.js
 Run `node --test rack-room/physics.test.cjs asphalt-trials/physics.test.cjs lunar-descent/tests/physics.test.cjs` for deterministic simulations. Run `python tests/physics-arcade-smoke.py` with Playwright and a local server (optional `SII_URL` and `CHROMIUM_PATH`). For Asphalt Trials, `python tests/asphalt-timer-smoke.py` checks the armed clock, gas/brake taps, pause, restart, and separate circuit and lap-count records. Run `python tests/asphalt-lap-results.py` for accelerated deterministic race completion, lap splits and record isolation in the browser. Run `python tests/arcade-quality-smoke.py` for library discovery, interrupted-play handling and stationary race rendering.
 
 Run `AXE_SCRIPT=/path/to/axe.min.js python tests/arcade-a11y-smoke.py` for automated mobile setup-screen WCAG A/AA checks (axe-core 4.13.0). This does not replace manual assistive technology testing.
+
+For the new arena, run `python tests/void-relay-smoke.py` against the local server, using the same Playwright setup. It checks movement, dash, pause/focus, mobile layouts, reduced motion, storage fallback and a deterministic complete run.

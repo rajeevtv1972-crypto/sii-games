@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <title>Void Relay — orbital arena</title>
+  <desc>Original vector illustration of a dark metallic arena, illuminated by a cyan relay ring, coral drones and golden energy shards.</desc>
+  <metadata>Original artwork created for SII Games' Void Relay. No external assets.</metadata>
+  <defs>
+    <radialGradient id="bg" cx=".58" cy=".40" r=".76">
+      <stop stop-color="#182941"/><stop offset=".53" stop-color="#0b1321"/><stop offset="1" stop-color="#04070c"/>
+    </radialGradient>
+    <linearGradient id="bevel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#54697b"/><stop offset=".48" stop-color="#202e40"/><stop offset=".83" stop-color="#101722"/><stop offset="1" stop-color="#060b13"/>
+    </linearGradient>
+    <linearGradient id="deck" x1=".15" y1="0" x2=".79" y2="1">
+      <stop stop-color="#283d51"/><stop offset=".42" stop-color="#111e2d"/><stop offset="1" stop-color="#09111e"/>
+    </linearGradient>
+    <radialGradient id="energy" cx=".46" cy=".41" r=".66">
+      <stop stop-color="#92f7fa"/><stop offset=".34" stop-color="#20cfc8"/><stop offset=".71" stop-color="#115d7e"/><stop offset="1" stop-color="#081e38"/>
+    </radialGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2=".9" y2="1">
+      <stop stop-color="#fb8459"/><stop offset=".36" stop-color="#c45144"/><stop offset="1" stop-color="#3c2430"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" x2=".85" y1="0" y2="1">
+      <stop stop-color="#fff8bf"/><stop offset=".36" stop-color="#e9bb4d"/><stop offset="1" stop-color="#96602b"/>
+    </linearGradient>
+    <radialGradient id="cyanHalo">
+      <stop stop-color="#41f4ec" stop-opacity=".38"/><stop offset=".48" stop-color="#12b2c8" stop-opacity=".17"/><stop offset="1" stop-color="#12b2c8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx=".55" cy=".44" r=".78">
+      <stop offset=".30" stop-color="#030509" stop-opacity="0"/><stop offset="1" stop-color="#030509" stop-opacity=".78"/>
+    </radialGradient>
+    <pattern id="grid" width="29" height="29" patternUnits="userSpaceOnUse">
+      <path d="M0 0H29V29" fill="none" stroke="#7892a3" stroke-opacity=".16" stroke-width=".7"/>
+      <circle cx="0" cy="0" r="1.1" fill="#a2d1d9" opacity=".32"/>
+    </pattern>
+    <clipPath id="arenaClip"><path d="M-294-139H294L332-100V100L294 139H-294L-332 100V-100Z"/></clipPath>
+    <filter id="glow" x="-75%" y="-75%" width="250%" height="250%">
+      <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="smallGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="2.1" result="h"/><feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <g id="drone">
+      <ellipse cy="8" rx="24" ry="12" fill="#01030a" opacity=".8"/>
+      <path d="M0-18 25 14 0 7-25 14Z" fill="#111b2a" stroke="#03070e" stroke-width="2"/>
+      <path d="M0-24 25 9 15 5 0-3-15 5-25 9Z" fill="url(#armor)" stroke="#ff9a72" stroke-width="1.2"/>
+      <path d="M0-24V-3L15 5 25 9Z" fill="#3c2d39" opacity=".68"/>
+      <path d="M-16 3 0-11 16 3" fill="none" stroke="#ffca95" stroke-opacity=".79" stroke-width="1.4"/>
+      <path d="M-8-4 0-12 8-4 0 1Z" fill="#ffd5ad" stroke="#ff6746" stroke-width="1.1" filter="url(#smallGlow)"/>
+    </g>
+    <g id="shard">
+      <circle r="12" fill="#c58b28" opacity=".2" filter="url(#smallGlow)"/>
+      <path d="M0-9 7-1 0 8-7-1Z" fill="url(#gold)" stroke="#fff4c9" stroke-width=".9"/>
+      <path d="M0-9V8L7-1Z" fill="#aa732c" opacity=".49"/>
+    </g>
+    <g id="bolt">
+      <circle r="3.1" fill="#080f1a" stroke="#405366"/>
+      <path d="M-1.5 0H1.5" stroke="#9ab0bf" stroke-opacity=".5" stroke-width=".8"/>
+    </g>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <path d="M0 111 800 20M0 161 800 70M0 444 800 340M0 494 800 390M40 0 800 270M0 0 800 285" fill="none" stroke="#6c8caa" stroke-width=".7" opacity=".10"/>
+  <!-- Isometric-scaled steel deck and distinct lowered, heavy frame. -->
+  <g transform="translate(423 227) rotate(-9) skewX(-8) scale(1 .88)">
+    <path d="M-313-158H313L354-117V121L313 166H-313L-354 121V-117Z" transform="translate(0 18)" fill="#03060b" stroke="#182432" stroke-width="4"/>
+    <path d="M-310-155H310L352-113V113L310 155H-310L-352 113V-113Z" fill="url(#bevel)" stroke="#5a7386" stroke-width="1.5"/>
+    <path d="M-294-139H294L332-100V100L294 139H-294L-332 100V-100Z" fill="url(#deck)" stroke="#080d17" stroke-width="4"/>
+    <g clip-path="url(#arenaClip)">
+      <rect x="-334" y="-142" width="668" height="284" fill="url(#grid)"/>
+      <circle r="210" fill="url(#cyanHalo)"/>
+      <path d="M0-145V145M-334 0H334M-236-145 236 145M236-145-236 145" stroke="#4e9fb0" stroke-opacity=".10" fill="none"/>
+      <path d="M-274-118H274L308-84V84L274 118H-274L-308 84V-84Z" fill="none" stroke="#7e9dad" stroke-opacity=".33" stroke-width="1.2" stroke-dasharray="9 7"/>
+      <g stroke="#637f91" stroke-opacity=".36" fill="none" stroke-width="1.4">
+        <path d="M-290-92H-240L-213-65H-151M290-92H240L213-65H151M-290 92H-240L-213 65H-151M290 92H240L213 65H151"/>
+      </g>
+    </g>
+    <!-- Perimeter conductor tracks. -->
+    <path d="M-305-146H305L342-109V109L305 146H-305L-342 109V-109Z" fill="none" stroke="#070c15" stroke-width="3"/>
+    <path d="M-307-148H-180M180-148H307L344-111V-69M344 69V111L307 148H180M-180 148H-307L-344 111V69M-344-69V-111L-307-148" fill="none" stroke="#38d6d3" stroke-opacity=".64" stroke-width="1.2"/>
+    <g fill="#48e9de" opacity=".85" filter="url(#smallGlow)">
+      <rect x="-166" y="-150" width="20" height="3" rx="1.5"/><rect x="146" y="-150" width="20" height="3" rx="1.5"/>
+      <rect x="-166" y="147" width="20" height="3" rx="1.5"/><rect x="146" y="147" width="20" height="3" rx="1.5"/>
+      <rect x="-346" y="-50" width="3" height="54" rx="1.5"/><rect x="343" y="-4" width="3" height="54" rx="1.5"/>
+    </g>
+    <g>
+      <use href="#bolt" x="-311" y="-132"/><use href="#bolt" x="311" y="-132"/><use href="#bolt" x="-311" y="132"/><use href="#bolt" x="311" y="132"/>
+      <use href="#bolt" x="-200" y="-147"/><use href="#bolt" x="200" y="-147"/><use href="#bolt" x="-200" y="147"/><use href="#bolt" x="200" y="147"/>
+    </g>
+    <!-- A large directional pulse occupies the central surface. -->
+    <circle r="146" fill="none" stroke="#50e8dc" stroke-opacity=".22" stroke-width="1.4"/>
+    <circle r="118" stroke="#3cf2e1" stroke-opacity=".18" stroke-width="22" fill="none" filter="url(#glow)"/>
+    <circle r="118" stroke="#71fff0" stroke-opacity=".88" stroke-width="2.7" fill="none" filter="url(#smallGlow)"/>
+    <circle r="105" stroke="#269cae" stroke-opacity=".54" stroke-width="1" stroke-dasharray="3 8" fill="none"/>
+    <path d="M-118 0A118 118 0 0 1 0-118M118 0A118 118 0 0 1 0 118" fill="none" stroke="#d6fff9" stroke-linecap="round" stroke-width="3.7" filter="url(#smallGlow)"/>
+    <circle r="67" fill="#102b3d" fill-opacity=".66" stroke="#31a6b7" stroke-opacity=".6" stroke-width="1.3"/>
+    <circle r="49" fill="none" stroke="#8ddcd4" stroke-width="1.3" stroke-dasharray="19 7" opacity=".52"/>
+    <path d="M0-56V-42M56 0H42M0 56V42M-56 0H-42" stroke="#92fff4" stroke-width="1.7" filter="url(#smallGlow)"/>
+    <!-- Player relay: angular polished metal and bright teal center. -->
+    <ellipse cx="0" cy="10" rx="36" ry="29" fill="#02060e" opacity=".8"/>
+    <path d="M0-35 31-18 36 6 16 31-16 31-36 6-31-18Z" fill="#172d40" stroke="#07121d" stroke-width="5"/>
+    <path d="M0-39 31-20 35 3 16 25-16 25-35 3-31-20Z" fill="url(#bevel)" stroke="#a5d9de" stroke-width="1.8"/>
+    <path d="M0-31 26-15 25 2 10 19-10 19-25 2-26-15Z" fill="#081322" stroke="#5d8892" stroke-width="1.3"/>
+    <path d="M0-24 20-10 14 17-14 17-20-10Z" fill="url(#energy)" stroke="#bafcf1" stroke-width="1.5" filter="url(#smallGlow)"/>
+    <path d="M0-24V1L-14 17 14 17 20-10Z" fill="#105970" opacity=".46"/>
+    <path d="M-10-12 0-17 10-12" fill="none" stroke="#e2fff6" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M-31-20-22-15M31-20 22-15M-16 25-11 18M16 25 11 18" stroke="#63f5df" stroke-width="2.3" filter="url(#smallGlow)"/>
+    <!-- Threats converge on the player, leaving an open ring for the focal image. -->
+    <g transform="translate(-203 -68) rotate(117) scale(1.16)"><use href="#drone"/></g>
+    <g transform="translate(216 -80) rotate(-116) scale(1.08)"><use href="#drone"/></g>
+    <g transform="translate(202 87) rotate(-55) scale(1.26)"><use href="#drone"/></g>
+    <g transform="translate(-235 79) rotate(60) scale(.87)"><use href="#drone"/></g>
+    <g transform="translate(93 -122) rotate(180) scale(.76)"><use href="#drone"/></g>
+    <g transform="translate(0 160) scale(.93)"><use href="#drone"/></g>
+    <g>
+      <use href="#shard" x="-153" y="42"/><use href="#shard" x="-178" y="26" transform="rotate(7)"/>
+      <use href="#shard" x="140" y="-48"/><use href="#shard" x="158" y="-26"/><use href="#shard" x="173" y="-39"/>
+      <use href="#shard" x="-69" y="-77"/><use href="#shard" x="60" y="96"/>
+    </g>
+    <g fill="#78fdef" opacity=".6">
+      <circle cx="-121" cy="-48" r="1.5"/><circle cx="-141" cy="-61" r="2.2"/><circle cx="-135" cy="-24" r="1.1"/>
+      <circle cx="105" cy="94" r="2"/><circle cx="124" cy="83" r="1.1"/><circle cx="142" cy="67" r="1.3"/>
+    </g>
+  </g>
+  <rect width="800" height="500" fill="url(#vignette)"/>
+  <path d="M0 0H800V500H0Z" fill="none" stroke="#283e52" stroke-opacity=".65" stroke-width="3"/>
+</svg>

@@ -6,7 +6,7 @@ BASE=os.getenv("SII_URL","http://127.0.0.1:8820").rstrip("/")
 opt={"executable_path":os.getenv("CHROMIUM_PATH"),"args":["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]}
 u=urlsplit(os.getenv("https_proxy") or os.getenv("HTTPS_PROXY") or "")
 if BASE.startswith("https:") and u.netloc:opt["proxy"]={"server":u.scheme+"://"+u.netloc}
-CASES=[("prism-sling","#btn-play","#btn-resume"),("solar-drift","#playBtn","#resumeBtn"),("star-dodger","#startBtn","#resumeBtn"),("silent-blade","#btn-start","#btn-resume"),("rack-room","#menu-primary","#menu-primary"),("asphalt-trials","#primary","#primary"),("lunar-descent","#primary","#primary")]
+CASES=[("prism-sling","#btn-play","#btn-resume"),("solar-drift","#playBtn","#resumeBtn"),("star-dodger","#startBtn","#resumeBtn"),("silent-blade","#btn-start","#btn-resume"),("rack-room","#menu-primary","#menu-primary"),("asphalt-trials","#primary","#primary"),("void-relay","#start","#resume"),("lunar-descent","#primary","#primary")]
 baseline=os.getenv("SII_BASELINE")=="1"
 with sync_playwright() as w:
  b=w.chromium.launch(**opt)
@@ -22,13 +22,13 @@ with sync_playwright() as w:
    p.locator("#library-search").fill("rally")
    expect(p.locator(".game-card:visible")).to_have_count(1)
    expect(p.locator("#card-asphalt-trials")).to_be_visible()
-   expect(p.locator(".count")).to_have_text("1 of 7 games")
+   expect(p.locator(".count")).to_have_text("1 of 8 games")
    p.locator("#library-search").fill("no-this-game")
    expect(p.locator("#empty-library")).to_be_visible()
-   act(p.locator("#clear-library"));expect(p.locator(".game-card:visible")).to_have_count(7)
+   act(p.locator("#clear-library"));expect(p.locator(".game-card:visible")).to_have_count(8)
    act(p.locator('[data-filter="simulation"]'));expect(p.locator(".game-card:visible")).to_have_count(3)
-   act(p.locator('[data-filter="arcade"]'));expect(p.locator(".game-card:visible")).to_have_count(4)
-   act(p.locator('[data-filter="all"]'));expect(p.locator(".game-card:visible")).to_have_count(7)
+   act(p.locator('[data-filter="arcade"]'));expect(p.locator(".game-card:visible")).to_have_count(5)
+   act(p.locator('[data-filter="all"]'));expect(p.locator(".game-card:visible")).to_have_count(8)
   frame=p.frame_locator("#game-frame")
   for game,start,resume in CASES:
    act(p.locator("#card-"+game));expect(p.locator("#player")).to_be_visible()

@@ -13,7 +13,7 @@ with sync_playwright() as w:
  p=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce',ignore_https_errors=True)
  p.route('**/*',lambda r:r.abort() if any(d in r.request.url for d in ('googlesyndication.com','doubleclick.net','google-analytics.com')) else r.continue_())
  failures=[]
- for url in ['','rack-room/','asphalt-trials/','lunar-descent/','prism-sling/play.html','solar-drift/','Star%20Dodger/','Silent%20Blade/']:
+ for url in ['','rack-room/','asphalt-trials/','lunar-descent/','prism-sling/play.html','solar-drift/','Star%20Dodger/','Silent%20Blade/','void-relay/']:
   p.goto(base+'/'+url,wait_until='domcontentloaded')
   p.add_script_tag(path=os.environ['AXE_SCRIPT'])
   result=p.evaluate("async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})")

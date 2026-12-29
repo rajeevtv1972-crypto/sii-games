@@ -32,6 +32,8 @@ with sync_playwright() as w:
   frame=p.frame_locator("#game-frame")
   for game,start,resume in CASES:
    act(p.locator("#card-"+game));expect(p.locator("#player")).to_be_visible()
+   # A visible button can precede its script on a cold production load.
+   p.locator("#game-frame").element_handle().content_frame().wait_for_load_state("load")
    expect(frame.locator(start)).to_be_enabled()
    if game=="asphalt-trials":
     g=frame.locator("body")

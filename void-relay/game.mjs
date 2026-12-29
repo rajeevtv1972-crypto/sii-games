@@ -280,4 +280,5 @@ function frame(ts){
   }else if(dirty){render(1);dirty=false;}
   requestAnimationFrame(frame);
 }
+buttons.start.disabled=false;$('sound').disabled=false;$('motion').disabled=false;
 setSettings();setScreen('menu');updateHUD();resize();requestAnimationFrame(frame);

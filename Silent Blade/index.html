@@ -702,6 +702,21 @@
         gap: 10px;
       }
     }
+    /* Silent Blade: practical, readable cinematic HUD above the scene. */
+    #toast-banner { max-width:calc(100% - 24px); width:max-content; white-space:normal; text-align:center; border:1px solid #5b7e7960; border-radius:12px; }
+    .hud-pill { background:linear-gradient(145deg,#17282beF,#101c20f5); border:1px solid #52666a70; box-shadow:0 4px 12px #060b1099; }
+    .icon-btn { border-color:#52666a70; }
+    .sii-blade .overlay .card { background:linear-gradient(155deg,#1c3032f5,#101b22f5); border-color:#66867b70; }
+    .sii-blade .overlay .title { color:#e5f4e9; text-shadow:0 2px 14px #4aa48455; }
+    .sii-blade .overlay .level-pill { background:linear-gradient(145deg,#304342,#182829); }
+    .sii-blade .overlay .level-pill.selected { color:#d2ffea; border-color:#62a892; }
+    .sii-blade .overlay .btn.primary { background:linear-gradient(145deg,#85d3ae,#4c9e8a); color:#0b211c; }
+    .sii-blade .touch-btn,.sii-blade #joystick-base { border:1px solid #647f785e; background:linear-gradient(145deg,#294240ed,#142428ed); }
+    .sii-blade #joystick-knob { background:linear-gradient(145deg,#58766f,#1b3636); }
+    @media(max-width:600px){
+      #toast-banner { top:auto; bottom:calc(max(22px,env(safe-area-inset-bottom)) + 152px); padding:8px 12px; font-size:12px; line-height:1.35; }
+    }
+    @media(prefers-reduced-motion:reduce){#toast-banner{transition:none}}
   </style>
 <link rel="stylesheet" href="/assets/game-skin.css?v=1">
 </head>
@@ -1001,7 +1016,7 @@
       };
 
       const COLOR = {
-        bgVoid: "#151c28",
+        bgVoid: "#111b20",
         floorA: "#1b2434",
         floorB: "#1e2839",
         carpetA: "#311e33",
@@ -2313,10 +2328,10 @@
           layer.height=Math.min(384,layer.height);
           const c=layer.getContext('2d');
           const t = c.createLinearGradient(0,0,layer.width,layer.height);
-          t.addColorStop(0, 'rgba(52,91,150,.13)'); t.addColorStop(.56,'rgba(0,0,0,0)'); t.addColorStop(1,'rgba(135,69,29,.09)');
+          t.addColorStop(0, 'rgba(45,94,110,.10)'); t.addColorStop(.56,'rgba(0,0,0,0)'); t.addColorStop(1,'rgba(137,86,37,.06)');
           c.fillStyle=t; c.fillRect(0,0,layer.width,layer.height);
           const v=c.createRadialGradient(layer.width*.5,layer.height*.5,Math.min(layer.width,layer.height)*.24,layer.width*.5,layer.height*.5,Math.hypot(layer.width,layer.height)*.54);
-          v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(.7,'rgba(4,8,15,.06)'); v.addColorStop(1,'rgba(4,8,15,.33)');
+          v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(.7,'rgba(4,8,15,.06)'); v.addColorStop(1,'rgba(4,9,12,.25)');
           c.fillStyle=v; c.fillRect(0,0,layer.width,layer.height);
           cinemaGrade=layer; cinemaGradeW=w; cinemaGradeH=h;
         }
@@ -2333,237 +2348,205 @@
       }
       function cinemaActorShadow(x,y,rx,ry) {
         const p=cinemaLamp(x,y), a=p?Math.atan2(y-p.y,x-p.x):Math.PI*.35;
-        const length=p?Math.max(5,14-Math.hypot(x-p.x,y-p.y)*.045):5;
-        const sx=Math.cos(a)*length,sy=Math.sin(a)*length;
-        ctx.save();
-        const g=ctx.createRadialGradient(sx,sy,0,sx,sy,rx*1.65);
-        g.addColorStop(0,'rgba(2,5,10,.58)');g.addColorStop(.6,'rgba(2,5,10,.28)');g.addColorStop(1,'rgba(2,5,10,0)');
-        ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(sx,sy,rx*1.65,ry*1.4,a,0,Math.PI*2);ctx.fill();
+        const length=p?Math.max(7,21-Math.hypot(x-p.x,y-p.y)*.06):7;
+        ctx.save();ctx.rotate(a);
+        ctx.translate(length*.4,0);ctx.scale(1.5,.76);
+        const g=ctx.createRadialGradient(0,0,1,0,0,rx*1.5);
+        g.addColorStop(0,'rgba(2,6,8,.70)');g.addColorStop(.6,'rgba(2,6,8,.35)');g.addColorStop(1,'rgba(2,6,8,0)');
+        ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,rx*1.5,ry*1.38,0,0,Math.PI*2);ctx.fill();
         ctx.restore();
       }
+      // One baked texture atlas per session. Rough mineral/cloth patterns are
+      // original, seeded Canvas artwork rather than a per-frame pixel effect.
+      function makeStoneAtlas(wall, palette) {
+        return Array.from({length:8}, (_,variant) => {
+          const c=document.createElement('canvas');c.width=c.height=TILE;
+          const g=c.getContext('2d');
+          const h=tileHash(variant,wall?51:27,29);
+          const base=wall?palette[1]:palette[0];
+          const shade=(d)=>'rgb('+base.map(v=>Math.round(v+d+(h-.5)*10)).join(',')+')';
+          const bevel=g.createLinearGradient(0,0,TILE,TILE);
+          bevel.addColorStop(0,shade(11));bevel.addColorStop(.52,shade(0));bevel.addColorStop(1,shade(-10));
+          g.fillStyle='#111c1f';g.fillRect(0,0,TILE,TILE);
+          g.fillStyle=bevel;
+          g.beginPath();g.moveTo(4,1);g.lineTo(43,1);g.lineTo(47,5);g.lineTo(46,43);g.lineTo(42,47);g.lineTo(4,46);g.lineTo(1,42);g.lineTo(1,5);g.closePath();g.fill();
+          g.save();g.clip();
+          // Mottled mineral clusters followed by fine surface pitting.
+          for(let j=0;j<22;j++){
+            const x=tileHash(j,variant,81)*48,y=tileHash(j,variant,82)*48;
+            const r=2+tileHash(j,variant,83)*6;
+            const m=g.createRadialGradient(x,y,0,x,y,r);
+            m.addColorStop(0,j%2?'rgba(158,179,155,.09)':'rgba(4,11,15,.20)');
+            m.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=m;g.fillRect(x-r,y-r,r*2,r*2);
+          }
+          for(let j=0;j<170;j++){
+            const x=tileHash(j,variant,91)*48,y=tileHash(j,variant,92)*48;
+            g.fillStyle=j%3===0?'rgba(171,193,179,.10)':'rgba(5,12,15,.15)';
+            g.fillRect(x,y,j%7===0?2:1,1);
+          }
+          // Hairline mineral seams; paired lighter edge suggests relief.
+          if(variant%3===1 || wall){
+            const x=7+variant*3;g.beginPath();g.moveTo(x,2);g.lineTo(x+4,11);g.lineTo(x-2,21);g.lineTo(x+5,29);g.lineTo(x+11,36);
+            g.strokeStyle='rgba(6,13,16,.43)';g.lineWidth=.9;g.stroke();
+            g.save();g.translate(.6,.7);g.strokeStyle='rgba(165,183,172,.16)';g.stroke();g.restore();
+          }
+          g.restore();
+          g.strokeStyle='rgba(173,191,179,.20)';g.lineWidth=1;
+          g.beginPath();g.moveTo(3,40);g.lineTo(3,6);g.lineTo(7,3);g.lineTo(42,3);g.stroke();
+          g.strokeStyle='rgba(4,12,16,.65)';g.beginPath();g.moveTo(5,45);g.lineTo(42,45);g.lineTo(45,41);g.lineTo(45,7);g.stroke();
+          return c;
+        });
+      }
+      // Six restrained material palettes; all keep the same visual hierarchy
+      // between solid walls, walkable paving, and blue hatched hiding spots.
+      const fortressPalettes=[
+        [[38,48,51],[64,73,74]], // Courtyard: damp limestone
+        [[47,43,39],[76,67,57]], // Keep: warm sandstone
+        [[43,47,60],[73,80,92]], // Citadel: cool granite
+        [[37,53,44],[63,78,64]], // Gardens: mossy stone
+        [[50,47,52],[78,72,74]], // Cloister: weathered ashlar
+        [[39,45,52],[62,73,80]]  // Vault: dark ironstone
+      ];
+      const materialAtlases=new Map();
+      function stageMaterials(){
+        if(!materialAtlases.has(currentLevelIndex)){
+          const palette=fortressPalettes[currentLevelIndex];
+          materialAtlases.set(currentLevelIndex,[makeStoneAtlas(false,palette),makeStoneAtlas(true,palette)]);
+        }
+        return materialAtlases.get(currentLevelIndex);
+      }
+      const foliageAtlas=Array.from({length:4},(_,v)=>{
+        const c=document.createElement('canvas');c.width=c.height=54;
+        const g=c.getContext('2d');
+        const base=g.createRadialGradient(27,23,3,27,27,25);
+        base.addColorStop(0,'#29483b');base.addColorStop(.72,'#203d31');base.addColorStop(1,'rgba(11,24,22,0)');
+        g.fillStyle=base;g.fillRect(0,0,54,54);
+        // Layered lance-shaped leaves, asymmetrical clusters and vein highlights.
+        for(let i=0;i<70;i++){
+          const a=tileHash(i,v,41)*Math.PI*2,r=Math.sqrt(tileHash(i,v,42))*20;
+          const x=27+Math.cos(a)*r,y=26+Math.sin(a)*r*.87;
+          const len=3.5+tileHash(i,v,43)*4,wide=1.5+tileHash(i,v,44)*1.9;
+          g.save();g.translate(x,y);g.rotate(a+tileHash(i,v,45)-.5);
+          const leaf=g.createLinearGradient(0,-wide,0,wide);
+          leaf.addColorStop(0,['#314d36','#476b43','#4b7355','#3d6552'][i%4]);leaf.addColorStop(1,'#172f2a');
+          g.fillStyle=leaf;g.beginPath();g.moveTo(-len,0);g.quadraticCurveTo(0,-wide*1.7,len,0);g.quadraticCurveTo(0,wide*1.5,-len,0);g.fill();
+          g.strokeStyle='rgba(179,194,129,.21)';g.lineWidth=.5;g.beginPath();g.moveTo(-len*.7,0);g.lineTo(len*.8,0);g.stroke();g.restore();
+        }
+        return c;
+      });
+      let lanternLightAtlas=[];
+      // A cached decorative light mask per brazier; it stops at masonry rather
+      // than washing through other rooms. This never changes the stealth rules.
+      function bakeLanternLighting(){
+        const R=156;
+        lanternLightAtlas=lanternPositions.map(p=>{
+          const c=document.createElement('canvas');c.width=c.height=R*2;
+          const g=c.getContext('2d');
+          g.translate(R,R);
+          g.beginPath();
+          for(let i=0;i<=144;i++){
+            const angle=i*Math.PI*2/144;
+            const d=Math.min(R,castRay(p.x,p.y,angle,R)+9);
+            const x=Math.cos(angle)*d,y=Math.sin(angle)*d;
+            if(i===0)g.moveTo(x,y);else g.lineTo(x,y);
+          }
+          g.closePath();g.clip();
+          const light=g.createRadialGradient(0,0,1,0,0,R);
+          light.addColorStop(0,'rgba(255,226,163,.71)');
+          light.addColorStop(.16,'rgba(245,174,84,.43)');
+          light.addColorStop(.48,'rgba(200,107,34,.17)');
+          light.addColorStop(1,'rgba(155,80,33,0)');
+          g.fillStyle=light;g.fillRect(-R,-R,R*2,R*2);
+          // Feather the baked edge, keeping the actual wall boundary readable.
+          const soft=document.createElement('canvas');soft.width=soft.height=R*2;
+          const sc=soft.getContext('2d');sc.filter='blur(2.5px)';sc.drawImage(c,0,0);
+          return {x:p.x-R,y:p.y-R,canvas:soft};
+        });
+      }
+
       function bakeStaticMap() {
-        staticCanvas.width = worldW;
-        staticCanvas.height = worldH;
-        const s = staticCtx;
-
-        s.fillStyle = COLOR.bgVoid;
-        s.fillRect(0, 0, worldW, worldH);
-
-        // Pass 1: Soft matte tiles, recessed shadow wells, and woven carpets
-        for (let ty = 0; ty < mapRows; ty++) {
-          for (let tx = 0; tx < mapCols; tx++) {
-            const t = grid[ty][tx];
-            const px = tx * TILE;
-            const py = ty * TILE;
-            const h = tileHash(tx, ty, currentLevelIndex + 1);
-
-            // Base matte slate plane
-            s.fillStyle = COLOR.bgVoid;
-            s.fillRect(px, py, TILE, TILE);
-
-            if (t === TILE_TYPE.CARPET) {
-              // Recessed royal carpet pad
-              roundRectPath(s, px + 2, py + 2, TILE - 4, TILE - 4, 9);
-              const cg = s.createLinearGradient(px, py, px + TILE, py + TILE);
-              cg.addColorStop(0, COLOR.carpetA);
-              cg.addColorStop(1, COLOR.carpetB);
-              s.fillStyle = cg;
-              s.fill();
-              s.strokeStyle = "rgba(245, 200, 107, 0.2)";
-              s.lineWidth = 1.2;
-              s.stroke();
-              // Soft diamond stitch
-              s.strokeStyle = "rgba(245, 200, 107, 0.14)";
-              s.beginPath();
-              s.moveTo(px + HALF_TILE, py + 11);
-              s.lineTo(px + TILE - 11, py + HALF_TILE);
-              s.lineTo(px + HALF_TILE, py + TILE - 11);
-              s.lineTo(px + 11, py + HALF_TILE);
-              s.closePath();
-              s.stroke();
-            } else if (t === TILE_TYPE.SHADOW) {
-              // Debossed / inset shadow hiding well (clearly recessed!)
-              roundRectPath(s, px + 2, py + 2, TILE - 4, TILE - 4, 10);
-              const sg = s.createLinearGradient(px, py, px + TILE, py + TILE);
-              sg.addColorStop(0, "#0c111b");
-              sg.addColorStop(1, "#161e2e");
-              s.fillStyle = sg;
-              s.fill();
-
-              // Inner recessed shadow (dark top-left, soft highlight bottom-right)
-              s.save();
-              roundRectPath(s, px + 2, py + 2, TILE - 4, TILE - 4, 10);
-              s.clip();
-              s.strokeStyle = "rgba(4, 6, 12, 0.85)";
-              s.lineWidth = 4;
-              s.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
-              s.strokeStyle = "rgba(76, 98, 138, 0.22)";
-              s.lineWidth = 2;
-              s.beginPath();
-              s.moveTo(px + 6, py + TILE - 3);
-              s.lineTo(px + TILE - 3, py + TILE - 3);
-              s.lineTo(px + TILE - 3, py + 6);
-              s.stroke();
-              // Subtle diagonal shadow hatch
-              s.strokeStyle = "rgba(110, 145, 225, 0.10)";
-              s.lineWidth = 1.6;
-              for (let d = -TILE; d < TILE * 2; d += 12) {
-                s.beginPath();
-                s.moveTo(px + d, py);
-                s.lineTo(px + d + TILE, py + TILE);
-                s.stroke();
-              }
-              s.restore();
-            } else {
-              // Tactile softly-beveled matte stone tile
-              roundRectPath(s, px + 2, py + 2, TILE - 4, TILE - 4, 8);
-              const fg = s.createLinearGradient(px, py, px + TILE, py + TILE);
-              if ((tx + ty) % 2 === 0) {
-                fg.addColorStop(0, "#1f293b");
-                fg.addColorStop(1, "#18202f");
-              } else {
-                fg.addColorStop(0, "#212c3f");
-                fg.addColorStop(1, "#1a2333");
-              }
-              s.fillStyle = fg;
-              s.fill();
-
-              // Soft top-left highlight & bottom-right shadow rim
-              s.strokeStyle = "rgba(72, 94, 132, 0.16)";
-              s.lineWidth = 1.1;
-              s.beginPath();
-              s.moveTo(px + 8, py + 2.5);
-              s.lineTo(px + TILE - 8, py + 2.5);
-              s.moveTo(px + 2.5, py + 8);
-              s.lineTo(px + 2.5, py + TILE - 8);
-              s.stroke();
-
-              s.strokeStyle = "rgba(6, 9, 16, 0.45)";
-              s.beginPath();
-              s.moveTo(px + 8, py + TILE - 2.5);
-              s.lineTo(px + TILE - 8, py + TILE - 2.5);
-              s.moveTo(px + TILE - 2.5, py + 8);
-              s.lineTo(px + TILE - 2.5, py + TILE - 8);
-              s.stroke();
-
-              if (h > 0.72) {
-                s.fillStyle = "rgba(130, 175, 240, 0.035)";
-                roundRectPath(s, px + 10, py + 12, 16, 6, 3);
-                s.fill();
+        staticCanvas.width=worldW;staticCanvas.height=worldH;
+        const s=staticCtx;
+        const [pavingAtlas,masonryAtlas]=stageMaterials();
+        s.fillStyle='#111b20';s.fillRect(0,0,worldW,worldH);
+        for(let ty=0;ty<mapRows;ty++)for(let tx=0;tx<mapCols;tx++){
+          const t=grid[ty][tx],x=tx*TILE,y=ty*TILE;
+          const v=Math.floor(tileHash(tx,ty,29)*8)%8;
+          s.drawImage(pavingAtlas[v],x,y);
+          if(!isSolidTile(t) && t!==TILE_TYPE.SHADOW && t!==TILE_TYPE.CARPET){
+            // Small weathered chips/moss in the grout near a wall; never a prop
+            // or an interactable object.
+            const beside=isSolidAt(tx-1,ty)||isSolidAt(tx,ty-1);
+            if(beside && v%3===0){
+              for(let j=0;j<8;j++){
+                s.fillStyle=j%2?'rgba(93,121,87,.20)':'rgba(13,27,25,.24)';
+                s.fillRect(x+tileHash(j,v,104)*10,y+tileHash(j,v,105)*42,2+tileHash(j,v,106)*2,1.2);
               }
             }
-
-            // Original mineral grain / textile relief, baked once per floor tile.
-            if (!isSolidTile(t)) {
-              s.save(); roundRectPath(s,px+3,py+3,TILE-6,TILE-6,7);s.clip();
-              s.fillStyle=cinemaGrain;s.fillRect(px+3,py+3,TILE-6,TILE-6);s.restore();
-            }
-            // Soft ambient wall shadow underneath north walls
-            if (!isSolidTile(t) && ty > 0 && isSolidAt(tx, ty - 1)) {
-              const grad = s.createLinearGradient(0, py, 0, py + 16);
-              grad.addColorStop(0, "rgba(6, 9, 16, 0.62)");
-              grad.addColorStop(1, "rgba(6, 9, 16, 0)");
-              s.fillStyle = grad;
-              s.fillRect(px, py, TILE, 16);
+          }
+          if(t===TILE_TYPE.CARPET){
+            const carpet=s.createLinearGradient(x,y,x+TILE,y+TILE);
+            carpet.addColorStop(0,'#683c48');carpet.addColorStop(1,'#3a252e');
+            s.fillStyle=carpet;s.fillRect(x+2,y+2,TILE-4,TILE-4);
+            s.fillStyle=cinemaGrain;s.fillRect(x+3,y+3,TILE-6,TILE-6);
+            s.strokeStyle='#9b7951';s.lineWidth=1;s.strokeRect(x+5,y+5,TILE-10,TILE-10);
+            s.save();s.translate(x+24,y+24);s.rotate(Math.PI/4);
+            s.strokeStyle='rgba(201,154,92,.42)';s.strokeRect(-10,-10,20,20);s.strokeRect(-5,-5,10,10);
+            s.restore();
+          } else if(t===TILE_TYPE.SHADOW){
+            const shade=s.createLinearGradient(x,y,x+TILE,y+TILE);
+            shade.addColorStop(0,'rgba(8,13,25,.83)');shade.addColorStop(1,'rgba(11,22,37,.68)');
+            s.fillStyle=shade;s.fillRect(x+1,y+1,TILE-2,TILE-2);
+            s.strokeStyle='rgba(121,160,199,.24)';s.lineWidth=1;s.strokeRect(x+4,y+4,TILE-8,TILE-8);
+            // Diagonal hatch is the familiar gameplay marker for safe cover.
+            s.save();s.beginPath();s.rect(x+4,y+4,TILE-8,TILE-8);s.clip();
+            s.strokeStyle='rgba(112,149,187,.18)';
+            for(let d=-48;d<48;d+=10){s.beginPath();s.moveTo(x+d,y);s.lineTo(x+d+48,y+48);s.stroke();}
+            s.restore();
+          }
+          if(!isSolidTile(t)){
+            // Directional ambient occlusion at the foot of every solid boundary.
+            const edges=[[0,-1,x,y,x,y+14,x,y,48,14],[0,1,x,y+48,x,y+35,x,y+35,48,13],[-1,0,x,y,x+12,y,x,y,12,48],[1,0,x+48,y,x+35,y,x+35,y,13,48]];
+            for(const [dx,dy,x1,y1,x2,y2,rx,ry,rw,rh] of edges){
+              if(!isSolidAt(tx+dx,ty+dy))continue;
+              const g=s.createLinearGradient(x1,y1,x2,y2);
+              g.addColorStop(0,'rgba(3,10,15,.57)');g.addColorStop(1,'rgba(3,10,15,0)');
+              s.fillStyle=g;s.fillRect(rx,ry,rw,rh);
             }
           }
         }
-
-        // Pass 2: Soft extruded neumorphic wall blocks & carved lantern pedestals
-        for (let ty = 0; ty < mapRows; ty++) {
-          for (let tx = 0; tx < mapCols; tx++) {
-            const t = grid[ty][tx];
-            if (!isSolidTile(t)) continue;
-
-            const px = tx * TILE;
-            const py = ty * TILE;
-            const southOpen = ty + 1 < mapRows && !isSolidAt(tx, ty + 1);
-            const northOpen = ty - 1 >= 0 && !isSolidAt(tx, ty - 1);
-            const westOpen = tx - 1 >= 0 && !isSolidAt(tx - 1, ty);
-            const eastOpen = tx + 1 < mapCols && !isSolidAt(tx + 1, ty);
-
-            if (t === TILE_TYPE.LANTERN) {
-              // Soft extruded circular stone brazier pedestal
-              s.save();
-              s.shadowColor = "rgba(5, 8, 14, 0.85)";
-              s.shadowBlur = 10;
-              s.shadowOffsetX = 4;
-              s.shadowOffsetY = 5;
-              s.fillStyle = "#243045";
-              s.beginPath();
-              s.arc(px + HALF_TILE, py + HALF_TILE, 17, 0, Math.PI * 2);
-              s.fill();
-              s.restore();
-
-              s.strokeStyle = "rgba(104, 132, 178, 0.35)";
-              s.lineWidth = 1.5;
-              s.beginPath();
-              s.arc(px + HALF_TILE, py + HALF_TILE, 16.2, -2.5, 0.6);
-              s.stroke();
-
-              // Recessed dark oil bowl
-              s.beginPath();
-              s.arc(px + HALF_TILE, py + HALF_TILE, 10.5, 0, Math.PI * 2);
-              s.fillStyle = "#111622";
-              s.fill();
-              s.strokeStyle = "#9b7b48";
-              s.lineWidth = 2;
-              s.stroke();
-              continue;
-            }
-
-            // Soft bottom-right drop shadow cast by extruded wall block
-            if (southOpen || eastOpen) {
-              s.fillStyle = "rgba(5, 8, 15, 0.45)";
-              roundRectPath(s, px + 4, py + 5, TILE - 1, TILE - 1, 9);
-              s.fill();
-            }
-
-            // Extruded beveled wall surface
-            const wg = s.createLinearGradient(px, py, px + TILE, py + TILE);
-            wg.addColorStop(0, "#314059");
-            wg.addColorStop(1, "#222d41");
-            s.fillStyle = wg;
-            const r = (northOpen || westOpen || eastOpen || southOpen) ? 9 : 2;
-            roundRectPath(s, px + 1, py + 1, TILE - 2, TILE - 2, r);
-            s.fill();
-
-            // Rock grain and chiselled highlight follow the extruded wall face.
-            s.save();roundRectPath(s,px+2,py+2,TILE-4,TILE-4,r);s.clip();
-            s.fillStyle=cinemaGrain;s.fillRect(px+2,py+2,TILE-4,TILE-4);s.restore();
-            // Soft south skirt for crisp tabletop height
-            if (southOpen) {
-              s.fillStyle = COLOR.wallFace;
-              roundRectPath(s, px + 1, py + TILE - 13, TILE - 2, 12, 7);
-              s.fill();
-              s.fillStyle = "rgba(115, 145, 195, 0.2)";
-              s.fillRect(px + 8, py + TILE - 13, TILE - 16, 1.5);
-            }
-
-            // Soft top-left moonlit rim highlight (neumorphic key light)
-            s.strokeStyle = COLOR.wallTopRim;
-            s.lineWidth = 2.0;
-            if (northOpen) {
-              s.beginPath();
-              s.moveTo(px + 8, py + 2);
-              s.lineTo(px + TILE - 8, py + 2);
-              s.stroke();
-            }
-            if (westOpen) {
-              s.beginPath();
-              s.moveTo(px + 2, py + 8);
-              s.lineTo(px + 2, py + (southOpen ? TILE - 15 : TILE - 8));
-              s.stroke();
-            }
-            if (eastOpen) {
-              s.strokeStyle = "rgba(8, 11, 18, 0.65)";
-              s.beginPath();
-              s.moveTo(px + TILE - 2, py + 8);
-              s.lineTo(px + TILE - 2, py + (southOpen ? TILE - 15 : TILE - 8));
-              s.stroke();
-            }
+        for(let ty=0;ty<mapRows;ty++)for(let tx=0;tx<mapCols;tx++){
+          const t=grid[ty][tx];if(!isSolidTile(t))continue;
+          const x=tx*TILE,y=ty*TILE;
+          const v=Math.floor(tileHash(tx,ty,56)*8)%8;
+          if(t===TILE_TYPE.LANTERN){
+            s.save();s.translate(x+24,y+24);
+            const foot=s.createRadialGradient(-4,-5,3,0,0,21);
+            foot.addColorStop(0,'#596361');foot.addColorStop(.6,'#374443');foot.addColorStop(1,'#192327');
+            s.fillStyle=foot;s.beginPath();s.arc(0,0,21,0,Math.PI*2);s.fill();
+            s.fillStyle='#202625';s.beginPath();s.arc(0,0,13,0,Math.PI*2);s.fill();
+            s.strokeStyle='#94754c';s.lineWidth=3;s.stroke();
+            s.strokeStyle='#d1ab68';s.lineWidth=1;s.beginPath();s.arc(0,0,13.5,-2.7,-.2);s.stroke();
+            for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;s.fillStyle='#bc9b62';s.beginPath();s.arc(Math.cos(a)*17,Math.sin(a)*17,1.8,0,Math.PI*2);s.fill();}
+            s.restore();continue;
           }
+          const south=!isSolidAt(tx,ty+1);
+          s.fillStyle='#121c20';s.fillRect(x,y,TILE,TILE);
+          s.drawImage(masonryAtlas[v],x,y,48,south?36:48);
+          if(south){
+            const side=s.createLinearGradient(x,y+34,x,y+48);
+            side.addColorStop(0,'#384849');side.addColorStop(.28,'#263538');side.addColorStop(1,'#101c23');
+            s.fillStyle=side;s.fillRect(x+1,y+34,46,13);
+            s.fillStyle='rgba(145,166,150,.28)';s.fillRect(x+3,y+34,42,1.5);
+            s.strokeStyle='rgba(7,14,17,.53)';s.beginPath();s.moveTo(x+24,y+36);s.lineTo(x+24,y+47);s.stroke();
+          }
+          // Chiselled inset bands on broad wall crowns.
+          s.strokeStyle='rgba(13,23,26,.46)';s.lineWidth=1;
+          const split=15+(v%3)*7;
+          s.beginPath();s.moveTo(x+split,y+2);s.lineTo(x+split,y+(south?33:46));s.stroke();
+          s.strokeStyle='rgba(144,168,156,.12)';s.beginPath();s.moveTo(x+split+1,y+2);s.lineTo(x+split+1,y+(south?32:45));s.stroke();
         }
+        bakeLanternLighting();
       }
 
       /* ======================================================================
@@ -3223,7 +3206,8 @@
       function updateCamera(dt) {
         // Compute responsive zoom so mobile and desktop both have comfortable sightlines
         const minDim = Math.min(viewW, viewH);
-        const targetZoom = clamp(minDim / 560, 0.85, 1.32);
+        const baseZoom = clamp(minDim / 560, 0.88, 1.32);
+        const targetZoom = cinemaReduced.matches || gameState !== STATE.PLAYING ? baseZoom : baseZoom * (player.moving && !player.sneaking ? .975 : 1);
         cam.zoom = lerp(cam.zoom, targetZoom, clamp(dt * 8, 0, 1));
 
         let focusX = player.x;
@@ -3333,50 +3317,15 @@
       }
 
       function drawBushes() {
-        for (let ty = 0; ty < mapRows; ty++) {
-          for (let tx = 0; tx < mapCols; tx++) {
-            if (grid[ty][tx] !== TILE_TYPE.BUSH) continue;
-            const cx = tx * TILE + HALF_TILE;
-            const cy = ty * TILE + HALF_TILE;
-            const h = tileHash(tx, ty, 33);
-            const swayX = Math.sin(globalTime * 1.6 + tx * 0.7 + ty * 0.5) * 1.3;
-            const swayY = Math.cos(globalTime * 1.3 + ty * 0.8) * 0.8;
-
-            // Player proximity rustle jitter
-            let rx = 0;
-            if (player && dist(player.x, player.y, cx, cy) < 28 && player.moving) {
-              rx = Math.sin(globalTime * 28) * 2.2;
-            }
-
-            // Ground shadow under bush
-            ctx.fillStyle = "rgba(2, 6, 12, 0.45)";
-            ctx.beginPath();
-            ctx.ellipse(cx + 2, cy + 5, 22, 18, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Outer deep foliage clusters
-            ctx.fillStyle = COLOR.bushDeep;
-            ctx.beginPath();
-            ctx.arc(cx - 8 + swayX + rx, cy + 4 + swayY, 13, 0, Math.PI * 2);
-            ctx.arc(cx + 9 + swayX + rx, cy + 3 + swayY, 12.5, 0, Math.PI * 2);
-            ctx.arc(cx + swayX + rx, cy - 6 + swayY, 14, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Mid teal leaf layer
-            ctx.fillStyle = COLOR.bushMid;
-            ctx.beginPath();
-            ctx.arc(cx - 6 + swayX + rx, cy - 2 + swayY, 10, 0, Math.PI * 2);
-            ctx.arc(cx + 7 + swayX + rx, cy - 1 + swayY, 9.5, 0, Math.PI * 2);
-            ctx.arc(cx + 1 + swayX + rx, cy + 5 + swayY, 9.5, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Moonlit top leaf rim highlights
-            ctx.fillStyle = COLOR.bushHi;
-            ctx.beginPath();
-            ctx.arc(cx - 5 + swayX + rx, cy - 7 + swayY, 5.2 + h * 1.6, 0, Math.PI * 2);
-            ctx.arc(cx + 5 + swayX + rx, cy - 4 + swayY, 4.4, 0, Math.PI * 2);
-            ctx.fill();
-          }
+        const reduced=cinemaReduced.matches;
+        for(let ty=0;ty<mapRows;ty++)for(let tx=0;tx<mapCols;tx++){
+          if(grid[ty][tx]!==TILE_TYPE.BUSH)continue;
+          const x=tx*TILE+HALF_TILE,y=ty*TILE+HALF_TILE;
+          if(Math.abs(x-cam.x)>viewW/(2*cam.zoom)+48 || Math.abs(y-cam.y)>viewH/(2*cam.zoom)+48)continue;
+          const sway=reduced?0:Math.sin(globalTime*1.6+tx*.7+ty*.5)*.9;
+          const rustle=!reduced && player && dist(player.x,player.y,x,y)<28 && player.moving?Math.sin(globalTime*28)*1.6:0;
+          ctx.fillStyle='rgba(3,9,11,.47)';ctx.beginPath();ctx.ellipse(x+3,y+5,23,20,0,0,Math.PI*2);ctx.fill();
+          ctx.drawImage(foliageAtlas[(tx+ty*3)%4],x-27+sway+rustle,y-27);
         }
       }
 
@@ -3429,26 +3378,26 @@
       }
 
       function drawLanternGlows() {
-        for (let i = 0; i < lanternPositions.length; i++) {
-          const p = lanternPositions[i];
-          const flick = 0.88 + Math.sin(globalTime * 8.5 + i * 2.1) * 0.08 + Math.cos(globalTime * 15 + i) * 0.04;
-          const r = 104 * flick;
-
-          const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, r);
-          grad.addColorStop(0, "rgba(255, 196, 110, 0.36)");
-          grad.addColorStop(0.4, "rgba(255, 150, 68, 0.21)");
-          grad.addColorStop(1, "rgba(255, 120, 40, 0)");
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Inner flame core
-          ctx.fillStyle = "#ffe09a";
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 4.5 * flick, 0, Math.PI * 2);
-          ctx.fill();
+        ctx.save();
+        for(let i=0;i<lanternPositions.length;i++){
+          const p=lanternPositions[i], l=lanternLightAtlas[i];
+          if(Math.abs(p.x-cam.x)>viewW/(2*cam.zoom)+156 || Math.abs(p.y-cam.y)>viewH/(2*cam.zoom)+156)continue;
+          const flick=cinemaReduced.matches?1:.91+Math.sin(globalTime*7+i*2.1)*.06+Math.cos(globalTime*13+i)*.03;
+          if(l){
+            ctx.globalCompositeOperation='screen';ctx.globalAlpha=flick;
+            ctx.drawImage(l.canvas,l.x,l.y);
+            ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+          }
+          // Layered flame shape and warm metal highlight.
+          ctx.save();ctx.translate(p.x,p.y);
+          const glow=ctx.createRadialGradient(0,0,0,0,0,17);
+          glow.addColorStop(0,'rgba(255,232,162,.9)');glow.addColorStop(.4,'rgba(255,159,62,.38)');glow.addColorStop(1,'rgba(255,125,38,0)');
+          ctx.fillStyle=glow;ctx.fillRect(-17,-17,34,34);
+          ctx.fillStyle='#f7aa4e';ctx.beginPath();ctx.ellipse(0,0,6*flick,8*flick,.22,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='#fff0bd';ctx.beginPath();ctx.ellipse(0,1,3.4*flick,4.7*flick,.22,0,Math.PI*2);ctx.fill();
+          ctx.restore();
         }
+        ctx.restore();
       }
 
       function drawStonePickups() {
@@ -3694,25 +3643,37 @@
           ctx.fill();
         }
 
-        // Shoulders / Cloak
-        ctx.beginPath();
-        ctx.ellipse(-1 + bob * 0.2, 0, 10, 13.5, 0, 0, Math.PI * 2);
+        // Footfall, cut leather cuirass and separate shoulder plates. The
+        // sprite is only artwork; collision radius stays exactly as before.
         const lamp=cinemaLamp(e.x,e.y);
         const lightAngle=(lamp?Math.atan2(lamp.y-e.y,lamp.x-e.x):-2.3)-e.facing;
-        cinemaMaterial(15,lightAngle,e.isTarget?COLOR.targetCloak:COLOR.guardArmor,e.isTarget?'#91734f':'#8ca3b9','#121927');
-        ctx.strokeStyle = e.isTarget ? COLOR.targetGold : "rgba(175, 200, 235, 0.45)";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        // Head / Helmet
-        ctx.fillStyle = e.isTarget ? "#d8a84a" : COLOR.guardHelm;
-        ctx.beginPath();
-        ctx.arc(2, 0, 7.6, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Visor slit facing forward
-        ctx.fillStyle = "#0e1524";
-        ctx.fillRect(6.5, -3.5, 2.8, 7);
+        const step=cinemaReduced.matches?0:Math.sin(e.stridePhase)*3;
+        for(const sign of [-1,1]){
+          ctx.fillStyle='#111b22';roundRectPath(ctx,-13+sign*step,sign*5-3,10,6,2);ctx.fill();
+          ctx.fillStyle='#556361';roundRectPath(ctx,-13+sign*step,sign*5-2,5,4,1);ctx.fill();
+        }
+        // Tapered torso rather than a flat circular token.
+        ctx.beginPath();ctx.moveTo(-15,-7);ctx.quadraticCurveTo(-11,-12,-1,-13);
+        ctx.lineTo(5,-8);ctx.lineTo(8,-3);ctx.lineTo(8,3);ctx.lineTo(5,8);
+        ctx.lineTo(-1,13);ctx.quadraticCurveTo(-11,12,-15,7);ctx.closePath();
+        cinemaMaterial(16,lightAngle,e.isTarget?'#69433e':'#43565c',e.isTarget?'#b18b55':'#879b9b','#18252b');
+        ctx.strokeStyle=e.isTarget?'#d5ad65':'#849a9d';ctx.lineWidth=.8;ctx.stroke();
+        for(const sign of [-1,1]){
+          ctx.beginPath();ctx.ellipse(-2,sign*10,6,4.5,sign*.22,0,Math.PI*2);
+          cinemaMaterial(15,lightAngle,e.isTarget?'#8f6451':'#697d7f',e.isTarget?'#d9ad68':'#afbfba','#23353b');
+          ctx.strokeStyle='rgba(18,29,31,.8)';ctx.lineWidth=.9;ctx.stroke();
+          ctx.strokeStyle='rgba(216,223,205,.4)';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(-5,sign*10);ctx.lineTo(-1,sign*12);ctx.stroke();
+        }
+        // Crossbelt and a small brass fastening.
+        ctx.strokeStyle='#211d1b';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-12,-7);ctx.lineTo(4,7);ctx.stroke();
+        ctx.fillStyle=e.isTarget?'#e9ca7c':'#af9963';ctx.fillRect(-5,-1,3,3);
+        // Faceted metal helmet, rim and dark forward visor.
+        ctx.beginPath();ctx.moveTo(-3,-6.5);ctx.lineTo(4,-8);ctx.lineTo(10,-4);ctx.lineTo(11,4);ctx.lineTo(4,8);ctx.lineTo(-3,6.5);ctx.closePath();
+        cinemaMaterial(13,lightAngle,e.isTarget?'#ae8553':'#6e8585',e.isTarget?'#e6c78b':'#d2d9ca','#2c3e43');
+        ctx.strokeStyle='#16292e';ctx.lineWidth=1;ctx.stroke();
+        ctx.fillStyle='#14252d';ctx.fillRect(8.5,-4,2,8);
+        ctx.strokeStyle='rgba(228,237,215,.6)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(5,-6);ctx.lineTo(8,-3);ctx.stroke();
+        if(e.isTarget){ctx.fillStyle='#e9bd67';ctx.fillRect(0,-6.5,2,13);}
 
         ctx.restore();
 
@@ -3778,7 +3739,7 @@
 
         // Stealth concealment transparency (kept clearly readable for the player)
         let alpha = 1;
-        if (player.inBush) alpha = 0.68;
+        if (player.inBush) alpha = 0.82;
         else if (player.inShadow) alpha = 0.84;
 
         ctx.save();
@@ -3846,32 +3807,37 @@
         ctx.lineTo(15, -12);
         ctx.stroke();
 
-        // Cloak shoulders (sleeker emerald-teal silhouette)
-        ctx.beginPath();
-        ctx.ellipse(-1 + bob * 0.25, 0, 9.2, 12, 0, 0, Math.PI * 2);
+        // Distinct fabric silhouette, separate boots and hood seams.
         const lamp=cinemaLamp(player.x,player.y);
         const lightAngle=(lamp?Math.atan2(lamp.y-player.y,lamp.x-player.x):-2.3)-player.facing;
-        cinemaMaterial(14,lightAngle,COLOR.playerCloak,'#56bfae','#153039');
-        ctx.strokeStyle = COLOR.playerTrim;
-        ctx.lineWidth = 2.0;
-        ctx.stroke();
-
-        // Pointed assassin hood tapering backward
-        ctx.fillStyle = COLOR.playerHood;
-        ctx.beginPath();
-        ctx.moveTo(-8.5, 0);
-        ctx.quadraticCurveTo(-2, -8, 8.5, 0);
-        ctx.quadraticCurveTo(-2, 8, -8.5, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = "#b8fff1";
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
-        // Bright cyan eyes facing forward
-        ctx.fillStyle = "#e8fffb";
-        ctx.fillRect(4.5, -2.8, 2.2, 1.9);
-        ctx.fillRect(4.5, 0.9, 2.2, 1.9);
+        const stride=cinemaReduced.matches || !player.moving?0:Math.sin(player.stridePhase)*3.5;
+        for(const sign of [-1,1]){
+          ctx.fillStyle='#0d2529';roundRectPath(ctx,-15+sign*stride,sign*5-2.8,11,5.6,2);ctx.fill();
+          ctx.fillStyle='#55716b';roundRectPath(ctx,-15+sign*stride,sign*5-2,4.5,4,1);ctx.fill();
+        }
+        ctx.beginPath();ctx.moveTo(-16,-8);ctx.quadraticCurveTo(-12,-13,-1,-13);
+        ctx.lineTo(7,-8);ctx.lineTo(9,-2);ctx.lineTo(9,2);ctx.lineTo(7,8);ctx.lineTo(-1,13);
+        ctx.quadraticCurveTo(-12,13,-16,8);ctx.lineTo(-12,0);ctx.closePath();
+        cinemaMaterial(17,lightAngle,'#286864','#78beb0','#122c32');
+        ctx.strokeStyle='#79d5bd';ctx.lineWidth=1;ctx.stroke();
+        // Tailored folds and waist belt.
+        ctx.strokeStyle='rgba(6,35,38,.60)';ctx.lineWidth=1.1;
+        for(const sign of [-1,1]){
+          ctx.beginPath();ctx.moveTo(-13,sign*6);ctx.quadraticCurveTo(-6,sign*4,1,sign*9);ctx.stroke();
+          ctx.beginPath();ctx.ellipse(-1,sign*10,5,3.3,sign*.25,0,Math.PI*2);
+          cinemaMaterial(14,lightAngle,'#3f7d76','#91c9b5','#163b3b');
+        }
+        ctx.strokeStyle='#1b2d2b';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-9,-7);ctx.lineTo(-9,7);ctx.stroke();
+        ctx.fillStyle='#d1b77c';ctx.fillRect(-10,-1,3,3);
+        // Sculpted pointed cloth hood and forward opening.
+        ctx.beginPath();ctx.moveTo(-8.5,0);ctx.quadraticCurveTo(-6,-7,1,-8);
+        ctx.quadraticCurveTo(7,-7,10,0);ctx.quadraticCurveTo(7,7,1,8);ctx.quadraticCurveTo(-6,7,-8.5,0);ctx.closePath();
+        cinemaMaterial(12,lightAngle,'#397c72','#9edbc5','#113137');
+        ctx.strokeStyle='#8bd5c3';ctx.lineWidth=1;ctx.stroke();
+        ctx.fillStyle='#122b2e';ctx.beginPath();ctx.ellipse(6,0,3.9,4,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#e2fff5';ctx.fillRect(7,-2.3,1.7,1.2);ctx.fillRect(7,1.1,1.7,1.2);
+        ctx.strokeStyle='rgba(207,255,232,.55)';ctx.lineWidth=.7;
+        ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(1,-5);ctx.lineTo(6,-4);ctx.stroke();
 
         ctx.restore();
       }
@@ -4069,7 +4035,7 @@
         // Bobbing pointer arrow above the player (always visible above bushes & shadows)
         function drawPlayerArrow() {
           if (!player || gameState === STATE.MENU) return;
-          const bob = Math.sin(globalTime * 5.2) * 3.0;
+          const bob = cinemaReduced.matches ? 0 : Math.sin(globalTime * 5.2) * 2.0;
           const ax = player.x;
           const ay = player.y - (player.sneaking ? 27 : 30) + bob;
 
@@ -4113,14 +4079,6 @@
         drawWorldFX();
 
         ctx.restore();
-
-        // Subtle moonbeam wash & soft slate vignette matching neumorphic surface
-        const moonGrad = ctx.createLinearGradient(0, 0, viewW, viewH);
-        moonGrad.addColorStop(0, "rgba(155, 200, 255, 0.06)");
-        moonGrad.addColorStop(0.5, "rgba(25, 36, 56, 0.0)");
-        moonGrad.addColorStop(1, "rgba(10, 14, 24, 0.22)");
-        ctx.fillStyle = moonGrad;
-        ctx.fillRect(0, 0, viewW, viewH);
 
         drawCinemaGrade();
 

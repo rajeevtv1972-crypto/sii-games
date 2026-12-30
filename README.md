@@ -53,3 +53,5 @@ Run `AXE_SCRIPT=/path/to/axe.min.js python tests/arcade-a11y-smoke.py` for autom
 For the new arena, run `python tests/void-relay-smoke.py` against the local server, using the same Playwright setup. It checks movement, dash, pause/focus, mobile layouts, reduced motion, storage fallback and a deterministic complete run.
 
 Run `python tests/new-release-games-smoke.py` to verify the three new game cards, cover images, launch and return flow, including software WebGL for the 3D game.
+
+Silent Blade uses cached, original Canvas 2D stone/metal/cloth-style surfaces, six stage-specific material palettes, a layered foliage atlas, and feathered wall-occluded torch lighting. The detailed overhead characters preserve their existing hitboxes, vision cones and controls. The camera and colour grade remain lightweight and respect reduced-motion settings; this is a 2D rendering treatment, not WebGL PBR. Run `python tests/silent-blade-graphics-smoke.py` to check all six stage launches at four desktop/mobile viewport sizes, touch/keyboard input, pause/resume, and that gameplay frames do not allocate new texture canvases.
